@@ -1,0 +1,62 @@
+@* المرافق الحارس: تنبيهات حتمية للعرض فقط، تُحسب من المستندات القائمة عند فتح الشاشة. *@
+
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold small d-inline-flex align-items-center gap-1">
+            <WizzIcon Icon="shield" Size="15" />
+            <span>المرافق الحارس</span>
+        </span>
+        <span class="badge @(alerts.Count == 0 ? "bg-secondary" : "bg-warning text-dark")"
+              title="عدد الاستثناءات التي تحتاج مراجعتك">@alerts.Count</span>
+    </div>
+    <div class="card-body py-2">
+        @if (loading)
+        {
+            <div class="small text-muted">جارٍ فحص البيانات المحلية…</div>
+        }
+        else if (alerts.Count == 0)
+        {
+            <div class="small text-muted">لا توجد استثناءات حاليًا. لن يصدر تنبيه بلا سبب واضح.</div>
+        }
+        else
+        {
+            <div class="d-grid gap-2">
+                @foreach (var alert in alerts)
+                {
+                    <div class="border rounded p-2 small">
+                        <div class="fw-bold">@alert.Title</div>
+                        <div class="mt-1">@alert.Detail</div>
+                        <div class="text-muted mt-1">السبب: @alert.Reason</div>
+                    </div>
+                }
+            </div>
+        }
+        <div class="small text-muted mt-2">للعرض فقط: لا يُغيّر التنبيه أي بيانات، ولا يُتخذ إجراء دون مراجعتك.</div>
+    </div>
+</div>
+
+@code {
+    [Inject] private GuardianAlertService Guardian { get; set; } = default!;
+    [Inject] private CurrentUser CurrentUser { get; set; } = default!;
+
+    private IReadOnlyList<GuardianAlertDto> alerts = Array.Empty<GuardianAlertDto>();
+    private bool loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // بيانات الصندوق للمدير فقط؛ تنبيه الزبون يبقى متاحًا لصلاحية المساعد.
+            var canSeeCash = await CurrentUser.HasPermissionAsync(Permission.ManageCashDrawer);
+            alerts = await Guardian.GetAsync(canSeeCash);
+        }
+        catch
+        {
+            alerts = Array.Empty<GuardianAlertDto>();
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

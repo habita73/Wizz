@@ -274,6 +274,18 @@ else
                     <div class="d-flex justify-content-between text-success"><span>الخصم</span><span>@receipt.Discount.ToString("N2") د.ج</span></div>
                     <div class="d-flex justify-content-between fw-bold"><span>الإجمالي</span><span>@receipt.Total.ToString("N2") د.ج</span></div>
                     <div class="d-flex justify-content-between"><span>المدفوع</span><span>@receipt.Paid.ToString("N2") د.ج</span></div>
+                    @if (receipt.PaymentMethod == Wizz.Application.DTOs.PaymentMethodDto.Cash && receipt.CashTenderedAmount.HasValue)
+                    {
+                        <div class="d-flex justify-content-between"><span>المبلغ المستلم</span><span>@receipt.CashTenderedAmount.Value.ToString("N2") د.ج</span></div>
+                        @if (receipt.CashChangeAmount.HasValue)
+                        {
+                            <div class="d-flex justify-content-between"><span>الباقي للزبون</span><span>@receipt.CashChangeAmount.Value.ToString("N2") د.ج</span></div>
+                        }
+                        @if (receipt.CashSettlementDifference.HasValue && receipt.CashSettlementDifference.Value != 0m)
+                        {
+                            <div class="d-flex justify-content-between text-warning fw-bold"><span>تسوية فروق صغيرة</span><span>@receipt.CashSettlementDifference.Value.ToString("N2") د.ج</span></div>
+                        }
+                    }
                     @if (receipt.Remaining > 0)
                     {
                         <div class="d-flex justify-content-between text-danger fw-bold"><span>المتبقي</span><span>@receipt.Remaining.ToString("N2") د.ج</span></div>

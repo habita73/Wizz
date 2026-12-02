@@ -104,9 +104,23 @@ public sealed class OcrLearningAndEvaluationTests : IDisposable
 
         var samples = store.GetAll();
 
-        Assert.Equal(5, samples.Count);
+        Assert.Equal(9, samples.Count);
         Assert.All(samples, s => Assert.StartsWith("synthetic-", s.Id));
         Assert.True(File.Exists(path));
+    }
+
+    [Fact]
+    public void Evaluation_BuiltInSyntheticCorpus_MeasuresNameAndPriceWithoutRealData()
+    {
+        var store = new OcrEvaluationSampleStore(Path.Combine(_dir, "samples.json"));
+        var evaluator = new OcrEvaluationService(store, NewAliasStore());
+
+        var result = evaluator.Run();
+
+        Assert.True(result.Failures.Count == 0, string.Join(" | ", result.Failures));
+        Assert.Equal(store.GetAll().Count, result.Total);
+        Assert.Equal(result.Total, result.NameHits);
+        Assert.Equal(result.Total, result.PriceHits);
     }
 
     private OcrAliasStore NewAliasStore() => new(Path.Combine(_dir, "aliases-" + Guid.NewGuid().ToString("N") + ".json"));

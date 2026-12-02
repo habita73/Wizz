@@ -18,6 +18,8 @@
 @using Wizz.Application.Modules
 @inject Wizz.Application.UseCases.Modules.GetModulesUseCase GetModules
 @inject Wizz.Application.UseCases.Modules.SetModuleEnabledUseCase SetModuleEnabled
+@inject Wizz.Presentation.Services.WindowsPrinterEnumerator Printers
+@inject Wizz.Presentation.Services.DirectReceiptPrinter ReceiptPrinter
 
 <h2>
     <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -126,12 +128,92 @@
                             فرق الإغلاق الذي يتجاوز هذا الحد يتطلب ملاحظة؛ القيمة الافتراضية صفر.
                         </div>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label">حدّ تسوية الفروق الصغيرة للنقد (د.ج)</label>
+                        <input type="number" class="form-control" min="0" step="0.01" @bind="storeForm.SmallCashSettlementTolerance" />
+                        <div class="form-text">
+                            إذا كان الفرق بين المبلغ المستلم وإجمالي البيع النقدي ضمن هذا الحد، يُسجَّل كتسوية فروق صغيرة على المتجر ولا يُمنع الإغلاق. الافتراضي 10 د.ج.
+                        </div>
+                    </div>
                     <button type="button" class="btn btn-primary" @onclick="SaveStoreSettings" disabled="@savingStore">
                         @if (savingStore)
                         {
                             <span class="spinner-border spinner-border-sm me-2"></span>
                         }
                         حفظ الإعدادات
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- الطباعة -->
+    <div class="col-12 col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 d-flex align-items-center gap-2">
+                    <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/>
+                    </svg>
+                    <span>الطباعة</span>
+                </h5>
+                <button type="button" class="wizz-settings-toggle"
+                        @onclick="TogglePrinterCard"
+                        aria-expanded="@(!IsCollapsed("printer") ? "true" : "false")"
+                        aria-controls="settings-card-printer"
+                        title="@(IsCollapsed("printer") ? "توسيع إعدادات الطباعة" : "طي إعدادات الطباعة")">
+                    <WizzIcon Icon="@(IsCollapsed("printer") ? "chevron-down" : "chevron-up")" Size="16" />
+                </button>
+            </div>
+            <div id="settings-card-printer" class="@CardBodyClass("printer")">
+                @if (store == null)
+                {
+                    <div class="alert alert-warning mb-0">لم يتم إعداد المتجر بعد.</div>
+                }
+                else
+                {
+                    <div class="mb-3">
+                        <label class="form-label">وجهة الطباعة المباشرة</label>
+                        <select class="form-select" @bind="storeForm.PrinterName">
+                            <option value="">طابعة النظام الافتراضية@(string.IsNullOrWhiteSpace(defaultPrinterName) ? "" : $" ({defaultPrinterName})")</option>
+                            @foreach (var printer in printerNames)
+                            {
+                                <option value="@printer">@printer</option>
+                            }
+                        </select>
+                        <div class="form-text">تُعرض طابعات Windows المثبتة على هذا الجهاز.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">بروتوكول الطباعة</label>
+                        <select class="form-select" @bind="storeForm.PrintProtocol">
+                            <option value="Utf8">نص UTF-8</option>
+                            <option value="Tspl">TSPL / TSPL-EZ</option>
+                        </select>
+                        <div class="form-text">
+                            وضع النص يطبع رمز العملية كنص فقط؛ الرمز القابل للمسح يتطلب TSPL أو معاينة المتصفح.
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">عرض الورقة (ملم)</label>
+                            <input type="number" class="form-control" min="40" max="120" @bind="storeForm.PaperWidthMm" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">طول القص (ملم)</label>
+                            <input type="number" class="form-control" min="10" max="200" @bind="storeForm.CutLengthMm" />
+                        </div>
+                    </div>
+                    <div class="alert alert-light border small">
+                        قاعدة العمل: كل مستند مطبوع يحمل رمزًا تعريفيًا (باركود للإيصال الصغير، QR للمستندات الأكبر)
+                        يُستخدم للتحقق واستدعاء العملية عند مسحه من شاشة البيع.
+                    </div>
+                    <div class="form-text mb-3" dir="ltr">@ReceiptPrinter.ArchiveDirectory</div>
+                    <button type="button" class="btn btn-primary" @onclick="SavePrinterSettings" disabled="@savingPrinter">
+                        @if (savingPrinter)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        حفظ إعدادات الطباعة
                     </button>
                 }
             </div>
@@ -951,6 +1033,11 @@
     // طي بطاقات الإعدادات — حالة الصفحة فقط، ولا تُحفظ بين الجلسات.
     private readonly HashSet<string> collapsedCards = new();
 
+    // إعدادات الطباعة — تُحفظ في قاعدة المتجر، وقائمة الطابعات تُقرأ من Windows عند فتح الصفحة.
+    private IReadOnlyList<string> printerNames = Array.Empty<string>();
+    private string? defaultPrinterName;
+    private bool savingPrinter;
+
     protected override async Task OnInitializedAsync()
     {
         canManageUsers = await CurrentUser.HasPermissionAsync(Permission.ManageUsers);
@@ -958,6 +1045,8 @@
 
         moduleStatuses = GetModules.Execute();
 
+        printerNames = Printers.ListPrinters();
+        defaultPrinterName = Printers.GetDefaultPrinterName();
         await LoadStore();
         if (canManageUsers) await LoadUsers();
         if (canBackupRestore) await LoadBackups();
@@ -998,6 +1087,7 @@
     private IEnumerable<string> VisibleCardKeys()
     {
         yield return "store";
+        yield return "printer";
         if (canManageUsers) yield return "users";
         if (canBackupRestore) yield return "backup";
         yield return "system";
@@ -1019,6 +1109,8 @@
     }
 
     private void ToggleStoreCard() => ToggleCard("store");
+
+    private void TogglePrinterCard() => ToggleCard("printer");
 
     private void ToggleUsersCard() => ToggleCard("users");
 
@@ -1370,7 +1462,12 @@
                 InventoryEnabled = store.InventoryEnabled,
                 CashDrawerEnabled = store.CashDrawerEnabled,
                 CashDifferenceTolerance = store.CashDifferenceTolerance,
+                SmallCashSettlementTolerance = store.SmallCashSettlementTolerance,
                 Currency = store.Currency,
+                PrinterName = store.PrinterName,
+                PrintProtocol = store.PrintProtocol,
+                PaperWidthMm = store.PaperWidthMm,
+                CutLengthMm = store.CutLengthMm,
             };
         }
     }
@@ -1403,6 +1500,13 @@
             return;
         }
 
+        if (storeForm.SmallCashSettlementTolerance < 0 ||
+            decimal.Round(storeForm.SmallCashSettlementTolerance, 2, MidpointRounding.ToZero) != storeForm.SmallCashSettlementTolerance)
+        {
+            await JS.InvokeVoidAsync("alert", "حدّ تسوية الفروق الصغيرة يجب ألا يكون سالبًا ويقبل منزلتين عشريتين على الأكثر");
+            return;
+        }
+
         savingStore = true;
         try
         {
@@ -1418,7 +1522,8 @@
                     string.IsNullOrWhiteSpace(storeForm.Currency) ? "DZD" : storeForm.Currency,
                     inventoryEnabled: storeForm.InventoryEnabled,
                     cashDrawerEnabled: storeForm.CashDrawerEnabled,
-                    cashDifferenceTolerance: storeForm.CashDifferenceTolerance);
+                    cashDifferenceTolerance: storeForm.CashDifferenceTolerance,
+                    smallCashSettlementTolerance: storeForm.SmallCashSettlementTolerance);
                 await StoreRepo.AddAsync(created);
             }
             else
@@ -1433,7 +1538,8 @@
                     storeForm.Currency,
                     inventoryEnabled: storeForm.InventoryEnabled,
                     cashDrawerEnabled: storeForm.CashDrawerEnabled,
-                    cashDifferenceTolerance: storeForm.CashDifferenceTolerance);
+                    cashDifferenceTolerance: storeForm.CashDifferenceTolerance,
+                    smallCashSettlementTolerance: storeForm.SmallCashSettlementTolerance);
                 StoreRepo.Update(store);
             }
 
@@ -1445,7 +1551,7 @@
                 await CurrentUser.UsernameAsync(),
                 "Store",
                 store?.Id.ToString(),
-                $"اسم المتجر: {storeForm.Name} — عملة: {storeForm.Currency} — بيع آجل: {storeForm.AllowCreditSales} — تتبع مخزون: {storeForm.InventoryEnabled} — صندوق: {storeForm.CashDrawerEnabled} — حد الفرق: {storeForm.CashDifferenceTolerance.ToString("N2")}"));
+                $"اسم المتجر: {storeForm.Name} — عملة: {storeForm.Currency} — بيع آجل: {storeForm.AllowCreditSales} — تتبع مخزون: {storeForm.InventoryEnabled} — صندوق: {storeForm.CashDrawerEnabled} — حد الفرق: {storeForm.CashDifferenceTolerance.ToString("N2")} — حد التسوية الصغيرة: {storeForm.SmallCashSettlementTolerance.ToString("N2")}"));
             showStoreModal = false;
             await LoadStore();
             await JS.InvokeVoidAsync("alert", "تم حفظ إعدادات المتجر بنجاح");
@@ -1457,6 +1563,70 @@
         finally
         {
             savingStore = false;
+        }
+    }
+
+    private async Task SavePrinterSettings()
+    {
+        if (!await EnsurePermissionAsync(
+                Permission.ManageStoreSettings,
+                "محاولة حفظ إعدادات الطباعة دون صلاحية",
+                "Store",
+                store?.Id.ToString()))
+        {
+            return;
+        }
+
+        if (store is null)
+        {
+            await JS.InvokeVoidAsync("alert", "لم يتم إعداد المتجر بعد.");
+            return;
+        }
+        if (storeForm.PaperWidthMm is < 40 or > 120 || storeForm.CutLengthMm is < 10 or > 200)
+        {
+            await JS.InvokeVoidAsync("alert", "عرض الورقة بين 40 و120 ملم، وطول القص بين 10 و200 ملم.");
+            return;
+        }
+
+        savingPrinter = true;
+        try
+        {
+            store.UpdateSettings(
+                storeForm.Name,
+                storeForm.Address,
+                storeForm.Phone,
+                storeForm.TaxNumber,
+                storeForm.CommercialRegister,
+                storeForm.AllowCreditSales,
+                storeForm.Currency,
+                inventoryEnabled: storeForm.InventoryEnabled,
+                cashDrawerEnabled: storeForm.CashDrawerEnabled,
+                cashDifferenceTolerance: storeForm.CashDifferenceTolerance,
+                printerName: storeForm.PrinterName,
+                printProtocol: storeForm.PrintProtocol,
+                paperWidthMm: storeForm.PaperWidthMm,
+                cutLengthMm: storeForm.CutLengthMm,
+                smallCashSettlementTolerance: storeForm.SmallCashSettlementTolerance);
+            StoreRepo.Update(store);
+            await UnitOfWork.SaveChangesAsync();
+            await Audit.LogAsync(new AuditEntry(
+                AuditAction.StoreSettingsUpdated,
+                AuditOutcome.Success,
+                await CurrentUser.IdAsync(),
+                await CurrentUser.UsernameAsync(),
+                "Store",
+                store.Id.ToString(),
+                $"إعدادات الطباعة — الطابعة: {store.PrinterName} — البروتوكول: {store.PrintProtocol} — العرض: {store.PaperWidthMm} ملم — القص: {store.CutLengthMm} ملم"));
+            await LoadStore();
+            await JS.InvokeVoidAsync("alert", "تم حفظ إعدادات الطباعة بنجاح");
+        }
+        catch (Exception ex)
+        {
+            await JS.InvokeVoidAsync("alert", $"خطأ: {ex.Message}");
+        }
+        finally
+        {
+            savingPrinter = false;
         }
     }
 
@@ -1852,7 +2022,12 @@
         public bool InventoryEnabled { get; set; } = true;
         public bool CashDrawerEnabled { get; set; } = true;
         public decimal CashDifferenceTolerance { get; set; }
+        public decimal SmallCashSettlementTolerance { get; set; } = 10m;
         public string Currency { get; set; } = "DZD";
+        public string PrinterName { get; set; } = "";
+        public string PrintProtocol { get; set; } = "Utf8";
+        public int PaperWidthMm { get; set; } = 80;
+        public int CutLengthMm { get; set; } = 30;
     }
 
     private sealed class UserForm

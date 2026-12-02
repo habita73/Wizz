@@ -59,6 +59,9 @@ public sealed class WizzDbContext : DbContext
             b.Property(s => s.Total).HasColumnType("decimal(18,2)");
             b.Property(s => s.Paid).HasColumnType("decimal(18,2)");
             b.Property(s => s.Remaining).HasColumnType("decimal(18,2)");
+            b.Property(s => s.CashTenderedAmount).HasColumnType("decimal(18,2)");
+            b.Property(s => s.CashChangeAmount).HasColumnType("decimal(18,2)");
+            b.Property(s => s.CashSettlementDifference).HasColumnType("decimal(18,2)");
             b.Property(s => s.InventoryApplied).HasDefaultValue(true);
             b.Property(s => s.CancelReason).HasMaxLength(500);
             b.Property(s => s.ModificationReason).HasMaxLength(500);
@@ -110,6 +113,11 @@ public sealed class WizzDbContext : DbContext
             b.Property(s => s.DocumentYearDigits).HasDefaultValue(4);
             b.Property(s => s.CashDrawerEnabled).HasDefaultValue(true);
             b.Property(s => s.CashDifferenceTolerance).HasColumnType("decimal(18,2)").HasDefaultValue(0m);
+            b.Property(s => s.SmallCashSettlementTolerance).HasColumnType("decimal(18,2)").HasDefaultValue(10m);
+            b.Property(s => s.PrinterName).HasMaxLength(200).HasDefaultValue("");
+            b.Property(s => s.PrintProtocol).HasMaxLength(10).HasDefaultValue("Utf8");
+            b.Property(s => s.PaperWidthMm).HasDefaultValue(80);
+            b.Property(s => s.CutLengthMm).HasDefaultValue(30);
         });
 
         modelBuilder.Entity<StockMovement>(b =>

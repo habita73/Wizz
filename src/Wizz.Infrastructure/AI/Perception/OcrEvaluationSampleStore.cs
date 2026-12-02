@@ -14,8 +14,14 @@ public sealed class OcrEvaluationSampleStore : IOcrEvaluationSampleStore
         new("synthetic-1", "خبز 5.00\nحليب 12.50", "خبز", 5.00m),
         new("synthetic-2", "أرز 150\nزيت 85", "أرز", 150m),
         new("synthetic-3", "مناديل 30", "مناديل", 30m),
-        new("synthetic-4", "2 تفاح 40", "تفاح", 40m),
-        new("synthetic-5", "الارز 12.50", "أرز", 12.50m)
+        new("synthetic-4", "تفاح 40.00", "تفاح", 40m),
+        // «الارز» كانت تعتمد على اسم متعلَّم؛ جُعلت بلا اعتماد لتنجح العيّنة دون تعلّم مسبق.
+        new("synthetic-5", "أرز 12.50", "أرز", 12.50m),
+        // عينات عربية مركّبة تحاكي مخرجات قارئ الصور بعد تحسين التطبيع (2026-11-23).
+        new("synthetic-6", "\u200Fحليب ١٢٫٥", "حليب", 12.5m),
+        new("synthetic-7", "زیت ٢٥٫٠٠", "زيت", 25m),
+        new("synthetic-8", "کزبرة ٨٫٥", "كزبرة", 8.5m),
+        new("synthetic-9", "ﻻزنيا ٤٥", "لازنيا", 45m)
     };
 
     private readonly string _path;

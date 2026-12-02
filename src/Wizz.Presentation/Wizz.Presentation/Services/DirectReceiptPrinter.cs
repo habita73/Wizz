@@ -4,37 +4,53 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using Wizz.Application.Abstractions;
 using Wizz.Application.DTOs;
 using Wizz.Application.Receipts;
+using Wizz.Infrastructure.Printing;
 
 /// <summary>
-/// يرسل إيصال بيع نصيًا بترميز UTF-8 إلى طابعة تجريبية مثبتة على Windows بصيغة RAW،
-/// ويحفظ نسخة مؤرشفة لكل طباعة. لا يغيّر بيانات البيع ولا يتصل بأي جهاز آخر أو سحابة.
+/// يرسل إيصال بيع إلى طابور Windows أو إلى الوجهة المضبوطة في إعدادات المتجر،
+/// ويحفظ نسخة مؤرشفة لكل طباعة. يستخدم البروتوكول المضبوط (نص UTF-8 أو أوامر TSPL-EZ)،
+/// ويضيف رمزًا تعريفيًا قابلًا للمسح في وضع TSPL. لا يغيّر بيانات البيع ولا يتصل بأي سحابة.
 /// </summary>
 public sealed class DirectReceiptPrinter
 {
-    /// <summary>اسم الطابعة الافتراضية المستخدمة في بيئة التطوير.</summary>
-    public const string DefaultPrinterName = "XP-480B (Virtual)";
-
-    private readonly ThermalReceiptService _receiptText;
-    private readonly string _printerName;
+    private readonly ThermalReceiptService _receiptService;
+    private readonly ThermalNetworkSender _network;
+    private readonly IStoreRepository _stores;
     private readonly string _archiveDirectory;
+    private readonly string _legacyMode;
 
-    public DirectReceiptPrinter(IConfiguration configuration, ThermalReceiptService receiptText)
+    public DirectReceiptPrinter(
+        IConfiguration configuration,
+        ThermalReceiptService receiptService,
+        ThermalNetworkSender network,
+        IStoreRepository stores)
     {
-        _receiptText = receiptText;
-
-        var configuredName = configuration["ReceiptPrinter:PrinterName"];
-        _printerName = string.IsNullOrWhiteSpace(configuredName) ? DefaultPrinterName : configuredName.Trim();
+        _receiptService = receiptService;
+        _network = network;
+        _stores = stores;
 
         var configuredDirectory = configuration["ReceiptPrinter:ArchiveDirectory"];
         _archiveDirectory = string.IsNullOrWhiteSpace(configuredDirectory)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Wizz", "PrintedReceipts")
             : configuredDirectory.Trim();
+
+        // وضع TCP وجهة قديمة للاختبار فقط، ولا يُعرَض في واجهة الإعدادات.
+        _legacyMode = configuration["ReceiptPrinter:Mode"] ?? "Spooler";
     }
 
-    /// <summary>اسم الطابعة التي تُرسل إليها الطباعة المباشرة.</summary>
-    public string PrinterName => _printerName;
+    /// <summary>وجهة الطباعة كما تظهر للمستخدم (القيمة الاحتياطية من الإعدادات).</summary>
+    public string Destination { get; private set; } = "";
+
+    /// <summary>يقرأ الوجهة الفعّالة من إعدادات المتجر المحفوظة.</summary>
+    public async Task<string> GetDestinationAsync(CancellationToken ct = default)
+    {
+        var options = await GetOptionsAsync(ct);
+        Destination = options.UseNetwork ? _network.Endpoint : PrinterLabel(options.PrinterName);
+        return Destination;
+    }
 
     /// <summary>مجلد النسخ المؤرشفة لكل إيصال مطبوع مباشرةً.</summary>
     public string ArchiveDirectory => _archiveDirectory;
@@ -44,7 +60,15 @@ public sealed class DirectReceiptPrinter
     {
         ArgumentNullException.ThrowIfNull(receipt);
 
-        var bytes = Encoding.UTF8.GetBytes(_receiptText.BuildText(receipt));
+        var options = await GetOptionsAsync(ct);
+        Destination = options.UseNetwork ? _network.Endpoint : PrinterLabel(options.PrinterName);
+
+        var useTspl = string.Equals(options.Protocol, "Tspl", StringComparison.OrdinalIgnoreCase);
+        var payload = useTspl
+            ? _receiptService.BuildTspl(receipt, options.PaperWidthMm, options.CutLengthMm)
+            : _receiptService.BuildText(receipt);
+        var bytes = Encoding.UTF8.GetBytes(payload);
+
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
         var fileName = $"receipt-{stamp}-{receipt.SaleNumber}.prn";
         var archivePath = Path.Combine(_archiveDirectory, fileName);
@@ -59,16 +83,48 @@ public sealed class DirectReceiptPrinter
             return new DirectPrintResult(false, $"تعذّر حفظ نسخة الإيصال: {ex.Message}", null);
         }
 
-        if (!OperatingSystem.IsWindows())
+        bool sent;
+        string target;
+        string? error = null;
+
+        if (options.UseNetwork)
         {
-            return new DirectPrintResult(false, "الطباعة المباشرة متاحة على Windows فقط.", archivePath);
+            target = _network.Endpoint;
+            sent = await _network.SendAsync(bytes, ct);
+        }
+        else
+        {
+            if (!OperatingSystem.IsWindows())
+                return new DirectPrintResult(false, "طباعة طابور Windows متاحة على Windows فقط.", archivePath);
+
+            target = PrinterLabel(options.PrinterName);
+            sent = TrySendRaw(options.PrinterName, bytes, out error);
         }
 
-        var sent = TrySendRaw(_printerName, bytes, out var error);
+        var detail = string.IsNullOrEmpty(error) ? string.Empty : $": {error}";
+        var warning = useTspl
+            ? string.Empty
+            : " تنبيه: وضع النص لا يطبع رمزًا قابلًا للمسح؛ استخدم TSPL أو معاينة المتصفح.";
         return sent
-            ? new DirectPrintResult(true, $"تمت الطباعة على {_printerName}. النسخة المحفوظة: {archivePath}", archivePath)
-            : new DirectPrintResult(false, $"تعذّر الإرسال إلى {_printerName}: {error}. النسخة المحفوظة: {archivePath}", archivePath);
+            ? new DirectPrintResult(true, $"تمت الطباعة على {target}. النسخة المحفوظة: {archivePath}.{warning}", archivePath)
+            : new DirectPrintResult(false, $"تعذّر الإرسال إلى {target}{detail}. النسخة المحفوظة: {archivePath}.{warning}", archivePath);
     }
+
+    private async Task<PrintOptions> GetOptionsAsync(CancellationToken ct)
+    {
+        var store = await _stores.GetAsync(ct);
+        var printer = store?.PrinterName ?? "";
+        var protocol = store?.PrintProtocol ?? "Utf8";
+        return new PrintOptions(
+            printer,
+            protocol,
+            store?.PaperWidthMm ?? 80,
+            store?.CutLengthMm ?? 30,
+            string.Equals(_legacyMode, "Tcp", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string PrinterLabel(string printerName)
+        => string.IsNullOrWhiteSpace(printerName) ? "طابعة النظام الافتراضية" : printerName.Trim();
 
     [SupportedOSPlatform("windows")]
     private static bool TrySendRaw(string printerName, byte[] data, out string error)
@@ -77,7 +133,9 @@ public sealed class DirectReceiptPrinter
         var handle = IntPtr.Zero;
         try
         {
-            if (!OpenPrinter(printerName, out handle, IntPtr.Zero))
+            // اسم فارغ = طابعة النظام الافتراضية.
+            var target = string.IsNullOrWhiteSpace(printerName) ? null : printerName.Trim();
+            if (!OpenPrinter(target, out handle, IntPtr.Zero))
             {
                 error = $"تعذّر فتح الطابعة (خطأ {Marshal.GetLastWin32Error()}).";
                 return false;
@@ -137,7 +195,7 @@ public sealed class DirectReceiptPrinter
     }
 
     [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern bool OpenPrinter(string printerName, out IntPtr handle, IntPtr defaults);
+    private static extern bool OpenPrinter(string? printerName, out IntPtr handle, IntPtr defaults);
 
     [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool StartDocPrinter(IntPtr handle, int level, ref DocInfo info);
@@ -156,6 +214,13 @@ public sealed class DirectReceiptPrinter
 
     [DllImport("winspool.drv", SetLastError = true)]
     private static extern bool ClosePrinter(IntPtr handle);
+
+    private sealed record PrintOptions(
+        string PrinterName,
+        string Protocol,
+        int PaperWidthMm,
+        int CutLengthMm,
+        bool UseNetwork);
 }
 
 /// <summary>نتيجة طباعة إيصال مباشرةً.</summary>

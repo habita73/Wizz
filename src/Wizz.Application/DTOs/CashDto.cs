@@ -35,7 +35,8 @@ public sealed record ShiftCashSummaryDto(
     decimal WithdrawalsTotal,
     decimal ExpectedCash,
     int MixedPaymentsCount,
-    IReadOnlyList<CashMovementDto> Movements);
+    IReadOnlyList<CashMovementDto> Movements,
+    decimal SmallSettlementTotal = 0m);
 
 /// <summary>صف في تقرير الصندوق. الوردية المفتوحة «مباشر» والمغلقة لقطة مجمّدة.</summary>
 public sealed record CashReportRowDto(
@@ -55,7 +56,8 @@ public sealed record CashReportRowDto(
     decimal? CountedCash,
     decimal? CashDifference,
     string? CloseNote,
-    string StatusLabel);
+    string StatusLabel,
+    decimal SmallSettlementTotal = 0m);
 
 /// <summary>تقرير الصندوق للفترة المطلوبة.</summary>
 public sealed record CashReportDto(

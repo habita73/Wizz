@@ -347,6 +347,15 @@ namespace Wizz.Infrastructure.Data.Migrations
                     b.Property<Guid?>("CancelledByUserId")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("CashChangeAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("CashSettlementDifference")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("CashTenderedAmount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<Guid?>("CashierId")
                         .HasColumnType("TEXT");
 
@@ -663,6 +672,11 @@ namespace Wizz.Infrastructure.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("DZD");
 
+                    b.Property<int>("CutLengthMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(30);
+
                     b.Property<int>("DocumentYearDigits")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
@@ -678,9 +692,33 @@ namespace Wizz.Infrastructure.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("PaperWidthMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(80);
+
                     b.Property<string>("Phone")
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("PrintProtocol")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Utf8");
+
+                    b.Property<string>("PrinterName")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
+                    b.Property<decimal>("SmallCashSettlementTolerance")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(10m);
 
                     b.Property<string>("TaxNumber")
                         .HasMaxLength(50)

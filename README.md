@@ -6,7 +6,7 @@
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/habita73/wizz/ci.yml?branch=main&logo=github-actions&logoColor=white)](https://github.com/habita73/wizz/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-553%2F553%20passing-brightgreen?logo=xunit&logoColor=white)](https://github.com/habita73/wizz/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-637%2F637%20passing-brightgreen?logo=xunit&logoColor=white)](https://github.com/habita73/wizz/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-coming%20soon-yellow)](https://github.com/habita73/wizz/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?logo=opensourceinitiative&logoColor=white)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/habita73/wizz?style=social)](https://github.com/habita73/wizz/stargazers)
@@ -93,7 +93,7 @@ Wizz.sln
 │       └── wwwroot (Assets, JS Interop)
 └── tests/
     ├── Wizz.Domain.Tests/        ✅ 24 اختبار للنواة المالية
-    └── Wizz.Integration.Tests/   ✅ 529 اختبار تكامل (بيع، آجل، إيصال، SQLite، نسخ احتياطي، مستندات مخزون، وردية كاشير ومرتجع، صندوق ومشتريات)
+    └── Wizz.Integration.Tests/   ✅ اختبارات تكامل (بيع، آجل، إيصال، SQLite، نسخ احتياطي، مستندات مخزون، وردية كاشير ومرتجع، صندوق ومشتريات، تنبيهات ومذكرات محلية للعرض)
 ```
 
 ### المبادئ المعمارية
@@ -140,16 +140,15 @@ Wizz.sln
 - لا SQL مباشر، لا أوامر نظام، صلاحيات المستخدم مطبقة
 - طلب غامض → يطلب توضيح، لا يخترع أرقاماً
 
-### 🖨️ الأجهزة (محاكاة للتطوير)
-- `MockScanner`: إدخال باركود نصي
-- `MockPrinter`: معاينة HTML/نص، جاهز لـ ESC/POS الحقيقي
-- الطابعة الحرارية الافتراضية للتجربة على جهاز التطوير: `XP-480B (Virtual)` — ليست طابعة حقيقية، ولا دليلًا على توافق العربية/RTL أو قص الورق مع طراز فعلي.
-- **الطباعة المباشرة (Windows فقط):** عند تفعيل «طباعة الإيصال مباشرة بعد كل بيع» أو الضغط على «طباعة مباشرة» في سجل المبيعات/محاكي القراءة، يُرسل الإيصال كنص UTF-8 عبر منفذ RAW إلى الطابعة المحددة بالإعداد `ReceiptPrinter:PrinterName` (الافتراضي `XP-480B (Virtual)`)، بلا مكتبات خارجية ولا خادم طباعة ولا سحابة. الزر القديم «طباعة (نافذة المتصفح)» ما زال متاحًا، لكنه يفتح نافذة طباعة فقط.
+### 🖨️ الطباعة والرمز التعريفي
+- **إعدادات الطباعة في `/settings` فقط:** بطاقة «الطباعة» تعرض طابعات Windows المثبتة وخيار «طابعة النظام الافتراضية»، وبروتوكول `نص UTF-8` أو `TSPL / TSPL-EZ`، وعرض الورق وطول القص. تُحفظ في قاعدة المتجر وتُطبَّق فورًا؛ تبقى خانة «طباعة الإيصال مباشرة بعد كل بيع» في شاشة البيع كما هي.
+- **الطباعة المباشرة (Windows فقط):** عند تفعيل خانة الطباعة التلقائية أو الضغط على «طباعة مباشرة» في سجل المبيعات/محاكي القراءة، يُرسل الإيصال إلى الطابعة والبروتوكول المضبوطين عبر منفذ RAW، بلا مكتبات خارجية ولا خادم طباعة ولا سحابة. وضع `Utf8` يطبع النص فقط ولا ينتج رمزًا قابلًا للمسح؛ استخدم `TSPL` أو «معاينة المتصفح» عند الحاجة إلى الرمز.
+- **قاعدة عمل ثابتة:** كل مستند مطبوع يحمل رمزًا تعريفيًا قابلًا للمسح يسمح باستدعاء العملية: باركود CODE128 للإيصال الصغير، ورمز QR للمستندات الأكبر، مولَّدان محليًا كـSVG (وبأوامر `BARCODE`/`QRCODE` الأصلية في TSPL). عند مسح الرمز من شاشة البيع يُعرض الإيصال المرتبط مع خيار إعادة الطباعة بدل إضافة منتج إلى السلة.
+- **الطابعة الافتراضية (معطّلة افتراضيًا):** مستمع المنفذ 9100 لا يعمل إلا عند ضبط `VirtualPrinter:Enabled=true`، وصفحته مخفية من القائمة؛ ملفاته مُبقاة لمرحلة لاحقة. `XP-480B (Virtual)` ليست طابعة حقيقية، ولا دليلًا على توافق العربية/RTL أو قص الورق مع طراز فعلي.
 
 **أين أجد المطبوعات؟**
-- آخر مطبوعة وصلت إلى الطابعة الافتراضية: `C:\Users\habit\AppData\Local\Temp\tauri-device-lab\labels\label.prn` — يُستبدل في كل طباعة، ولا يحتفظ بسجل التاريخ.
 - نسخة مؤرشفة لكل إيصال مطبوع مباشرةً: `%LOCALAPPDATA%\Wizz\PrintedReceipts\` أي `C:\Users\habit\AppData\Local\Wizz\PrintedReceipts\`، باسم `receipt-YYYYMMDD-HHmmss-<رقم البيع>.prn`. يمكن تغيير المجلد بالإعداد `ReceiptPrinter:ArchiveDirectory`.
-- ملاحظة تحقق: الطباعة بنص UTF-8 عبر RAW أوصلت الحروف العربية سليمة إلى ملف الطابعة والنسخة المؤرشفة (بايتات UTF-8 متعددة، دون علامات `?`). هذا يثبت مسار الطباعة التجريبي فقط، ولا يُغلق بوابة الجهاز الحقيقي.
+- **التحقق المنفذ فعليًا:** البناء صفر أخطاء و٥٩٢/٥٩٢ اختبارًا ناجحًا (٣٤ نواة + ٥٥٨ تكامل)، منها مطابقة مصفوفة QR المولّدة للمكتبة المرجعية. لم تُختبر الطباعة على طابعة حقيقية، ولا مسح رمز بقارئ فعلي، ولا الواجهة في متصفح؛ تبقى نقاط توافق TSPL والعربية وقابلية القراءة `NEEDS-VALIDATION` (انظر D-39 في سجل القرارات).
 
 ---
 
@@ -157,6 +156,7 @@ Wizz.sln
 
 | المرحلة | الميزات | الحالة |
 |---|---|---|
+| **الأهداف القفزية (قريبة المدى)** | النظام الذي يسبقك إلى البيعة، المرافق الحارس، الذاكرة المؤسسية المحلية، الورقة تتكلم | ✅ معتمدة كخطة — الأولويات مُثبّتة (2026-11-23)؛ المرجع: `docs/proposals/LEAP_GOALS_NEAR_TERM_ROADMAP_PROPOSED_AR.md` |
 | **MVP (P0)** | البيع، المنتجات، المتجر، المستخدمون، النسخ، AI، الإيصال | 🚧 **قيد التطوير** |
 | **P1** | مخزون أساسي، عملاء/ديون، استيراد، طابعة/قارئ حقيقيين | 📋 مخطط |
 | **V1.0** | تقارير متقدمة، تصدير PDF/Excel، إعدادات متقدمة | 📋 مخطط |

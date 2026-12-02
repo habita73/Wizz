@@ -21,6 +21,9 @@ public sealed class SaleDraft
 
     public decimal PaidAmount { get; set; }
 
+    /// <summary>المبلغ المستلم نقدًا من الزبون (اختياري)؛ يُستخدم لحساب الباقي وتسوية الفروق الصغيرة.</summary>
+    public decimal? CashTenderedAmount { get; set; }
+
     public int PaymentMethod { get; set; }
 
     public DateTime DueDate { get; set; }

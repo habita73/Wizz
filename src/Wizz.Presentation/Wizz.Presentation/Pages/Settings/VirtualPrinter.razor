@@ -1,0 +1,182 @@
+@page "/virtual-printer"
+@layout MainLayout
+@attribute [Authorize(Policy = PermissionPolicy.ManageStoreSettings)]
+@rendermode InteractiveServer
+@implements IDisposable
+@using System.Text
+@using Wizz.Infrastructure.Printing
+@inject VirtualPrintStore Store
+@inject VirtualPrinterListener Listener
+@inject ThermalNetworkSender Sender
+
+<h2 class="mb-3">الطابعة الحرارية الافتراضية</h2>
+
+<div class="alert alert-info small">
+    أداة اختبار محلية داخل Wizz: تُرسل الإيصالات كنص UTF-8 خام إلى العنوان أدناه، فيستقبلها مستمع
+    مبني داخل التطبيق ويعرضها هنا. لا يوجد جهاز حقيقي خلفها، ولا اتصال بالإنترنت أو بأي طابعة أخرى.
+</div>
+
+<div class="alert alert-secondary small">
+    <div class="fw-bold mb-1">أين توجد الإيصالات؟</div>
+    <div>ما يظهر هنا يصل عبر <span dir="ltr">127.0.0.1:9100</span> فقط: الطباعة المباشرة من Wizz، أو طباعة Windows إلى الطابور
+        <span dir="ltr">XP-480B (Network Virtual)</span> أثناء تشغيل التطبيق.</div>
+    <div class="mt-1">أما «معاينة المتصفح» فتطبع على الطابور القديم وتُحفظ في ملف <span dir="ltr">label.prn</span>، ولا تظهر في هذه الصفحة.</div>
+    <div class="mt-1">تُحفظ نسخة نصية لكل إيصال هنا (<span dir="ltr">@Store.CaptureDirectory</span>) وتبقى بعد إغلاق Wizz.</div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small">حالة المستمع</div>
+                <div class="fs-5 fw-bold @(Listener.IsListening ? "text-success" : "text-danger")">
+                    @(Listener.IsListening ? "يعمل" : "متوقف")
+                </div>
+                <div class="small text-muted" dir="ltr">@Listener.Endpoint</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small">الإيصالات المستقبَلة</div>
+                <div class="fs-5 fw-bold">@Store.Count</div>
+                <div class="small text-muted">آخر 50 إيصالًا، محفوظة على القرص</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small">آلية طباعة الإيصالات</div>
+                <div class="fs-6 fw-bold">إرسال خام عبر TCP</div>
+                <div class="small text-muted">UTF-8 كما أُرسل، بلا تحويل إلى علامات استفهام</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <button type="button" class="btn btn-primary btn-lg" @onclick="SendTestAsync" disabled="@_sending">
+        @(_sending ? "جارٍ الإرسال..." : "إرسال إيصال تجريبي")
+    </button>
+    <button type="button" class="btn btn-outline-secondary btn-lg" @onclick="Clear" disabled="@(Store.Count == 0)">
+        حذف الإيصالات المعروضة
+    </button>
+</div>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="alert @(_lastSendOk ? "alert-success" : "alert-warning") small">@_message</div>
+}
+
+@if (jobs.Count == 0)
+{
+    <div class="alert alert-secondary">
+        لم يستقبل المستمع أي إيصال بعد. اضغط «إرسال إيصال تجريبي» أو نفّذ طباعة مباشرة من شاشة البيع.
+    </div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var job in jobs)
+        {
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <strong>@job.ReceivedAt.ToString("yyyy-MM-dd HH:mm:ss")</strong>
+                        <span class="text-muted small"> · @job.ByteCount بايت · @job.Source</span>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => Toggle(job.Id)">
+                        @(expanded.Contains(job.Id) ? "إخفاء الإيصال" : "عرض الإيصال")
+                    </button>
+                </div>
+                @if (expanded.Contains(job.Id))
+                {
+                    <pre class="receipt-preview mt-2 mb-0" dir="rtl">@job.Text</pre>
+                }
+            </div>
+        }
+    </div>
+}
+
+<style>
+    .receipt-preview {
+        background: #fffdf3;
+        border: 1px dashed #c8b88a;
+        border-radius: .35rem;
+        padding: .75rem;
+        font-family: Consolas, "Courier New", monospace;
+        font-size: .9rem;
+        line-height: 1.7;
+        white-space: pre;
+        overflow-x: auto;
+    }
+</style>
+
+@code {
+    private IReadOnlyList<CapturedPrintJob> jobs = Array.Empty<CapturedPrintJob>();
+    private readonly HashSet<Guid> expanded = new();
+    private Timer? _timer;
+    private bool _sending;
+    private bool _lastSendOk;
+    private string? _message;
+
+    protected override void OnInitialized()
+    {
+        jobs = Store.Snapshot();
+        Store.Changed += OnStoreChanged;
+        _timer = new Timer(_ => InvokeAsync(Refresh), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
+    }
+
+    private void OnStoreChanged(object? sender, EventArgs e) => InvokeAsync(Refresh);
+
+    private void Refresh()
+    {
+        jobs = Store.Snapshot();
+        StateHasChanged();
+    }
+
+    private void Toggle(Guid id)
+    {
+        if (!expanded.Add(id))
+        {
+            expanded.Remove(id);
+        }
+    }
+
+    private void Clear() => Store.Clear();
+
+    private async Task SendTestAsync()
+    {
+        _sending = true;
+        _message = null;
+        try
+        {
+            const string text =
+                "===== إيصال اختباري =====\n" +
+                "متجر Wizz التجريبي\n" +
+                "الجزائر العاصمة\n" +
+                "------------------------------\n" +
+                "منتج اختباري          2 x 150.00\n" +
+                "الإجمالي                 300.00\n" +
+                "------------------------------\n" +
+                "شكرًا لكم\n";
+
+            _lastSendOk = await Sender.SendAsync(Encoding.UTF8.GetBytes(text));
+            _message = _lastSendOk
+                ? $"تم الإرسال إلى {Sender.Endpoint}. سيظهر الإيصال هنا خلال ثوانٍ."
+                : $"تعذّر الاتصال بـ {Sender.Endpoint}. تأكد أن التطبيق يعمل وأن المستمع نشط.";
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Store.Changed -= OnStoreChanged;
+        _timer?.Dispose();
+    }
+}

@@ -12,6 +12,7 @@
 @inject Wizz.Application.UseCases.Receipt.GenerateReceiptUseCase GenerateReceiptUseCase
 @inject Wizz.Presentation.Services.DirectReceiptPrinter DirectReceiptPrinter
 @inject IJSRuntime JS
+@using System.Globalization
 
 <h2 class="d-flex align-items-center gap-2">
     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
@@ -21,15 +22,15 @@
 </h2>
 
 <div class="row mb-3 g-2">
-    <div class="col-md-3">
+    <div class="col-md-4">
         <label class="form-label small mb-1">من تاريخ</label>
         <input type="date" class="form-control" @bind="fromDate" @bind:after="Reload" />
     </div>
-    <div class="col-md-3">
+    <div class="col-md-4">
         <label class="form-label small mb-1">إلى تاريخ</label>
         <input type="date" class="form-control" @bind="toDate" @bind:after="Reload" />
     </div>
-    <div class="col-md-3">
+    <div class="col-md-4">
         <label class="form-label small mb-1">الحالة</label>
         <select class="form-select" @bind="statusFilter" @bind:after="Reload">
             <option value="">كل الحالات</option>
@@ -39,7 +40,22 @@
             <option value="3">ملغية</option>
         </select>
     </div>
-    <div class="col-md-3 d-flex align-items-end gap-2">
+</div>
+<div class="row mb-3 g-2">
+    <div class="col-md-6">
+        <label class="form-label small mb-1">بحث برقم البيع أو التاريخ أو الكاشير أو المبلغ</label>
+        <div class="input-group">
+            <input type="search" class="form-control" placeholder="مثال: 6726FBC0 أو 2026-11-28 أو 1022.47"
+                   @bind="searchTerm" @bind:event="oninput" @bind:after="Reload" />
+            @if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                <button class="btn btn-outline-secondary" type="button" title="مسح البحث" @onclick="ClearSearch">
+                    <WizzIcon Icon="x" Size="14" Title="مسح البحث" />
+                </button>
+            }
+        </div>
+    </div>
+    <div class="col-md-6 d-flex align-items-end gap-2">
         <a href="/sales/new" class="btn btn-success w-100 d-inline-flex align-items-center justify-content-center gap-1">
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
                 <path fill-rule="evenodd" d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2" />
@@ -58,7 +74,7 @@
 
 @if (sales.Count == 0)
 {
-    <div class="alert alert-info">لا توجد مبيعات في الفترة المحددة.</div>
+    <div class="alert alert-info">لا توجد مبيعات مطابقة للفترة أو البحث المحدد.</div>
 }
 else
 {
@@ -302,6 +318,18 @@ else
                     <div class="d-flex justify-content-between text-success"><span>الخصم</span><span>@receipt.Discount.ToString("N2") د.ج</span></div>
                     <div class="d-flex justify-content-between fw-bold"><span>الإجمالي</span><span>@receipt.Total.ToString("N2") د.ج</span></div>
                     <div class="d-flex justify-content-between"><span>المدفوع</span><span>@receipt.Paid.ToString("N2") د.ج</span></div>
+                    @if (receipt.PaymentMethod == Wizz.Application.DTOs.PaymentMethodDto.Cash && receipt.CashTenderedAmount.HasValue)
+                    {
+                        <div class="d-flex justify-content-between"><span>المبلغ المستلم</span><span>@receipt.CashTenderedAmount.Value.ToString("N2") د.ج</span></div>
+                        @if (receipt.CashChangeAmount.HasValue)
+                        {
+                            <div class="d-flex justify-content-between"><span>الباقي للزبون</span><span>@receipt.CashChangeAmount.Value.ToString("N2") د.ج</span></div>
+                        }
+                        @if (receipt.CashSettlementDifference.HasValue && receipt.CashSettlementDifference.Value != 0m)
+                        {
+                            <div class="d-flex justify-content-between text-warning fw-bold"><span>تسوية فروق صغيرة</span><span>@receipt.CashSettlementDifference.Value.ToString("N2") د.ج</span></div>
+                        }
+                    }
                     @if (receipt.Remaining > 0)
                     {
                         <div class="d-flex justify-content-between text-danger fw-bold"><span>المتبقي</span><span>@receipt.Remaining.ToString("N2") د.ج</span></div>
@@ -327,9 +355,11 @@ else
     private DateTime fromDate = DateTime.Today.AddDays(-30);
     private DateTime toDate = DateTime.Today;
     private string statusFilter = "";
+    private string searchTerm = "";
     private List<Sale> sales = new();
     private Dictionary<Guid, string> cashierNames = new();
     private Wizz.Application.DTOs.ReceiptDto? receipt;
+    private string printDestination = "";
     private int currentPage = 1;
     private int pageSize = 20;
     private int totalPages = 1;
@@ -367,12 +397,20 @@ else
         var users = await UserRepo.GetAllAsync();
         cashierNames = users.ToDictionary(u => u.Id, u => u.FullName);
         currentUserId = await CurrentUser.IdAsync();
+        printDestination = await DirectReceiptPrinter.GetDestinationAsync();
 
         await LoadSales();
     }
 
     private async Task Reload()
     {
+        currentPage = 1;
+        await LoadSales();
+    }
+
+    private async Task ClearSearch()
+    {
+        searchTerm = "";
         currentPage = 1;
         await LoadSales();
     }
@@ -390,6 +428,23 @@ else
             allSales = allSales.Where(s => s.Status == status).ToList();
         }
 
+        // البحث محلي على النتائج المحمّلة: رقم البيع (قصير أو كامل)، التاريخ المحلي، اسم الكاشير،
+        // أو مبلغ مطابق للإجمالي/المدفوع/المستلم نقدًا (يتقبل 1022.47 و1,022.47 و1022,47).
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim();
+            var compact = term.Replace("-", string.Empty);
+            var hasAmount = TryParseAmount(term, out var amount);
+            allSales = allSales.Where(s =>
+                s.Id.ToString("N").Contains(compact, StringComparison.OrdinalIgnoreCase) ||
+                s.Id.ToString().Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                s.SaleDate.ToLocalTime().ToString("yyyy-MM-dd").Contains(term) ||
+                GetCashierName(s.CashierId).Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                (hasAmount && (SameMoney(s.Total, amount) || SameMoney(s.Paid, amount) ||
+                               (s.CashTenderedAmount.HasValue && SameMoney(s.CashTenderedAmount.Value, amount)))))
+                .ToList();
+        }
+
         allSales = allSales.OrderByDescending(s => s.SaleDate).ToList();
 
         totalPages = Math.Max(1, (int)Math.Ceiling((double)allSales.Count / pageSize));
@@ -397,6 +452,28 @@ else
 
         sales = allSales.Skip((currentPage - 1) * pageSize).Take(pageSize).ToList();
     }
+
+    private static bool TryParseAmount(string term, out decimal amount)
+    {
+        var cleaned = term
+            .Replace("د.ج", string.Empty, StringComparison.Ordinal)
+            .Replace("DZD", string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("٬", string.Empty)
+            .Replace(" ", string.Empty)
+            .Replace("٫", ".");
+
+        // الفاصلة بين ألفية وعشرية (1,022.47) تُحذف، وإذا كانت وحدها فهي فاصلة عشرية (1022,47).
+        if (cleaned.Contains(',') && cleaned.Contains('.'))
+            cleaned = cleaned.Replace(",", string.Empty);
+        else if (cleaned.Contains(','))
+            cleaned = cleaned.Replace(',', '.');
+
+        return decimal.TryParse(cleaned, NumberStyles.Any, CultureInfo.InvariantCulture, out amount);
+    }
+
+    private static bool SameMoney(decimal value, decimal term)
+        => decimal.Round(value, 2, MidpointRounding.AwayFromZero)
+           == decimal.Round(term, 2, MidpointRounding.AwayFromZero);
 
     private async Task ChangePage(int page)
     {
@@ -452,7 +529,7 @@ else
         {
             var print = await DirectReceiptPrinter.PrintReceiptAsync(result.Value);
             await JS.InvokeVoidAsync("alert", print.Success
-                ? $"تمت الطباعة مباشرةً على {DirectReceiptPrinter.PrinterName}."
+                ? $"تمت الطباعة مباشرةً على {printDestination}."
                 : $"تعذّرت الطباعة المباشرة: {print.Message}");
         }
         catch (Exception ex)

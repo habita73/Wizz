@@ -13,7 +13,12 @@ public sealed record StoreDto(
     string TimeZone,
     bool InventoryEnabled = true,
     bool CashDrawerEnabled = true,
-    decimal CashDifferenceTolerance = 0m
+    decimal CashDifferenceTolerance = 0m,
+    string PrinterName = "",
+    string PrintProtocol = "Utf8",
+    int PaperWidthMm = 80,
+    int CutLengthMm = 30,
+    decimal SmallCashSettlementTolerance = 10m
 );
 
 /// <summary>إدخال إعدادات المتجر.</summary>
@@ -26,5 +31,10 @@ public sealed record StoreInputDto(
     bool AllowCreditSales,
     bool InventoryEnabled = true,
     bool CashDrawerEnabled = true,
-    decimal CashDifferenceTolerance = 0m
+    decimal CashDifferenceTolerance = 0m,
+    string? PrinterName = null,
+    string? PrintProtocol = null,
+    int? PaperWidthMm = null,
+    int? CutLengthMm = null,
+    decimal? SmallCashSettlementTolerance = null
 );

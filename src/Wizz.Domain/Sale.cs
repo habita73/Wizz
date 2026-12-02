@@ -45,12 +45,21 @@ public sealed class Sale
     /// </summary>
     public bool InventoryApplied { get; private set; } = true;
 
+    /// <summary>المبلغ النقدي المستلم من الزبون (للبيع النقدي فقط). اختياري.</summary>
+    public decimal? CashTenderedAmount { get; private set; }
+
+    /// <summary>المبلغ النقدي المعاد للزبون (للبيع النقدي فقط). محسوب تلقائيًا.</summary>
+    public decimal? CashChangeAmount { get; private set; }
+
+    /// <summary>فرق تسوية نقدية صغيرة مسموح به ضمن حد المتجر (للبيع النقدي فقط).</summary>
+    public decimal? CashSettlementDifference { get; private set; }
+
     private readonly List<SaleItem> _items = new();
     public IReadOnlyList<SaleItem> Items => _items.AsReadOnly();
 
     private Sale() { }
 
-    public Sale(Guid storeId, Guid? cashierId, IEnumerable<SaleItem> items, decimal discount, decimal paid, PaymentMethod paymentMethod, bool isCreditSale = false, DateTime? dueDate = null, bool inventoryApplied = true, string? customerName = null)
+    public Sale(Guid storeId, Guid? cashierId, IEnumerable<SaleItem> items, decimal discount, decimal paid, PaymentMethod paymentMethod, bool isCreditSale = false, DateTime? dueDate = null, bool inventoryApplied = true, string? customerName = null, decimal? cashTenderedAmount = null, decimal smallCashSettlementTolerance = 0m)
     {
         if (items == null || !items.Any()) throw new ArgumentException("يجب أن يتضمن البيع سطراً واحداً على الأقل", nameof(items));
 
@@ -74,6 +83,7 @@ public sealed class Sale
         }
 
         Recalculate();
+        ApplyCashTender(cashTenderedAmount, smallCashSettlementTolerance);
     }
 
     public static Sale CreateCreditSale(Guid storeId, Guid? cashierId, IEnumerable<SaleItem> items, decimal discount, DateTime dueDate, bool inventoryApplied = true, string? customerName = null)
@@ -117,7 +127,9 @@ public sealed class Sale
         decimal paid,
         PaymentMethod paymentMethod,
         bool isCreditSale,
-        DateTime? dueDate)
+        DateTime? dueDate,
+        decimal? cashTenderedAmount = null,
+        decimal smallCashSettlementTolerance = 0m)
     {
         if (newItems == null || !newItems.Any()) throw new ArgumentException("يجب أن يتضمن البيع سطراً واحداً على الأقل", nameof(newItems));
 
@@ -176,6 +188,7 @@ public sealed class Sale
         DueDate = dueDate;
 
         Recalculate();
+        ApplyCashTender(cashTenderedAmount, smallCashSettlementTolerance);
 
         // إذا تجاوز المبلغ المدفوع الإجمالي الجديد، نضبطه على الإجمالي الجديد
         if (Paid > Total)
@@ -257,6 +270,36 @@ public sealed class Sale
         Subtotal = totals.Subtotal;
         Total = totals.Total;
         Remaining = totals.Remaining;
+    }
+
+    private void ApplyCashTender(decimal? cashTenderedAmount, decimal smallCashSettlementTolerance)
+    {
+        CashTenderedAmount = null;
+        CashChangeAmount = null;
+        CashSettlementDifference = null;
+
+        if (PaymentMethod != PaymentMethod.Cash || !cashTenderedAmount.HasValue)
+            return;
+
+        var tendered = Money.Round(cashTenderedAmount.Value);
+        Money.RequireAtMostTwoDecimalPlaces(tendered, nameof(cashTenderedAmount));
+        if (tendered < 0)
+            throw new ArgumentOutOfRangeException(nameof(cashTenderedAmount), "المبلغ المستلم لا يمكن أن يكون سالبًا");
+        if (tendered < Total)
+            throw new ArgumentOutOfRangeException(nameof(cashTenderedAmount), "المبلغ المستلم لا يمكن أن يكون أقل من إجمالي البيع النقدي");
+
+        var rawChange = Money.Round(tendered - Total);
+        if (smallCashSettlementTolerance < 0)
+            throw new ArgumentOutOfRangeException(nameof(smallCashSettlementTolerance), "حدّ تسوية الفروق الصغيرة لا يمكن أن يكون سالبًا");
+        Money.RequireAtMostTwoDecimalPlaces(smallCashSettlementTolerance, nameof(smallCashSettlementTolerance));
+
+        var tolerance = Money.Round(smallCashSettlementTolerance);
+        var settlement = rawChange <= tolerance ? rawChange : 0m;
+        var change = Money.Round(rawChange - settlement);
+
+        CashTenderedAmount = tendered;
+        CashChangeAmount = change;
+        CashSettlementDifference = settlement == 0m ? null : settlement;
     }
 }
 

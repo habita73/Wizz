@@ -214,6 +214,7 @@
                                 <tr>
                                     <th>الفتح</th><th>الإغلاق</th><th>الكاشير</th>
                                     <th class="text-end">الفكة</th><th class="text-end">مبيعات نقدية</th>
+                                    <th class="text-end">تسوية فروق صغيرة</th>
                                     <th class="text-end">إيداعات</th><th class="text-end">سحوبات</th>
                                     <th class="text-end">المتوقع</th><th class="text-end">المعدود</th>
                                     <th class="text-end">الفرق</th><th>الحالة</th>
@@ -228,6 +229,7 @@
                                         <td>@row.CashierName</td>
                                         <td class="text-end">@row.OpeningFloat.ToString("N2")</td>
                                         <td class="text-end">@row.CashSalesTotal.ToString("N2")</td>
+                                        <td class="text-end @(row.SmallSettlementTotal != 0m ? "text-warning fw-bold" : "text-muted")">@row.SmallSettlementTotal.ToString("N2")</td>
                                         <td class="text-end">@row.DepositsTotal.ToString("N2")</td>
                                         <td class="text-end">@row.WithdrawalsTotal.ToString("N2")</td>
                                         <td class="text-end fw-bold">@row.ExpectedCash.ToString("N2")</td>

@@ -1,5 +1,7 @@
 @page "/sales/new"
 @using Wizz.Application.AI.Perception
+@using Wizz.Application.Devices
+@using Wizz.Application.Receipts
 @layout MainLayout
 @attribute [Authorize(Policy = PermissionPolicy.CreateSale)]
 @rendermode InteractiveServer
@@ -46,6 +48,38 @@
 {
     <div class="alert alert-warning py-2 small mb-3">
         تعذّر استرجاع @draftSkippedCount صنف من المسودة لأن المنتج لم يعد موجوداً. راجع السلة قبل إتمام البيع.
+    </div>
+}
+
+@if (recalledReceipt is not null || recallMessage is not null)
+{
+    <div class="alert alert-info d-flex flex-column gap-2 mb-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <strong>استدعاء عملية من رمز مطبوع</strong>
+            <button type="button" class="btn-close" aria-label="إغلاق" @onclick="ClearRecalledReceipt"></button>
+        </div>
+        @if (recalledReceipt is not null)
+        {
+            <div class="small">
+                رقم البيع: <span dir="ltr">@recalledReceipt.SaleNumber</span> — الإجمالي: @recalledReceipt.Total.ToString("N2")
+                @if (recalledReceipt.PaymentMethod == Wizz.Application.DTOs.PaymentMethodDto.Cash && recalledReceipt.CashTenderedAmount.HasValue)
+                {
+                    <span class="ms-2 text-muted">المستلم: @recalledReceipt.CashTenderedAmount.Value.ToString("N2") — الباقي: @(recalledReceipt.CashChangeAmount?.ToString("N2") ?? "0.00")</span>
+                    @if (recalledReceipt.CashSettlementDifference.HasValue && recalledReceipt.CashSettlementDifference.Value != 0m)
+                    {
+                        <span class="ms-2 text-warning">تسوية صغيرة: @recalledReceipt.CashSettlementDifference.Value.ToString("N2")</span>
+                    }
+                }
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-primary" @onclick="PrintRecalledReceipt">طباعة الإيصال (نافذة المتصفح)</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="PrintRecalledReceiptDirectly">إعادة طباعة مباشرة</button>
+            </div>
+        }
+        @if (recallMessage is not null)
+        {
+            <div class="small text-danger">@recallMessage</div>
+        }
     </div>
 }
 
@@ -123,6 +157,12 @@
         <div class="card mb-3">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h5 class="mb-0">إضافة منتجات</h5>
+                <button type="button" class="btn btn-sm @(exceptionsOnly ? "btn-warning" : "btn-outline-warning")"
+                        @onclick="ToggleExceptionsOnly"
+                        title="عرض الاستثناءات وحدها مع إبقاء المسار التقليدي متاحًا"
+                        aria-pressed="@exceptionsOnly">
+                    الاستثناءات (@scanExceptions.Items.Count)
+                </button>
                 <div class="input-group" style="max-width: 360px;">
                     <input type="text" @bind="searchQuery" @bind:event="oninput" @bind:after="ApplyFilter"
                            @ref="searchInput"
@@ -166,6 +206,56 @@
                     </div>
                 }
 
+                @* الاستثناءات فقط: تظهر عند كود غير معروف أو أكثر من تطابق جزئي، ولا تُضاف مادة تلقائيًا. *@
+                @if (exceptionsOnly)
+                {
+                    <div class="alert alert-light border py-2 px-2 small mb-2" role="status" aria-live="polite">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span class="fw-bold">استثناءات المسح (@scanExceptions.Items.Count)</span>
+                            <button type="button" class="btn btn-sm btn-link p-0" @onclick="ToggleExceptionsOnly">العودة إلى المنتجات</button>
+                        </div>
+                        <div class="text-muted">لا تُضاف مادة تلقائيًا؛ اختر منتجًا أو راجع الرمز بنفسك. المسار التقليدي يبقى متاحًا بالعودة إلى المنتجات.</div>
+                    </div>
+
+                    @if (scanExceptions.Items.Count == 0)
+                    {
+                        <div class="alert alert-info py-2 small mb-0">لا توجد استثناءات معلّقة حاليًا.</div>
+                    }
+                    else
+                    {
+                        @foreach (var ex in scanExceptions.Items)
+                        {
+                            <div class="alert alert-warning py-2 px-2 small mb-2" role="alert" aria-live="polite">
+                                <div class="fw-bold mb-1">المسح يحتاج قرارك</div>
+                                <div>الرمز المقروء: <span dir="ltr">@ex.Code</span></div>
+                                @if (ex.Status == BarcodeScanMatchStatus.Ambiguous)
+                                {
+                                    <div class="mt-1">وجد أكثر من منتج يطابق هذا الرمز. اختر المنتج المطلوب:</div>
+                                    <div class="d-flex flex-wrap gap-1 mt-2">
+                                        @foreach (var candidate in ex.Candidates)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-outline-primary"
+                                                    @onclick="() => ResolveScanException(ex, candidate)">
+                                                @candidate.Name
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="mt-1">الرمز غير معروف في قائمة منتجات هذا المتجر.</div>
+                                    <div class="d-flex gap-2 mt-2">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => SearchScanExceptionCode(ex)">بحث يدوي</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => DismissScanException(ex)">تجاهل</button>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    }
+                }
+
+                @if (!exceptionsOnly)
+                {
                 @if (filteredProducts.Count == 0)
                 {
                     <div class="alert alert-info mb-0">
@@ -199,6 +289,7 @@
                         }
                     </div>
                 }
+                }
             </div>
         </div>
 
@@ -219,15 +310,15 @@
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table table-sm align-middle">
+                        <table class="table table-sm align-middle sale-cart-table">
                             <thead class="table-light">
                                 <tr>
-                                    <th>المنتج</th>
-                                    <th>الوحدة</th>
-                                    <th class="text-center">الكمية</th>
-                                    <th class="text-center">السعر</th>
-                                    <th class="text-end">الإجمالي</th>
-                                    <th></th>
+                                    <th style="min-width: 11rem;">المنتج</th>
+                                    <th style="min-width: 4.5rem;">الوحدة</th>
+                                    <th class="text-center" style="min-width: 6.5rem;">الكمية</th>
+                                    <th class="text-center" style="min-width: 10rem;">السعر</th>
+                                    <th class="text-end" style="min-width: 6.5rem;">الإجمالي</th>
+                                    <th style="width: 3rem;"></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -249,11 +340,11 @@
                                         </td>
                                         <td>@item.UnitSymbol</td>
                                         <td class="text-center">
-                                            <input type="number" step="0.001" min="0.001" class="form-control form-control-sm text-center mx-auto" style="width: 90px;"
+                                            <input type="number" step="0.001" min="0.001" class="form-control form-control-sm text-center mx-auto" style="max-width: 6rem; width: 100%;"
                                                    @bind="item.Quantity" @bind:event="oninput" @bind:after="() => UpdateCartItem(item)" />
                                         </td>
                                         <td class="text-center">
-                                            <select class="form-select form-select-sm mx-auto" style="width: 150px;"
+                                            <select class="form-select form-select-sm mx-auto" style="max-width: 9.5rem; width: 100%;"
                                                     @bind="item.IsWholesale" @bind:after="() => UpdateCartItem(item)">
                                                 <option value="false">تجزئة (@item.RetailPrice.ToString("N2"))</option>
                                                 <option value="true">جملة (@item.WholesalePrice.ToString("N2"))</option>
@@ -321,7 +412,7 @@
                 <hr />
 
                 <div class="mb-3">
-                    <label class="form-label">المبلغ المدفوع</label>
+                    <label class="form-label">المبلغ المدفوع (المطبَّق على البيع)</label>
                     <input type="number" step="0.01" min="0" class="form-control form-control-lg fw-bold"
                            @bind="paidAmount" @bind:event="oninput" @bind:after="SaveDraftAsync" @onkeydown="OnFormKeyDown" />
                     @if (Remaining > 0)
@@ -333,6 +424,32 @@
                         <div class="text-warning small mt-1">المبلغ المدفوع أكبر من الإجمالي.</div>
                     }
                 </div>
+
+                @if (IsCashPayment)
+                {
+                    <div class="mb-3">
+                        <label class="form-label">المبلغ المستلم من الزبون (اختياري)</label>
+                        <input type="number" step="0.01" min="0" class="form-control"
+                               @bind="cashTenderedAmount" @bind:event="oninput" @bind:after="SaveDraftAsync" @onkeydown="OnFormKeyDown" />
+                        @if (cashTenderedAmount.HasValue && EffectiveTendered < Total)
+                        {
+                            <div class="text-danger small mt-1">المبلغ المستلم أقل من الإجمالي.</div>
+                        }
+                        else if (cashTenderedAmount.HasValue)
+                        {
+                            <div class="small mt-1 @(SmallSettlementDifference > 0 ? "text-warning" : "text-success")">
+                                الباقي للزبون: @CashChangeToReturn.ToString("N2") د.ج
+                            </div>
+                            @if (SmallSettlementDifference > 0)
+                            {
+                                <div class="text-warning small mt-1">
+                                    فرق تسوية صغيرة ضمن الحد (@smallCashSettlementTolerance.ToString("N2") د.ج): @SmallSettlementDifference.ToString("N2") د.ج يتحمّله المتجر.
+                                </div>
+                            }
+                        }
+                        <div class="form-text">يُستخدم لحساب الباقي وتسوية الفروق الصغيرة نقدًا فقط؛ لا يغيّر المبلغ المطبَّق على البيع.</div>
+                    </div>
+                }
 
                 @if (paymentMethod == 2)
                 {
@@ -384,6 +501,17 @@
                     <kbd>Enter</kbd> لإتمام البيع · <kbd>Esc</kbd> لمسح البحث · <kbd>F2</kbd> لمسح الباركود
                 </div>
 
+                @if (saleConfirmationPending)
+                {
+                    <div class="alert alert-warning py-2 px-3 small d-flex justify-content-between align-items-center flex-wrap gap-2" role="alert" aria-live="polite">
+                        <span>راجع السلة والإجمالي، ثم أكمّل بلمسة واحدة. لا يُحفظ شيء قبل هذه اللمسة.</span>
+                        <span class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-success" @onclick="CompleteSale" disabled="@savingSale">تأكيد وإتمام</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="CancelSaleConfirmation">إلغاء</button>
+                        </span>
+                    </div>
+                }
+
                 <div class="d-grid gap-2">
                     <button class="btn btn-success btn-lg" @onclick="CompleteSale" disabled="@(!CanCompleteSale || savingSale)">
                         @if (savingSale)
@@ -419,7 +547,7 @@
                                 <path d="M2.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1" />
                                 <path d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2zm7 2v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1" />
                             </svg>
-                            طباعة مباشرة (@DirectReceiptPrinter.PrinterName)
+                            طباعة مباشرة (@printDestination)
                         </button>
                     }
                 </div>
@@ -434,9 +562,13 @@
     private List<Wizz.Application.DTOs.ProductDto> allProducts = new();
     private List<Wizz.Application.DTOs.ProductDto> filteredProducts = new();
     private string? justAdded;
+    private readonly ScanExceptionBuffer scanExceptions = new();
+    private bool exceptionsOnly;
     private List<CartItem> cartItems = new();
     private decimal discount;
     private decimal paidAmount;
+    private decimal? cashTenderedAmount;
+    private decimal smallCashSettlementTolerance = 10m;
     private int paymentMethod;
     private DateTime dueDate = DateTime.Today.AddDays(30);
     private string? customerName;
@@ -450,12 +582,19 @@
     private Guid? cashierId;
     private Guid? lastSaleId;
     private bool savingSale;
+    private bool saleConfirmationPending;
+    private string? saleConfirmationSignature;
     private bool inventoryEnabled;
 
     // إعداد طباعة الإيصال: حالة تلقائية مخصصة تُحفظ محليًا، وزر يدوي يعيد طباعة آخر بيع.
     private const string AutoPrintKey = "wizz.receipt.autoprint";
     private const string LastSaleKey = "wizz.receipt.lastsale";
     private bool autoPrintReceipt;
+    private string printDestination = "";
+
+    // استدعاء العملية عند مسح رمزها التعريفي؛ يظهر في شاشة البيع فقط.
+    private ReceiptDto? recalledReceipt;
+    private string? recallMessage;
 
     // مسودة السلة: تُحفظ في متصفح الكاشير بعد كل تعديل وتُسترجع عند العودة.
     private const string DraftKey = "wizz.cart.draft.v1";
@@ -479,12 +618,24 @@
     private decimal Total => Math.Max(0, Subtotal - discount);
     private decimal Remaining => Math.Max(0, Total - paidAmount);
 
+    private bool IsCashPayment => paymentMethod == 0;
+    private decimal EffectiveTendered => cashTenderedAmount ?? 0m;
+    private decimal RawCashChange => IsCashPayment ? Math.Max(0, EffectiveTendered - Total) : 0m;
+    private decimal SmallSettlementDifference => IsCashPayment && cashTenderedAmount.HasValue && RawCashChange <= smallCashSettlementTolerance
+        ? decimal.Round(RawCashChange, 2, MidpointRounding.AwayFromZero)
+        : 0m;
+    private decimal CashChangeToReturn => IsCashPayment && cashTenderedAmount.HasValue
+        ? decimal.Round(RawCashChange - SmallSettlementDifference, 2, MidpointRounding.AwayFromZero)
+        : 0m;
+
     private bool CanCompleteSale =>
         cartItems.Count > 0
         && discount <= Subtotal
+        && paidAmount <= Total
         && (paymentMethod == 2
             ? dueDate.Date >= DateTime.Today
-            : paidAmount >= Total);
+            : paidAmount >= Total)
+        && (!IsCashPayment || !cashTenderedAmount.HasValue || EffectiveTendered >= Total);
 
     protected override async Task OnInitializedAsync()
     {
@@ -493,6 +644,8 @@
         ocrDraftLines = ocrDraft?.Lines;
         var store = await StoreRepo.GetAsync();
         inventoryEnabled = store?.InventoryEnabled == true;
+        smallCashSettlementTolerance = store?.SmallCashSettlementTolerance ?? 10m;
+        printDestination = await DirectReceiptPrinter.GetDestinationAsync();
 
         await ResolveCashierAsync();
         await LoadInitialProducts();
@@ -668,6 +821,8 @@
     {
         searchQuery = "";
         justAdded = null;
+        scanExceptions.Clear();
+        exceptionsOnly = false;
         ApplyFilter();
     }
 
@@ -707,13 +862,70 @@
             return;
         }
 
-        searchQuery = code;
-        ApplyFilter();
-        var match = filteredProducts.FirstOrDefault();
-        if (match != null)
+        if (await TryHandleOperationCodeAsync(code))
         {
-            await AddToCart(match);
+            scanExceptions.Clear();
+            exceptionsOnly = false;
+            StateHasChanged();
+            return;
         }
+
+        var result = BarcodeScanMatcher.Match(code, allProducts);
+        if (result.IsException)
+        {
+            ShowScanException(result);
+            StateHasChanged();
+            return;
+        }
+
+        // تطابق ناجح لا يمسّ الاستثناءات المعلّقة الأخرى؛ كل استثناء يُحلّ من لوحته.
+        await AddToCart(result.Product!);
+    }
+
+    /// <summary>يضيف الاستثناء إلى ذاكرة محدودة وينتقل تلقائيًا إلى عرض الاستثناءات فقط.</summary>
+    private void ShowScanException(BarcodeScanMatchResult result)
+    {
+        scanExceptions.Add(result);
+        exceptionsOnly = true;
+    }
+
+    /// <summary>يبدّل بين عرض الاستثناءات وحدها والمسار التقليدي، من غير حذف أي استثناء.</summary>
+    private void ToggleExceptionsOnly()
+    {
+        exceptionsOnly = !exceptionsOnly;
+        StateHasChanged();
+    }
+
+    private static string AckStatusFor(BarcodeScanMatchStatus status) => status switch
+    {
+        BarcodeScanMatchStatus.Ambiguous => "ambiguous",
+        BarcodeScanMatchStatus.Unknown => "unknown",
+        _ => "matched"
+    };
+
+    /// <summary>اختيار الكاشير لأحد المرشحين: إضافة واحدة للسلة، بلا كتابة مستند.</summary>
+    private async Task ResolveScanException(BarcodeScanMatchResult exception, Wizz.Application.DTOs.ProductDto product)
+    {
+        var code = exception.Code;
+        scanExceptions.Remove(code);
+        await AddToCart(product);
+        await PublishScanAckAsync(code, product.Name, true, "matched", "human-selected");
+    }
+
+    /// <summary>يفتح حقل البحث بالرمز كما قُرئ ويزيل هذا الاستثناء من اللوحة.</summary>
+    private async Task SearchScanExceptionCode(BarcodeScanMatchResult exception)
+    {
+        searchQuery = exception.Code;
+        scanExceptions.Remove(exception.Code);
+        exceptionsOnly = false;
+        ApplyFilter();
+        StateHasChanged();
+        await FocusSearchAsync();
+    }
+
+    private void DismissScanException(BarcodeScanMatchResult exception)
+    {
+        scanExceptions.Remove(exception.Code);
         StateHasChanged();
     }
 
@@ -734,31 +946,29 @@
         var code = message.Code.Trim();
         if (code.Length == 0)
         {
-            await PublishScanAckAsync(code, null, false);
+            await PublishScanAckAsync(code, null, false, "unknown", "empty-code");
             return;
         }
 
-        var product = allProducts.FirstOrDefault(p =>
-            string.Equals(p.Barcode, code, StringComparison.OrdinalIgnoreCase));
-
-        if (product is null)
+        if (await TryHandleOperationCodeAsync(code))
         {
-            // جزئي فريد فقط: لا نضيف منتجًا عند احتمال أكثر من تطابق.
-            var partial = allProducts
-                .Where(p => p.Barcode?.Contains(code, StringComparison.OrdinalIgnoreCase) == true)
-                .ToList();
-            if (partial.Count == 1)
-            {
-                product = partial[0];
-            }
-        }
-
-        if (product is null)
-        {
-            await PublishScanAckAsync(code, null, false);
+            scanExceptions.Clear();
+            exceptionsOnly = false;
+            await PublishScanAckAsync(code, null, true, "operation");
             return;
         }
 
+        var result = BarcodeScanMatcher.Match(code, allProducts);
+        if (result.IsException)
+        {
+            ShowScanException(result);
+            StateHasChanged();
+            await PublishScanAckAsync(code, null, false, AckStatusFor(result.Status), "awaiting-human-choice");
+            return;
+        }
+
+        // تطابق ناجح لا يمسّ الاستثناءات المعلّقة الأخرى؛ كل استثناء يُحلّ من لوحته.
+        var product = result.Product!;
         AppendToCart(cartItems, product, message.Quantity > 0 ? message.Quantity : 1m);
         justAdded = product.Name;
         searchQuery = "";
@@ -767,10 +977,10 @@
 
         await SaveDraftAsync();
         await FocusSearchAsync();
-        await PublishScanAckAsync(code, product.Name, true);
+        await PublishScanAckAsync(code, product.Name, true, "matched");
     }
 
-    private async Task PublishScanAckAsync(string code, string? productName, bool ok)
+    private async Task PublishScanAckAsync(string code, string? productName, bool ok, string? status = null, string? reason = null)
     {
         try
         {
@@ -781,7 +991,9 @@
                 type = "scan-ack",
                 code,
                 productName,
-                ok
+                ok,
+                status,
+                reason
             });
         }
         catch
@@ -987,6 +1199,10 @@
         customerSuggestionIndex = -1;
         justAdded = null;
         searchQuery = "";
+        scanExceptions.Clear();
+        exceptionsOnly = false;
+        saleConfirmationPending = false;
+        saleConfirmationSignature = null;
         draftRestored = false;
         draftSkippedCount = 0;
         ApplyFilter();
@@ -1051,6 +1267,7 @@
                 SavedAtUtc = DateTime.UtcNow,
                 Discount = discount,
                 PaidAmount = paidAmount,
+                CashTenderedAmount = cashTenderedAmount,
                 PaymentMethod = paymentMethod,
                 DueDate = dueDate,
                 CustomerName = customerName,
@@ -1162,6 +1379,7 @@
             cartItems = restored;
             discount = draft.Discount;
             paidAmount = draft.PaidAmount;
+            cashTenderedAmount = draft.CashTenderedAmount;
             paymentMethod = draft.PaymentMethod is >= 0 and <= 4 ? draft.PaymentMethod : 0;
             dueDate = draft.DueDate == default ? DateTime.Today.AddDays(30) : draft.DueDate;
             customerName = draft.CustomerName;
@@ -1226,7 +1444,60 @@
     }
 
     /// <summary>
-    /// يرسل الإيصال إلى الطابعة الافتراضية مباشرةً. لا يُعيد محاولة البيع عند الفشل،
+    /// يتعرف على رموز العمليات المطبوعة قبل معالجة الباركود كمنتج، ويعرض الإيصال المرتبط.
+    /// الرموز غير المطابقة تُترك لمسار المنتج الطبيعي.
+    /// </summary>
+    private async Task<bool> TryHandleOperationCodeAsync(string code)
+    {
+        if (!DocumentCode.TryParseSaleId(code, out var saleId))
+        {
+            return false;
+        }
+
+        var result = await GenerateReceiptUseCase.ExecuteAsync(saleId);
+        if (!result.IsSuccess)
+        {
+            recalledReceipt = null;
+            recallMessage = string.Join(" | ", result.Errors);
+            return true;
+        }
+
+        recalledReceipt = result.Value;
+        recallMessage = null;
+        lastSaleId = saleId;
+        return true;
+    }
+
+    private void ClearRecalledReceipt()
+    {
+        recalledReceipt = null;
+        recallMessage = null;
+    }
+
+    private async Task PrintRecalledReceipt()
+    {
+        if (recalledReceipt is null) return;
+        try
+        {
+            await JS.InvokeVoidAsync("wizzPrint", ReceiptPrinter.BuildHtml(recalledReceipt));
+        }
+        catch (Exception ex)
+        {
+            recallMessage = $"تعذّر فتح نافذة الطباعة: {ex.Message}";
+        }
+    }
+
+    private async Task PrintRecalledReceiptDirectly()
+    {
+        if (recalledReceipt is null) return;
+        var print = await DirectReceiptPrinter.PrintReceiptAsync(recalledReceipt);
+        recallMessage = print.Success
+            ? $"تمت الطباعة مباشرةً على {printDestination}."
+            : $"تعذّرت الطباعة المباشرة: {print.Message}";
+    }
+
+    /// <summary>
+    /// يرسل الإيصال إلى الطابعة المضبوطة مباشرةً. لا يُعيد محاولة البيع عند الفشل،
     /// ويعيد رسالة الخطأ ليُخبر المستخدم بها بعد اكتمال الحفظ.
     /// </summary>
     private async Task<string?> PrintReceiptDirectlyAsync(Guid saleId)
@@ -1257,7 +1528,7 @@
 
         var error = await PrintReceiptDirectlyAsync(lastSaleId.Value);
         await JS.InvokeVoidAsync("alert", error is null
-            ? "تمت طباعة الإيصال مباشرةً على الطابعة الافتراضية."
+            ? $"تمت طباعة الإيصال مباشرةً على {printDestination}."
             : $"تعذّرت الطباعة المباشرة: {error}");
     }
 
@@ -1273,6 +1544,19 @@
             await JS.InvokeVoidAsync("alert", "لا يوجد مستخدم نشط. أضف مستخدمًا من صفحة الإعدادات أولًا.");
             return;
         }
+
+        // لمسة واحدة للمراجعة، ثم لمسة واحدة للحفظ. أي تغيير في السلة يُبطل التأكيد السابق.
+        var signature = CurrentSaleSignature();
+        if (!saleConfirmationPending || !string.Equals(saleConfirmationSignature, signature, StringComparison.Ordinal))
+        {
+            saleConfirmationPending = true;
+            saleConfirmationSignature = signature;
+            StateHasChanged();
+            return;
+        }
+
+        saleConfirmationPending = false;
+        saleConfirmationSignature = null;
 
         // تحذير واضح إذا تجاوزت الكمية المتوفرة — لا نمنع البيع، لكن نطلب تأكيداً صريحاً.
         if (inventoryEnabled)
@@ -1311,7 +1595,8 @@
                     c.ProductId, c.UnitId, c.Quantity, c.IsWholesale)).ToList(),
                 discount, paidAmount, (Wizz.Application.DTOs.PaymentMethodDto)paymentMethod,
                 paymentMethod == 2, paymentMethod == 2 ? dueDate : null,
-                paymentMethod == 2 ? customerName : null);
+                paymentMethod == 2 ? customerName : null,
+                IsCashPayment ? cashTenderedAmount : null);
 
             var result = await CreateSaleUseCase.ExecuteAsync(input, cashierId.Value);
             if (!result.IsSuccess)
@@ -1353,6 +1638,20 @@
         {
             savingSale = false;
         }
+    }
+
+    /// <summary>بصمة محلية للسلة الحالية؛ تتغير مع أي صنف أو كمية أو دفع، فلا يبقى تأكيد قديم صالحًا.</summary>
+    private string CurrentSaleSignature() =>
+        string.Join("|", cartItems.Select(c =>
+            $"{c.ProductId}:{c.UnitId}:{c.Quantity}:{c.IsWholesale}"))
+        + $"#{discount}#{paidAmount}#{paymentMethod}#{dueDate:yyyy-MM-dd}#{customerName}#{cashTenderedAmount}";
+
+    /// <summary>إلغاء تأكيد المراجعة من غير لمس السلة أو الحفظ.</summary>
+    private void CancelSaleConfirmation()
+    {
+        saleConfirmationPending = false;
+        saleConfirmationSignature = null;
+        StateHasChanged();
     }
 
     /// <summary>زر الطباعة اليدوية: يفتح نافذة المتصفح لإيصال آخر بيع.</summary>

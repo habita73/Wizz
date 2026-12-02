@@ -70,5 +70,6 @@ public sealed class CancelSaleUseCase
             i.Quantity, i.UnitPrice, i.LineTotal, i.IsWholesalePrice)).ToList(),
         sale.Subtotal, sale.Discount, sale.Total, sale.Paid, sale.Remaining,
         (PaymentMethodDto)sale.PaymentMethod, sale.IsCreditSale, sale.DueDate,
-        sale.CashierId, null);
+        sale.CashierId, null, sale.CustomerName,
+        sale.CashTenderedAmount, sale.CashChangeAmount, sale.CashSettlementDifference);
 }

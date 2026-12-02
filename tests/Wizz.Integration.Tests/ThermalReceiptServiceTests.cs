@@ -11,7 +11,10 @@ public sealed class ThermalReceiptServiceTests
     private static ReceiptDto Receipt(
         decimal remaining = 0m,
         string productName = "أرز بسمتي",
-        bool isCredit = false) => new(
+        bool isCredit = false,
+        decimal? cashTenderedAmount = null,
+        decimal? cashChangeAmount = null,
+        decimal? cashSettlementDifference = null) => new(
         Guid.NewGuid(),
         "SALE-0042",
         new DateTime(2026, 11, 21, 10, 30, 0, DateTimeKind.Local),
@@ -25,7 +28,8 @@ public sealed class ThermalReceiptServiceTests
         },
         901m, 1m, 900m, 900m - remaining, remaining,
         isCredit ? PaymentMethodDto.Credit : PaymentMethodDto.Cash,
-        "أحمد كاشير", isCredit, isCredit ? new DateTime(2026, 12, 21) : null, null);
+        "أحمد كاشير", isCredit, isCredit ? new DateTime(2026, 12, 21) : null, null,
+        cashTenderedAmount, cashChangeAmount, cashSettlementDifference);
 
     [Fact]
     public void BuildHtml_Uses80mmRtlAndStoreLetterhead()
@@ -116,5 +120,89 @@ public sealed class ThermalReceiptServiceTests
         Assert.DoesNotContain("<", text);
         Assert.Contains("\r\n", text);
         Assert.False(text.Contains('\n') && text.Replace("\r\n", string.Empty).Contains('\n'));
+    }
+
+    [Fact]
+    public void BuildHtml_IncludesScannableBarcodeAndOperationCode()
+    {
+        var receipt = Receipt();
+        var html = _sut.BuildHtml(receipt);
+
+        Assert.Contains("class=\"code\"", html);
+        Assert.Contains("<svg", html);
+        Assert.Contains(DocumentCode.BuildSaleCode(receipt.SaleNumber, receipt.SaleId), html);
+    }
+
+    [Fact]
+    public void BuildText_IncludesOperationCodeForManualRecall()
+    {
+        var receipt = Receipt();
+        var text = _sut.BuildText(receipt);
+
+        Assert.Contains("رمز العملية: " + DocumentCode.BuildSaleCode(receipt.SaleNumber, receipt.SaleId), text);
+    }
+
+    [Fact]
+    public void BuildTspl_UsesConfiguredPaperAndNativeBarcodeCommand()
+    {
+        var receipt = Receipt();
+        var tspl = _sut.BuildTspl(receipt, paperWidthMm: 58, cutLengthMm: 25);
+
+        Assert.Contains("SIZE 58 mm,25 mm\r\n", tspl);
+        Assert.Contains("GAP 0 mm,0 mm\r\n", tspl);
+        Assert.Contains("CLS\r\n", tspl);
+        Assert.Contains("BARCODE ", tspl);
+        Assert.Contains(DocumentCode.BuildBarcodePayload(receipt.SaleId), tspl);
+        Assert.Contains("PRINT 1\r\n", tspl);
+    }
+
+    [Fact]
+    public void BuildTspl_ClampsOutOfRangePaperAndCutValues()
+    {
+        var tspl = _sut.BuildTspl(Receipt(), paperWidthMm: 500, cutLengthMm: 1);
+
+        Assert.Contains("SIZE 120 mm,10 mm\r\n", tspl);
+    }
+
+    [Fact]
+    public void BuildTspl_EscapesQuotesAndNewlinesInText()
+    {
+        var tspl = _sut.BuildTspl(Receipt(productName: "منتج \"خاص\"\nسطر ثانٍ"));
+
+        Assert.DoesNotContain("\"منتج \"خاص\"", tspl);
+        Assert.DoesNotContain("\nسطر ثانٍ", tspl);
+        Assert.Contains("منتج 'خاص'", tspl);
+    }
+
+    [Fact]
+    public void BuildHtml_IncludesCashTenderedChangeAndSmallSettlement()
+    {
+        var html = _sut.BuildHtml(Receipt(cashTenderedAmount: 910m, cashChangeAmount: 5m, cashSettlementDifference: 5m));
+
+        Assert.Contains("المبلغ المستلم", html);
+        Assert.Contains("910.00 د.ج", html);
+        Assert.Contains("الباقي للزبون", html);
+        Assert.Contains("5.00 د.ج", html);
+        Assert.Contains("تسوية فروق صغيرة", html);
+    }
+
+    [Fact]
+    public void BuildText_IncludesCashTenderedChangeAndSmallSettlement()
+    {
+        var text = _sut.BuildText(Receipt(cashTenderedAmount: 910m, cashChangeAmount: 5m, cashSettlementDifference: 5m));
+
+        Assert.Contains("المبلغ المستلم: 910.00 د.ج", text);
+        Assert.Contains("الباقي للزبون: 5.00 د.ج", text);
+        Assert.Contains("تسوية فروق صغيرة: 5.00 د.ج", text);
+    }
+
+    [Fact]
+    public void BuildTspl_IncludesCashTenderedChangeAndSmallSettlement()
+    {
+        var tspl = _sut.BuildTspl(Receipt(cashTenderedAmount: 910m, cashChangeAmount: 5m, cashSettlementDifference: 5m));
+
+        Assert.Contains("المبلغ المستلم: 910.00", tspl);
+        Assert.Contains("الباقي للزبون: 5.00", tspl);
+        Assert.Contains("تسوية فروق صغيرة: 5.00", tspl);
     }
 }

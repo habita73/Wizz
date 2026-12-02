@@ -135,6 +135,7 @@ public sealed class ReportExportService
                 Num(row.ExpectedCash),
                 row.CountedCash is { } counted ? Num(counted) : "—",
                 row.CashDifference is { } diff ? Num(diff) : "—",
+                Num(row.SmallSettlementTotal),
                 row.StatusLabel
             });
         }
@@ -146,7 +147,7 @@ public sealed class ReportExportService
 
         return new ReportTable(
             "الورديات",
-            new[] { "الفتح", "الإغلاق", "الكاشير", "الفكة", "مبيعات نقدية", "إيداعات", "سحوبات", "المتوقع", "المعدود", "الفرق", "الحالة" },
+            new[] { "الفتح", "الإغلاق", "الكاشير", "الفكة", "مبيعات نقدية", "إيداعات", "سحوبات", "المتوقع", "المعدود", "الفرق", "تسوية فروق صغيرة", "الحالة" },
             rows);
     }
 

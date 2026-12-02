@@ -31,7 +31,10 @@ public sealed record SaleDto(
     DateTime? DueDate,
     Guid? CashierId,
     string? CashierName,
-    string? CustomerName = null
+    string? CustomerName = null,
+    decimal? CashTenderedAmount = null,
+    decimal? CashChangeAmount = null,
+    decimal? CashSettlementDifference = null
 );
 
 /// <summary>إدخال سطر بيع جديد أو معدل.</summary>
@@ -51,7 +54,8 @@ public sealed record SaleInputDto(
     PaymentMethodDto PaymentMethod,
     bool IsCreditSale,
     DateTime? DueDate,
-    string? CustomerName = null
+    string? CustomerName = null,
+    decimal? CashTenderedAmount = null
 );
 
 /// <summary>ملخص بيع للقوائم والتقارير.</summary>

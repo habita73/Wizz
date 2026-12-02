@@ -27,6 +27,7 @@ public sealed class GetShiftCashSummaryUseCase
             cash.WithdrawalsTotal,
             cash.ExpectedCash,
             cash.MixedPaymentsCount,
-            cash.Movements));
+            cash.Movements,
+            cash.SmallSettlementTotal));
     }
 }

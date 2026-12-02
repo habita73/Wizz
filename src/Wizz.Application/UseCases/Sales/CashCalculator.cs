@@ -12,7 +12,8 @@ internal sealed record CashComputation(
     decimal DepositsTotal,
     decimal WithdrawalsTotal,
     decimal ExpectedCash,
-    IReadOnlyList<CashMovementDto> Movements);
+    IReadOnlyList<CashMovementDto> Movements,
+    decimal SmallSettlementTotal = 0m);
 
 /// <summary>
 /// معادلة النقد المتوقع المعتمدة: الفكة + مبيعات Cash النشطة + الإيداعات − السحوبات.
@@ -32,10 +33,13 @@ internal static class CashCalculator
         var sales = await unitOfWork.Db.Set<Sale>()
             .AsNoTracking()
             .Where(s => s.ShiftId == shiftId && s.Status != SaleStatus.Cancelled)
-            .Select(s => new { s.PaymentMethod, s.Paid })
+            .Select(s => new { s.PaymentMethod, s.Paid, s.CashSettlementDifference })
             .ToListAsync(ct);
 
-        var cashSales = sales.Where(s => s.PaymentMethod == PaymentMethod.Cash).Sum(s => s.Paid);
+        var cashSales = sales.Where(s => s.PaymentMethod == PaymentMethod.Cash)
+            .Sum(s => s.Paid + (s.CashSettlementDifference ?? 0m));
+        var smallSettlementTotal = sales.Where(s => s.PaymentMethod == PaymentMethod.Cash)
+            .Sum(s => s.CashSettlementDifference ?? 0m);
         var mixedCount = sales.Count(s => s.PaymentMethod == PaymentMethod.Mixed);
 
         var movements = await unitOfWork.CashMovements.GetForShiftAsync(shiftId, ct);
@@ -48,7 +52,8 @@ internal static class CashCalculator
             Round(deposits),
             Round(withdrawals),
             Expected(openingFloat, cashSales, deposits, withdrawals),
-            movements.Select(CashMovementDto.FromDomain).ToList());
+            movements.Select(CashMovementDto.FromDomain).ToList(),
+            Round(smallSettlementTotal));
     }
 
     private static decimal Round(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);

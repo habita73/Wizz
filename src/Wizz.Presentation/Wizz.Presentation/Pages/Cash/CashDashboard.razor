@@ -86,6 +86,10 @@ else
                 <div class="col-md-4"><strong>الإيداعات:</strong> @summary.DepositsTotal.ToString("N2") د.ج</div>
                 <div class="col-md-4"><strong>السحوبات:</strong> @summary.WithdrawalsTotal.ToString("N2") د.ج</div>
                 <div class="col-md-4"><strong>النقد المتوقع (مباشر):</strong> <span class="fw-bold text-primary">@summary.ExpectedCash.ToString("N2") د.ج</span></div>
+                @if (summary.SmallSettlementTotal != 0m)
+                {
+                    <div class="col-md-4"><strong>تسوية فروق صغيرة:</strong> <span class="fw-bold text-warning">@summary.SmallSettlementTotal.ToString("N2") د.ج</span></div>
+                }
             </div>
 
             @if (summary.MixedPaymentsCount > 0)

@@ -12,7 +12,9 @@ public sealed record VirtualScanMessage(
     string Code = "",
     decimal Quantity = 1m,
     string? ProductName = null,
-    bool Ok = false)
+    bool Ok = false,
+    string? Status = null,
+    string? Reason = null)
 {
     /// <summary>يقرأ الرسالة القادمة من المتصفح بأمان؛ أي صيغة غير متوقعة تُرفض.</summary>
     public static VirtualScanMessage? Parse(string? json)
@@ -67,7 +69,14 @@ public sealed record VirtualScanMessage(
             var ok = root.TryGetProperty("ok", out var okElement)
                      && okElement.ValueKind == JsonValueKind.True;
 
-            return new VirtualScanMessage(type.Trim(), code.Trim(), quantity, productName, ok);
+            var status = root.TryGetProperty("status", out var statusElement)
+                ? statusElement.GetString()
+                : null;
+            var reason = root.TryGetProperty("reason", out var reasonElement)
+                ? reasonElement.GetString()
+                : null;
+
+            return new VirtualScanMessage(type.Trim(), code.Trim(), quantity, productName, ok, status, reason);
         }
         catch (JsonException)
         {

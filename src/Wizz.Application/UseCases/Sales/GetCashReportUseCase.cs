@@ -52,6 +52,7 @@ public sealed class GetCashReportUseCase
             decimal deposits;
             decimal withdrawals;
             decimal expected;
+            decimal smallSettlementTotal = 0m;
 
             if (shift.IsOpen)
             {
@@ -60,6 +61,7 @@ public sealed class GetCashReportUseCase
                 deposits = live.DepositsTotal;
                 withdrawals = live.WithdrawalsTotal;
                 expected = live.ExpectedCash;
+                smallSettlementTotal = live.SmallSettlementTotal;
             }
             else
             {
@@ -69,6 +71,9 @@ public sealed class GetCashReportUseCase
                 expected = shift.ExpectedCash ?? 0m;
                 cashSales = shift.HasCashCount
                     ? Round(expected - shift.OpeningFloat - deposits + withdrawals)
+                    : 0m;
+                smallSettlementTotal = shift.HasCashCount
+                    ? await GetSmallSettlementTotalAsync(shift.Id, ct)
                     : 0m;
             }
 
@@ -95,7 +100,8 @@ public sealed class GetCashReportUseCase
                 shift.CountedCash,
                 shift.CashDifference,
                 shift.CloseNote,
-                label));
+                label,
+                smallSettlementTotal));
         }
 
         return Result<CashReportDto>.Success(new CashReportDto(
@@ -108,4 +114,13 @@ public sealed class GetCashReportUseCase
     }
 
     private static decimal Round(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    private async Task<decimal> GetSmallSettlementTotalAsync(Guid shiftId, CancellationToken ct)
+        => Round(await _unitOfWork.Db.Set<Sale>()
+            .AsNoTracking()
+            .Where(s => s.ShiftId == shiftId
+                        && s.Status != SaleStatus.Cancelled
+                        && s.PaymentMethod == PaymentMethod.Cash
+                        && s.CashSettlementDifference != null)
+            .SumAsync(s => s.CashSettlementDifference!.Value, ct));
 }

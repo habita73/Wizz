@@ -93,7 +93,8 @@ public sealed class ModifySaleUseCase
 
         try
         {
-            sale.Edit(newItems, input.Discount, input.Paid, (PaymentMethod)input.PaymentMethod, input.IsCreditSale, input.DueDate);
+            sale.Edit(newItems, input.Discount, input.Paid, (PaymentMethod)input.PaymentMethod, input.IsCreditSale, input.DueDate,
+                input.CashTenderedAmount, store.SmallCashSettlementTolerance);
             sale.MarkModified(modifiedByUserId, modificationReason);
 
             // حذف صريح للأصناف القديمة عبر EF لتفادي الاعتماد على فرق مجموعات التتبع.
@@ -125,5 +126,6 @@ public sealed class ModifySaleUseCase
             i.Quantity, i.UnitPrice, i.LineTotal, i.IsWholesalePrice)).ToList(),
         sale.Subtotal, sale.Discount, sale.Total, sale.Paid, sale.Remaining,
         (PaymentMethodDto)sale.PaymentMethod, sale.IsCreditSale, sale.DueDate,
-        sale.CashierId, null);
+        sale.CashierId, null, sale.CustomerName,
+        sale.CashTenderedAmount, sale.CashChangeAmount, sale.CashSettlementDifference);
 }

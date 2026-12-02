@@ -16,7 +16,10 @@ public sealed record ReceiptDto(
     string? CashierName,
     bool IsCreditSale,
     DateTime? DueDate,
-    string? Notes
+    string? Notes,
+    decimal? CashTenderedAmount = null,
+    decimal? CashChangeAmount = null,
+    decimal? CashSettlementDifference = null
 );
 
 public sealed record ReceiptLineDto(

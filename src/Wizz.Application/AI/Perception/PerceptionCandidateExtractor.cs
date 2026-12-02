@@ -11,12 +11,12 @@ using System.Text.RegularExpressions;
 public static class PerceptionCandidateExtractor
 {
     private static readonly Regex PricePattern = new(
-        @"(?<price>\d+(?:[.,]\d{1,2})?)",
+        @"(?<price>[\d\u0660-\u0669\u06F0-\u06F9]+(?:[.,\u066B\u066C][\d\u0660-\u0669\u06F0-\u06F9]{1,2})?)",
         RegexOptions.Compiled);
 
     // نمط أوسع للصفوف المكتظة: يلتقط الكميات مثل 1.000 لاستبعادها من الأسعار.
     private static readonly Regex DenseNumberPattern = new(
-        @"\d+(?:[.,]\d+)?",
+        @"[\d\u0660-\u0669\u06F0-\u06F9]+(?:[.,\u066B\u066C][\d\u0660-\u0669\u06F0-\u06F9]+)?",
         RegexOptions.Compiled);
 
     private static readonly string[] LabelWords =
@@ -24,6 +24,14 @@ public static class PerceptionCandidateExtractor
         "سعر", "السعر", "ثمن", "الثمن", "التمن", "بشحال", "شحال", "اسم", "الاسم", "منتج", "المنتج",
         "مادة", "المادة", "المجموع", "الاجمالي", "الإجمالي", "قطعه", "قطعة", "وحده", "وحدة",
         "كغ", "حبه", "حبة", "علبه", "علبة", "الكميه", "الكمية", "الوحده", "الوحدة"
+    };
+
+    // كلمات الوحدة تفصل الكمية عن سعر الوحدة في صفوف الوصولات. ترتيب قارئ الصور قد يجعلها
+    // قبل الرقمين أو بعدهما، فتُستخدم لتقديم سعر الوحدة على الكمية ورقم السطر والمجموع.
+    private static readonly string[] UnitWords =
+    {
+        "كغ", "غ", "جرام", "حبة", "حبه", "علبة", "علبه", "لتر", "كيس",
+        "kg", "gm", "gr", "ltr", "pc"
     };
 
     private static readonly char[] TrimChars = { ' ', '\t', '*', '-', '•', ':', '؛', '|', '.', '،' };
@@ -245,6 +253,16 @@ public static class PerceptionCandidateExtractor
         }
         if (prices.Count == 0) return Array.Empty<PerceptionCandidate>();
 
+        // سعر الوحدة هو الأجدَر بأن يكون القراءة الأساسية للصف؛ الكمية ورقم السطر ومجموع الصف
+        // تبقى قراءات محتملة للمراجعة، ولا تُحذف. إن لم توجد كلمة وحدة تُحدّد ذلك، يُحتفظ
+        // بالترتيب القديم تمامًا فلا يتغيّر سلوك الصفوف التي لا تحوي وحدة.
+        var unitPrice = FindUnitPrice(line, matches);
+        if (unitPrice is { } unit && prices.Contains(unit))
+        {
+            prices.Remove(unit);
+            prices.Insert(0, unit);
+        }
+
         var withoutNumbers = line;
         for (var i = matches.Count - 1; i >= 0; i--)
         {
@@ -270,6 +288,36 @@ public static class PerceptionCandidateExtractor
     }
 
     /// <summary>
+    /// يحدّد سعر الوحدة في صف مكتظ بالاستئناس بآخر كلمة وحدة: الرقم الصالح الذي يليها هو سعر
+    /// الوحدة غالبًا، وإن لم يوجد فالرقم الصالح الذي يسبقها مباشرة. الكمية ذات الخانات العشرية
+    /// الثلاث لا تُعدّ سعرًا، ورقم السطر وإجمالي الصف يبقيان قراءات محتملة لا أساسية.
+    /// </summary>
+    private static decimal? FindUnitPrice(string line, MatchCollection numbers)
+    {
+        var unitIndex = -1;
+        foreach (var word in UnitWords)
+        {
+            var index = line.LastIndexOf(word, StringComparison.OrdinalIgnoreCase);
+            if (index > unitIndex) unitIndex = index;
+        }
+        if (unitIndex < 0) return null;
+
+        foreach (Match match in numbers)
+        {
+            if (match.Index <= unitIndex || !IsPriceToken(match.Value)) continue;
+            if (TryParsePrice(match.Value, out var after)) return after;
+        }
+
+        decimal? before = null;
+        foreach (Match match in numbers)
+        {
+            if (match.Index >= unitIndex || !IsPriceToken(match.Value)) continue;
+            if (TryParsePrice(match.Value, out var parsed)) before = parsed;
+        }
+        return before;
+    }
+
+    /// <summary>
     /// سطر بيانات وصفية لا يُنتج مرشّحات منتجات: إمّا يحوي فاصل تسمية (كالنقطة والفاصلة المنقوطة)
     /// قبل أرقامه، وإمّا بلا أرقام، وإمّا يحوي عدة أرقام صحيحة بلا فاصل عشري (هاتف، تاريخ، عنوان).
     /// صف المنتج يحوي سعرًا عشريًا، أو رقمًا صحيحًا واحدًا، ولا يستخدم فاصل تسمية قبل أرقامه.
@@ -283,7 +331,7 @@ public static class PerceptionCandidateExtractor
 
         foreach (Match match in numbers)
         {
-            if (match.Value.Contains('.') || match.Value.Contains(',')) return false;
+            if (match.Value.IndexOfAny(new[] { '.', ',', '\u066B', '\u066C' }) >= 0) return false;
         }
 
         return numbers.Count > 1;
@@ -291,13 +339,16 @@ public static class PerceptionCandidateExtractor
 
     private static bool IsPriceToken(string raw)
     {
-        var separator = raw.IndexOfAny(new[] { '.', ',' });
+        var separator = raw.IndexOfAny(new[] { '.', ',', '\u066B', '\u066C' });
         return separator < 0 || raw.Length - separator - 1 <= 2;
     }
 
     private static bool TryParsePrice(string raw, out decimal price) =>
         decimal.TryParse(
-            raw.Replace(',', '.'),
+            TextNormalizer.Normalize(raw)
+                .Replace(',', '.')
+                .Replace('\u066B', '.')
+                .Replace('\u066C', '.'),
             NumberStyles.AllowDecimalPoint,
             CultureInfo.InvariantCulture,
             out price);

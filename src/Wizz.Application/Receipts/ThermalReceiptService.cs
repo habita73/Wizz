@@ -47,6 +47,9 @@ public sealed class ThermalReceiptService
         sb.Append(".grand{font-weight:700;font-size:12px;}");
         sb.Append(".footer{text-align:center;margin-top:8px;font-size:10px;}");
         sb.Append(".note{font-size:9.5px;color:#333;}");
+        sb.Append(".code{text-align:center;margin-top:10px;}");
+        sb.Append(".code svg{display:block;margin:0 auto;max-width:100%;}");
+        sb.Append(".code-text{direction:ltr;unicode-bidi:isolate;font-size:8px;overflow-wrap:anywhere;}");
         sb.Append("</style></head><body><div class=\"receipt\">");
 
         // ترويسة المتجر.
@@ -93,6 +96,14 @@ public sealed class ThermalReceiptService
         sb.Append("<div class=\"row grand\"><span>الإجمالي</span><span class=\"num\">")
           .Append(Money(receipt.Total, currency)).Append("</span></div>");
         sb.Append(TotalRow("المدفوع", receipt.Paid, currency));
+        if (receipt.PaymentMethod == PaymentMethodDto.Cash && receipt.CashTenderedAmount.HasValue)
+        {
+            sb.Append(TotalRow("المبلغ المستلم", receipt.CashTenderedAmount.Value, currency));
+            if (receipt.CashChangeAmount.HasValue)
+                sb.Append(TotalRow("الباقي للزبون", receipt.CashChangeAmount.Value, currency));
+            if (receipt.CashSettlementDifference.HasValue && receipt.CashSettlementDifference.Value != 0m)
+                sb.Append(TotalRow("تسوية فروق صغيرة", receipt.CashSettlementDifference.Value, currency));
+        }
         if (receipt.Remaining > 0)
             sb.Append(TotalRow("المتبقي", receipt.Remaining, currency));
         sb.Append("<div class=\"rule\"></div>");
@@ -101,6 +112,7 @@ public sealed class ThermalReceiptService
             sb.Append("<div class=\"note\">").Append(Encode(receipt.Notes)).Append("</div>");
         sb.Append("<div class=\"footer\">شكرًا لتعاملكم معنا</div>");
         sb.Append("<div class=\"footer note\">وصل بيع — احتفظ به للمراجعة</div>");
+        AppendOperationCodeHtml(sb, receipt);
         sb.Append("</div></body></html>");
         return sb.ToString();
     }
@@ -153,6 +165,14 @@ public sealed class ThermalReceiptService
         sb.Append("الخصم: ").Append(Money(receipt.Discount, currency)).Append(nl);
         sb.Append("الإجمالي: ").Append(Money(receipt.Total, currency)).Append(nl);
         sb.Append("المدفوع: ").Append(Money(receipt.Paid, currency)).Append(nl);
+        if (receipt.PaymentMethod == PaymentMethodDto.Cash && receipt.CashTenderedAmount.HasValue)
+        {
+            sb.Append("المبلغ المستلم: ").Append(Money(receipt.CashTenderedAmount.Value, currency)).Append(nl);
+            if (receipt.CashChangeAmount.HasValue)
+                sb.Append("الباقي للزبون: ").Append(Money(receipt.CashChangeAmount.Value, currency)).Append(nl);
+            if (receipt.CashSettlementDifference.HasValue && receipt.CashSettlementDifference.Value != 0m)
+                sb.Append("تسوية فروق صغيرة: ").Append(Money(receipt.CashSettlementDifference.Value, currency)).Append(nl);
+        }
         if (receipt.Remaining > 0)
             sb.Append("المتبقي: ").Append(Money(receipt.Remaining, currency)).Append(nl);
         sb.Append(rule).Append(nl);
@@ -161,7 +181,91 @@ public sealed class ThermalReceiptService
             sb.Append(receipt.Notes).Append(nl);
         sb.Append("شكرًا لتعاملكم معنا").Append(nl);
         sb.Append("وصل بيع — احتفظ به للمراجعة").Append(nl);
+        sb.Append("رمز العملية: ").Append(DocumentCode.BuildSaleCode(receipt.SaleNumber, receipt.SaleId)).Append(nl);
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// يبني إيصال TSPL-EZ للطباعة المباشرة على طابعات الباركود.
+    /// يُولَّد الباركود بأمر BARCODE الأصلي، ويُولَّد QR بأمر QRCODE للمستندات الأكبر.
+    /// عرض النص العربي في TSPL يعتمد على خط الطابعة ولم يُتحقق منه على جهاز حقيقي بعد.
+    /// </summary>
+    public string BuildTspl(ReceiptDto receipt, int paperWidthMm = 80, int cutLengthMm = 30)
+    {
+        ArgumentNullException.ThrowIfNull(receipt);
+        var currency = string.IsNullOrWhiteSpace(receipt.Store.Currency) ? "د.ج" : receipt.Store.Currency.Trim();
+        var width = Math.Clamp(paperWidthMm, 40, 120);
+        var cut = Math.Clamp(cutLengthMm, 10, 200);
+        var sb = new StringBuilder();
+
+        sb.Append("SIZE ").Append(width).Append(" mm,").Append(cut).Append(" mm\r\n");
+        sb.Append("GAP 0 mm,0 mm\r\n");
+        sb.Append("DIRECTION 1\r\n");
+        sb.Append("CLS\r\n");
+
+        var y = 8;
+        sb.Append(Text(4, ref y, receipt.Store.Name, fontSize: 5));
+        if (!string.IsNullOrWhiteSpace(receipt.Store.Address))
+            sb.Append(Text(4, ref y, receipt.Store.Address));
+        var contacts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(receipt.Store.Phone)) contacts.Add("هاتف: " + receipt.Store.Phone);
+        if (!string.IsNullOrWhiteSpace(receipt.Store.TaxNumber)) contacts.Add("الرقم الجبائي: " + receipt.Store.TaxNumber);
+        if (contacts.Count > 0) sb.Append(Text(4, ref y, string.Join(" · ", contacts)));
+        sb.Append(Text(4, ref y, "رقم البيع: " + receipt.SaleNumber));
+        sb.Append(Text(4, ref y, "التاريخ: " + Time(receipt.SaleDate)));
+        if (!string.IsNullOrWhiteSpace(receipt.CashierName))
+            sb.Append(Text(4, ref y, "الكاشير: " + receipt.CashierName));
+        sb.Append(Text(4, ref y, "طريقة الدفع: " + PaymentLabel(receipt.PaymentMethod)));
+        foreach (var line in receipt.Lines)
+        {
+            sb.Append(Text(4, ref y, line.ProductName));
+            sb.Append(Text(4, ref y, Quantity(line) + " x " + Money(line.UnitPrice, currency) + " = " + Money(line.LineTotal, currency)));
+        }
+        sb.Append(Text(4, ref y, "المجموع: " + Money(receipt.Subtotal, currency)));
+        sb.Append(Text(4, ref y, "الخصم: " + Money(receipt.Discount, currency)));
+        sb.Append(Text(4, ref y, "الإجمالي: " + Money(receipt.Total, currency)));
+        sb.Append(Text(4, ref y, "المدفوع: " + Money(receipt.Paid, currency)));
+        if (receipt.Remaining > 0)
+            sb.Append(Text(4, ref y, "المتبقي: " + Money(receipt.Remaining, currency)));
+        if (receipt.PaymentMethod == PaymentMethodDto.Cash && receipt.CashTenderedAmount.HasValue)
+        {
+            sb.Append(Text(4, ref y, "المبلغ المستلم: " + Money(receipt.CashTenderedAmount.Value, currency)));
+            if (receipt.CashChangeAmount.HasValue)
+                sb.Append(Text(4, ref y, "الباقي للزبون: " + Money(receipt.CashChangeAmount.Value, currency)));
+            if (receipt.CashSettlementDifference.HasValue && receipt.CashSettlementDifference.Value != 0m)
+                sb.Append(Text(4, ref y, "تسوية فروق صغيرة: " + Money(receipt.CashSettlementDifference.Value, currency)));
+        }
+
+        y += 8;
+        sb.Append(DocumentCode.BuildTsplBarcode(4, y, receipt.SaleId));
+        sb.Append("PRINT 1\r\n");
+        return sb.ToString();
+    }
+
+    private static string Text(int x, ref int y, string value, int fontSize = 2)
+    {
+        var clean = SanitizeTspl(value);
+        var line = $"TEXT {x},{y},\"1\",0,{fontSize},{fontSize},\"{clean}\"\r\n";
+        y += fontSize * 12 + 8;
+        return line;
+    }
+
+    private static string SanitizeTspl(string value)
+        => value.Replace("\"", "'", StringComparison.Ordinal)
+                .Replace("\r", " ", StringComparison.Ordinal)
+                .Replace("\n", " ", StringComparison.Ordinal);
+
+    private static void AppendOperationCodeHtml(StringBuilder sb, ReceiptDto receipt)
+    {
+        var svg = DocumentCode.BuildSvg(
+            receipt.SaleId, receipt.SaleNumber,
+            DocumentCode.KindFor(PrintableDocumentKind.SaleReceipt));
+        if (string.IsNullOrEmpty(svg))
+            return;
+        sb.Append("<div class=\"code\">").Append(svg)
+          .Append("<div class=\"code-text\">")
+          .Append(Encode(DocumentCode.BuildSaleCode(receipt.SaleNumber, receipt.SaleId)))
+          .Append("</div></div>");
     }
 
     private static string Center(string value, int width)

@@ -32,7 +32,10 @@ public sealed class GenerateReceiptUseCase
             sale.Id.ToString("N")[..8].ToUpper(), // رقم بيع مختصر
             sale.SaleDate,
             new StoreDto(store.Id, store.Name, store.Address, store.Phone, store.TaxNumber, store.CommercialRegister,
-                store.AllowCreditSales, store.Currency, store.TimeZone, store.InventoryEnabled),
+                store.AllowCreditSales, store.Currency, store.TimeZone, store.InventoryEnabled,
+                store.CashDrawerEnabled, store.CashDifferenceTolerance,
+                store.PrinterName, store.PrintProtocol, store.PaperWidthMm, store.CutLengthMm,
+                store.SmallCashSettlementTolerance),
             sale.Items.Select(i => new ReceiptLineDto(
                 i.Product?.Name ?? "منتج غير معروف",
                 i.Quantity,
@@ -48,7 +51,10 @@ public sealed class GenerateReceiptUseCase
             null, // اسم الكاشير — يحتاج UserRepository
             sale.IsCreditSale,
             sale.DueDate,
-            null
+            null,
+            sale.CashTenderedAmount,
+            sale.CashChangeAmount,
+            sale.CashSettlementDifference
         );
 
         return Result<ReceiptDto>.Success(receipt);

@@ -228,6 +228,63 @@ public sealed class SaleFlowTests : IAsyncLifetime
         Assert.Equal("تفاح أحمر", fetched.Value.Lines[0].ProductName);
     }
 
+    [Fact]
+    public async Task CashSale_TenderedAmount_ComputesChange_AndReceiptShowsIt()
+    {
+        await SeedStoreAsync();
+        var product = await SeedProductAsync();
+        var cashier = await SeedUserAsync();
+
+        var result = await new CreateSaleUseCase(_unitOfWork).ExecuteAsync(
+            new SaleInputDto(
+                new[] { new SaleLineInputDto(product.Id, product.GetBaseUnit()!.Id, 1m, false) },
+                Discount: 0m,
+                Paid: 150m,
+                PaymentMethodDto.Cash,
+                IsCreditSale: false,
+                DueDate: null,
+                CashTenderedAmount: 200m),
+            cashier.Id);
+
+        Assert.True(result.IsSuccess, result.IsFailure ? string.Join("; ", result.Errors) : string.Empty);
+        Assert.Equal(150m, result.Value.Paid);
+        Assert.Equal(200m, result.Value.CashTenderedAmount);
+        Assert.Equal(50m, result.Value.CashChangeAmount);
+        Assert.Null(result.Value.CashSettlementDifference);
+
+        var receipt = await new GenerateReceiptUseCase(_unitOfWork.Sales, _unitOfWork.Store)
+            .ExecuteAsync(result.Value.Id);
+        Assert.True(receipt.IsSuccess);
+        Assert.Equal(200m, receipt.Value.CashTenderedAmount);
+        Assert.Equal(50m, receipt.Value.CashChangeAmount);
+        Assert.Null(receipt.Value.CashSettlementDifference);
+    }
+
+    [Fact]
+    public async Task CashSale_SmallSettlementDifference_WithinTolerance_IsRecorded()
+    {
+        await SeedStoreAsync();
+        var product = await SeedProductAsync();
+        var cashier = await SeedUserAsync();
+
+        var result = await new CreateSaleUseCase(_unitOfWork).ExecuteAsync(
+            new SaleInputDto(
+                new[] { new SaleLineInputDto(product.Id, product.GetBaseUnit()!.Id, 1m, false) },
+                Discount: 0m,
+                Paid: 150m,
+                PaymentMethodDto.Cash,
+                IsCreditSale: false,
+                DueDate: null,
+                CashTenderedAmount: 155m),
+            cashier.Id);
+
+        Assert.True(result.IsSuccess, result.IsFailure ? string.Join("; ", result.Errors) : string.Empty);
+        Assert.Equal(150m, result.Value.Paid);
+        Assert.Equal(155m, result.Value.CashTenderedAmount);
+        Assert.Equal(0m, result.Value.CashChangeAmount);
+        Assert.Equal(5m, result.Value.CashSettlementDifference);
+    }
+
     private async Task<Store> SeedStoreAsync(bool allowCreditSales = true)
     {
         var store = new Store("متجر الاختبار", "الجزائر العاصمة", "0550000000", "000000000000000", "00/00-0000000", allowCreditSales);

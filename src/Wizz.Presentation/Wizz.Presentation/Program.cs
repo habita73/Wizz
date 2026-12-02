@@ -17,11 +17,16 @@ using Wizz.Application.UseCases.Store;
 using Wizz.Domain;
 using Wizz.Infrastructure.Data;
 using Wizz.Infrastructure.Extensions;
+using Wizz.Infrastructure.Printing;
 using Wizz.Presentation.Components;
 using Wizz.Presentation.Security;
 using Wizz.Presentation.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// يضمن خدمة ملفات wwwroot (التنسيق والسكربتات) أيضًا عند تشغيل الملف التنفيذي
+// مباشرة من مجلد البناء بدل `dotnet run`، فلا تظهر الصفحة بلا تنسيق.
+builder.WebHost.UseStaticWebAssets();
 
 // ---------------------------------------------------------------------------
 // الخدمات الأساسية
@@ -108,6 +113,9 @@ builder.Services.AddScoped<GetOpenShiftUseCase>();
 builder.Services.AddScoped<RecordCashMovementUseCase>();
 builder.Services.AddScoped<GetShiftCashSummaryUseCase>();
 builder.Services.AddScoped<GetCashReportUseCase>();
+builder.Services.AddScoped<GuardianAlertService>();
+builder.Services.AddScoped<CustomerMemoryService>();
+builder.Services.AddScoped<SupplierWasteMemoryService>();
 builder.Services.AddScoped<CreateProductUseCase>();
 builder.Services.AddScoped<GetProductUseCase>();
 builder.Services.AddScoped<UpdateProductUseCase>();
@@ -127,7 +135,32 @@ builder.Services.AddScoped<InitializeStoreUseCase>();
 builder.Services.AddScoped<GetStoreSettingsUseCase>();
 builder.Services.AddScoped<GenerateReceiptUseCase>();
 builder.Services.AddScoped<Wizz.Application.Receipts.ThermalReceiptService>();
-// الطباعة المباشرة على الطابعة الافتراضية التجريبية (RAW UTF-8) مع أرشفة النسخ.
+// الطابعة الحرارية الافتراضية: مستمع TCP محلي على 127.0.0.1:9100 يستقبل بيانات RAW
+// ويعرضها داخل Wizz. يعمل بلا صلاحيات مدير وبلا أي جهاز أو خدمة خارجية.
+var virtualHost = builder.Configuration["VirtualPrinter:Host"] ?? "127.0.0.1";
+var virtualPort = builder.Configuration.GetValue("VirtualPrinter:Port", 9100);
+var virtualTimeout = builder.Configuration.GetValue("VirtualPrinter:SendTimeoutMs", 3000);
+var virtualMaxJobs = builder.Configuration.GetValue("VirtualPrinter:MaxJobs", 50);
+
+var virtualCapture = builder.Configuration["VirtualPrinter:CaptureDirectory"];
+var virtualCaptureDirectory = string.IsNullOrWhiteSpace(virtualCapture)
+    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Wizz", "VirtualPrinterInbox")
+    : virtualCapture.Trim();
+builder.Services.AddSingleton(new VirtualPrintStore(virtualMaxJobs, virtualCaptureDirectory));
+builder.Services.AddSingleton(new ThermalNetworkSender(virtualHost, virtualPort, virtualTimeout));
+// يُسجَّل المستمع دائمًا حتى تفتح صفحته دون خطأ في حقن التبعية، لكنه لا يبدأ إلا عند التفعيل الصريح.
+builder.Services.AddSingleton(sp => new VirtualPrinterListener(
+    sp.GetRequiredService<VirtualPrintStore>(),
+    virtualHost,
+    virtualPort,
+    sp.GetRequiredService<ILogger<VirtualPrinterListener>>()));
+if (builder.Configuration.GetValue("VirtualPrinter:Enabled", false))
+{
+    builder.Services.AddHostedService<VirtualPrinterHostedService>();
+}
+
+// الطباعة المباشرة: طابور Windows أو اتصال TCP بالطابعة الافتراضية (RAW UTF-8)، مع أرشفة النسخ.
+builder.Services.AddSingleton<WindowsPrinterEnumerator>();
 builder.Services.AddScoped<DirectReceiptPrinter>();
 builder.Services.AddScoped<BackupDatabaseUseCase>();
 builder.Services.AddScoped<RestoreDatabaseUseCase>();

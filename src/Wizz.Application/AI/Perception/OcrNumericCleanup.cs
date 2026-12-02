@@ -67,8 +67,8 @@ public static class OcrNumericCleanup
         var hasConfusable = false;
         foreach (var ch in token)
         {
-            var isDigit = ch is >= '0' and <= '9';
-            var isSeparator = ch is '.' or ',';
+            var isDigit = IsAnyDigit(ch);
+            var isSeparator = ch is '.' or ',' or '٫' or '٬';
             var isConfusion = DigitConfusions.Contains(ch);
             if (!isDigit && !isSeparator && !isConfusion) return false;
             if (isConfusion) hasConfusable = true;
@@ -84,7 +84,8 @@ public static class OcrNumericCleanup
             {
                 'O' or 'o' => '0',
                 'I' or 'l' or 'i' or '|' => '1',
-                _ => ch
+                '٫' or '٬' => '.',
+                _ => ToAsciiDigit(ch)
             };
         }
 
@@ -104,4 +105,15 @@ public static class OcrNumericCleanup
         suggested = candidate;
         return true;
     }
+
+    /// <summary>رقم لاتيني أو عربي-هندي أو فارسي؛ الفواتير الجزائرية قد تُطبع بأي منها.</summary>
+    private static bool IsAnyDigit(char ch) =>
+        ch is (>= '0' and <= '9') or (>= '٠' and <= '٩') or (>= '۰' and <= '۹');
+
+    private static char ToAsciiDigit(char ch) => ch switch
+    {
+        >= '٠' and <= '٩' => (char)('0' + (ch - '٠')),
+        >= '۰' and <= '۹' => (char)('0' + (ch - '۰')),
+        _ => ch
+    };
 }

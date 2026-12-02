@@ -95,7 +95,9 @@ public sealed class CreateSaleUseCase
             sale = new Sale(store.Id, cashierId, items, input.Discount, input.Paid,
                 (PaymentMethod)input.PaymentMethod, input.IsCreditSale, input.DueDate,
                 inventoryApplied: store.InventoryEnabled,
-                customerName: input.IsCreditSale ? input.CustomerName : null);
+                customerName: input.IsCreditSale ? input.CustomerName : null,
+                cashTenderedAmount: input.CashTenderedAmount,
+                smallCashSettlementTolerance: store.SmallCashSettlementTolerance);
 
             if (shiftId.HasValue)
                 sale.AttachToShift(shiftId.Value);
@@ -141,5 +143,6 @@ public sealed class CreateSaleUseCase
             i.Quantity, i.UnitPrice, i.LineTotal, i.IsWholesalePrice)).ToList(),
         sale.Subtotal, sale.Discount, sale.Total, sale.Paid, sale.Remaining,
         (PaymentMethodDto)sale.PaymentMethod, sale.IsCreditSale, sale.DueDate,
-        sale.CashierId, null, sale.CustomerName);
+        sale.CashierId, null, sale.CustomerName,
+        sale.CashTenderedAmount, sale.CashChangeAmount, sale.CashSettlementDifference);
 }

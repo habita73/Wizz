@@ -129,8 +129,8 @@ public sealed class ReportExportServiceTests
         var table = _sut.BuildCash(CashReportWithNote());
         var html = _sut.BuildPrintHtml("س", "ت", From, To, new[] { table });
 
-        Assert.Equal(11, table.Headers.Count);
-        Assert.Contains("colspan=\"11\"", html);
+        Assert.Equal(12, table.Headers.Count);
+        Assert.Contains("colspan=\"12\"", html);
         Assert.Contains("ملاحظة إغلاق مهمة", html);
     }
 
@@ -258,7 +258,8 @@ public sealed class ReportExportServiceTests
                 CountedCash: null,
                 CashDifference: null,
                 CloseNote: "ملاحظة إغلاق مهمة",
-                StatusLabel: "مباشر")
+                StatusLabel: "مباشر",
+                SmallSettlementTotal: 3m)
         },
         OpenShiftCount: 1, ClosedShiftCount: 0, LegacyShiftCount: 0);
 }
