@@ -1,8 +1,8 @@
 {
   "package": "Vent au comptoir Documentation Pack",
-  "version": "0.6.39",
-  "date": "2026-11-24",
-  "status": "SUPPLIER_WASTE_MEMORY_DONE",
+  "version": "0.6.40",
+  "date": "2026-12-02",
+  "status": "CASH_SETTLEMENT_SALES_SEARCH_STATIC_ASSETS_DONE",
   "execution_authorized": false,
   "active_files": [
     "README.md",
@@ -23,6 +23,7 @@
   "mvp_status": "APPROVED",
   "mvp_baseline": "Owner-approved local-first Windows sales core P0; P1 modules optional; execution authorization remains limited to D-21, D-22, D-30, D-31, D-32 and D-34 (full Phase 3), plus the D-33 presentation-only UI scope. D-36 roadmap Phase 1 (embedded strengthening) was authorized and executed on 2026-11-18; roadmap phases 2 to 5 were additionally authorized and executed on 2026-11-18 with a single consolidated authorization and the recommended choices, with cloud sharing built but both toggles disabled and no transmission. Phase 6 remains deferred. General execution authorization stays NOT AUTHORIZED beyond these documented limited scopes. Document-capture text-input layer (option A) was authorized and executed on 2026-11-18 under a scoped grant; no library, no framework change, no database write, and no gate elevated. Built-in Windows OCR capture was authorized and executed on 2026-11-19 under a scoped grant (choice 1): Windows-only server target, phone kept monitoring-only, OCR produces raw text only under sole embedded adjudication, no library or model file added, no database write, no gate elevated.",
   "change_summary": [
+    "v0.6.40 records and numbers work already executed and pushed in commit 4b891d9 (2026-12-02). Scope: D-41 cash tender amount with change and a small settlement difference kept within the store tolerance, Paid semantics unchanged; sales-history search by short/full sale id, local date, cashier name and amount with decimal separators, plus a clear button; and static web assets loading when the executable is launched directly from bin so CSS/JS load correctly. Verification: dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 608 integration = 648/648 passing, 0 failed; browser check at localhost:5183 showed 20 rows, correct RTL/CSS, single-row hits for tested ids/dates/amounts, no-match message, and 20 rows after clearing search. Documentation-only version bump; no new code and no new execution grant.",
     "Owner authorized continuation ('جيد نفذ') with bounded scope: local institutional memory for suppliers and waste. Added deterministic read-only SupplierWasteMemoryRules/Service and AiSupplierWasteMemoryPanel in AI chat, using existing purchase (SHR) and waste (ITL) stock documents over the last 90 days with no new table, no learning, no sync/cloud, and no automatic write. Shows up to 5 suppliers (name, last purchase date, document count, total purchase cost in period) and up to 5 wasted products (name, last waste date, document count, total wasted quantity). Added 3 synthetic-data tests in SupplierWasteMemoryRulesTests. Evidence: dotnet build Debug --no-restore 0 errors; dotnet test Debug --no-build 34/34 domain + 603/603 integration = 637/637 passing. Browser/device behavior NEEDS-VALIDATION.",
     "Owner authorized continuation ('جيد واصل التنفيذ') after v0.6.37. Added deterministic read-only overdue-debt guardian alert using existing sale data: GuardianAlertKind.OverdueDebt, GuardianAlertRules.OverdueDebts, and GuardianAlertService now reads GetOutstandingAsync(overdueOnly:true) for users with ManageCashDrawer permission and shows up to 5 overdue credit sales with customer, remaining, sale/due dates, short ref, and days overdue. No message, no automatic collection, no DB/schema change. Added 2 synthetic tests in GuardianAlertRulesTests. Evidence: dotnet build Debug --no-restore 0 errors; dotnet test Debug --no-build 34/34 domain + 600/600 integration = 634/634 passing. Browser/device behavior NEEDS-VALIDATION.",
     "Owner authorized continuation without new hardware ('لا اعلم شيء ليس لدي الان أي من التجهيزات لكن رغم ذلك يجب ان نواصل', then 'أفعل'). Implemented a deterministic low-stock guardian alert using existing product data: GuardianAlertKind.LowStock, GuardianAlertRules.LowStock, and GuardianAlertService now reads GetLowStockAsync when InventoryEnabled is true and adds up to 5 active products whose StockQuantity <= ReorderLevel and ReorderLevel > 0. The alert is read-only, shown in the existing AiGuardianPanel, and causes no database write. Added 2 synthetic tests in GuardianAlertRulesTests. Evidence: dotnet build Debug --no-restore 0 errors; dotnet test Debug --no-build 34/34 domain + 598/598 integration = 632/632 passing. Browser/device behavior NEEDS-VALIDATION; no camera, no package, no schema change, no automatic action.",
@@ -112,6 +113,7 @@
     "Excluded from scope: sync, cloud, phone/multi-device, supplier ledger, debt collection, cash refund for MRB, inventory valuation/profit, and editing documents after creation."
   ],
   "review_findings": [
+    "v0.6.40 documents previously executed work; it adds no feature and grants no implementation permission. Cash settlement stays within D-41 defaults (10 DZD tolerance, store-side difference, no mixed payment detail, no cloud, no worker share). Sales-history search covers only the loaded date range and does not search the settlement difference value 7.53. Verification is manual in the browser at localhost:5183; real devices, printers and scanners remain NEEDS-VALIDATION.",
     "v0.6.38 extends guardian with read-only overdue-debt alerts from existing outstanding credit sales. Alerts are gated by ManageCashDrawer because they expose debt details. No notification, no collection action, no schema change. Browser/device behavior NEEDS-VALIDATION.",
     "v0.6.37 extends the guardian with a read-only low-stock alert derived from existing product reorder levels. It does not reorder stock, does not send notifications, and does not change schema. Alerts appear only when the AI screen is opened. Browser/device behavior remains NEEDS-VALIDATION.",
     "v0.6.36 is limited to in-memory sale-screen behavior. No camera, no external package, no schema change, no automatic write, no new permission. The confirmation gate prevents accidental first-press save but is not a substitute for broader acceptance testing in a browser/real device. Corrupted MANIFEST.json and PACK_MANIFEST_v0.6.35.json were repaired from a clean structure and the package fingerprints were regenerated.",
@@ -174,8 +176,8 @@
     },
     {
       "path": "MANIFEST.json",
-      "size_bytes": 73004,
-      "sha256": "353afa8ea8adcab29f61d1ce3ef46284285aac828550cf3e9070b8e01d63597f"
+      "size_bytes": 73914,
+      "sha256": "7b859a0913938f8ef960c2055c31b6fc7d5c778cd0214c1cc75b87e54b80129d"
     },
     {
       "path": "PACK_MANIFEST_v0.5.2.json",
@@ -288,6 +290,16 @@
       "sha256": "e80944503b772947a6d0bc60370d193c410eff0bb6cf956c708f5c9403354224"
     },
     {
+      "path": "PACK_MANIFEST_v0.6.39.json",
+      "size_bytes": 51768,
+      "sha256": "7bf8a8866c9129f9ed07566f419ae062def518106dda90509fa402227b4a8135"
+    },
+    {
+      "path": "PACK_MANIFEST_v0.6.40.json",
+      "size_bytes": 54068,
+      "sha256": "67da804e5057210403d240994b58c248bc9880aa4b4dd867cfdf09fe5adbee46"
+    },
+    {
       "path": "PACK_MANIFEST_v0.6.4.json",
       "size_bytes": 3767,
       "sha256": "3f70fb4cd1bad48c4c4596d7e29482db97c70ee46e45c9edd20faa6b7e0a0da9"
@@ -324,8 +336,8 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 14354,
-      "sha256": "5cba48187be73d2248db93966b2f029a68f3bb5cca4db9ea263f2f14448147b4"
+      "size_bytes": 14358,
+      "sha256": "2661e23da73c27db5ec2f4ad13e7090b040d7972472c0a9ddfa1b911e104421f"
     },
     {
       "path": "archive/PACK_MANIFEST_v0.3.9.json",
@@ -619,8 +631,8 @@
     },
     {
       "path": "docs/DECISIONS_AND_OPEN_GATES.md",
-      "size_bytes": 169148,
-      "sha256": "e049b82cec92a0339e485ab34f94d6b398baadd4460a304cfae669d64dd60be2"
+      "size_bytes": 173623,
+      "sha256": "66212d8de7c482c0d08f17dc68cac42bf1f230912c8e952582f1d47807228d89"
     },
     {
       "path": "docs/FINAL_HANDOFF_AND_CLOSEOUT_v0.5.4.md",
@@ -704,13 +716,13 @@
     },
     {
       "path": "src/Wizz.Presentation/Wizz.Presentation/Pages/Sales/NewSale.razor",
-      "size_bytes": 74078,
-      "sha256": "89109decda9927584c40ca362e20380116da5f8a1b47cee9a5eaa965b86a9157"
+      "size_bytes": 77970,
+      "sha256": "70c6d1078ba54533d81d62c782715460e8fc2f1dea4ee14b0405bc04644bf9da"
     },
     {
       "path": "tests/Wizz.Integration.Tests/GuardianAlertRulesTests.cs",
-      "size_bytes": 6977,
-      "sha256": "f23c09d56ad5fa3799616444293e0227f8c43b7631d8aa066187166024324c80"
+      "size_bytes": 6989,
+      "sha256": "ba9dbd083a5d4f1b3c767356de64ba1c4d5dfc001a83d22bcf959f2668fb17f1"
     },
     {
       "path": "tests/Wizz.Integration.Tests/ScanExceptionBufferTests.cs",
@@ -729,8 +741,8 @@
     },
     {
       "path": "src/Wizz.Presentation/Wizz.Presentation/Pages/AI/AiSupplierWasteMemoryPanel.razor",
-      "size_bytes": 3773,
-      "sha256": "406051fea49cead3157891766170b283719c2f073aff354888ad3d85a57591de"
+      "size_bytes": 3790,
+      "sha256": "1b3c78aecfae9ff67d7b30c0f4650306b9b2fa7681158f6954eb74e06eca25cb"
     },
     {
       "path": "tests/Wizz.Integration.Tests/SupplierWasteMemoryRulesTests.cs",
