@@ -14,6 +14,11 @@
     cannot contain its own SHA-256. Its recorded size is still checked and the
     hash is reported as informational only.
 
+    Recorded hashes describe the current working copy. Run this script in the
+    working tree after checkout: .gitattributes normalizes *.md and *.json to
+    LF in the repository, while other listed files may be checked out with
+    CRLF when core.autocrlf is enabled.
+
 .EXAMPLE
     pwsh -File tools/verify-docs-manifest.ps1
 

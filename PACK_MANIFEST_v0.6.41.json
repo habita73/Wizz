@@ -203,8 +203,8 @@
     },
     {
       "path": "tools/verify-docs-manifest.ps1",
-      "size_bytes": 4534,
-      "sha256": "48f708abb72f640fc3b25227703ea8bf791eb52ae683439816f420fe083be0fc"
+      "size_bytes": 4806,
+      "sha256": "76543163588ad8e69ac1f25c409b1f5492e5bc1a5099686e1d3cb1e320605fd7"
     }
   ]
 }

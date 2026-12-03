@@ -179,7 +179,7 @@
     {
       "path": "MANIFEST.json",
       "size_bytes": 78252,
-      "sha256": "cb0807dbe3659d0166c24357271bf92d3eb7bb0b8ee0ad0c6e2f408f6da742e0"
+      "sha256": "cbe7fad77c1d25e147155b554031774bc6b0df30cde3a230d28bcbd6c92faeea"
     },
     {
       "path": "PACK_MANIFEST_v0.5.2.json",
@@ -379,7 +379,7 @@
     {
       "path": "PACK_MANIFEST_v0.6.41.json",
       "size_bytes": 54156,
-      "sha256": "49e13a32a469f5709e2abcfdddacda7978ec827a52c08035e38f4008a3a275e7"
+      "sha256": "a389d87b95f393c5bf8ea4eec3a81404eff14633c713bf954f9f6d2f8869d2d9"
     },
     {
       "path": "PACK_MANIFEST_v0.6.5.json",
@@ -833,8 +833,8 @@
     },
     {
       "path": "tools/verify-docs-manifest.ps1",
-      "size_bytes": 4534,
-      "sha256": "48f708abb72f640fc3b25227703ea8bf791eb52ae683439816f420fe083be0fc"
+      "size_bytes": 4806,
+      "sha256": "76543163588ad8e69ac1f25c409b1f5492e5bc1a5099686e1d3cb1e320605fd7"
     }
   ],
   "limited_execution_authorizations": [
