@@ -1,8 +1,8 @@
 {
   "package": "Vent au comptoir Documentation Pack",
-  "version": "0.6.43",
+  "version": "0.6.44",
   "date": "2026-12-03",
-  "status": "MVP_ACCEPTANCE_RETRY_RISK_EVIDENCED",
+  "status": "SALE_RETRY_IDEMPOTENCY_DONE",
   "execution_authorized": false,
   "active_files": [
     "README.md",
@@ -23,6 +23,7 @@
   "mvp_status": "APPROVED",
   "mvp_baseline": "Owner-approved local-first Windows sales core P0; P1 modules optional; execution authorization remains limited to D-21, D-22, D-30, D-31, D-32 and D-34 (full Phase 3), plus the D-33 presentation-only UI scope. D-36 roadmap Phase 1 (embedded strengthening) was authorized and executed on 2026-11-18; roadmap phases 2 to 5 were additionally authorized and executed on 2026-11-18 with a single consolidated authorization and the recommended choices, with cloud sharing built but both toggles disabled and no transmission. Phase 6 remains deferred. General execution authorization stays NOT AUTHORIZED beyond these documented limited scopes. Document-capture text-input layer (option A) was authorized and executed on 2026-11-18 under a scoped grant; no library, no framework change, no database write, and no gate elevated. Built-in Windows OCR capture was authorized and executed on 2026-11-19 under a scoped grant (choice 1): Windows-only server target, phone kept monitoring-only, OCR produces raw text only under sole embedded adjudication, no library or model file added, no database write, no gate elevated.",
   "change_summary": [
+    "v0.6.44 implements MVP-AT-15 (retry/double-save protection) with explicit Farid approval: client-supplied OperationId (GUID) on Sale/SaleInputDto, unique DB index (migration 20261216160249_AddSaleOperationId), CreateSaleUseCase returns the existing sale when the same OperationId repeats (and re-reads after conflict), and NewSale.razor generates one OperationId per armed confirmation and reuses it across retries, clearing it on success/cancel/clear. Evidence tests: same OperationId => same sale, different OperationIds => two sales. No money/stock/shift calculation changed. Verification: build 0 errors; dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 615 integration = 655/655 passed, 0 failed.",
     "v0.6.43 adds one integration test (MvpAcceptanceEvidenceTests.CreateSale_TwoIdenticalCalls_CreateTwoSales_RiskEvidence_MvpAt15) that documents the MVP-AT-15 duplicate-risk: two identical CreateSaleUseCase calls create two different sales because there is no idempotency key. Evidence only — no product behavior, no schema change and no new execution grant. MVP_ACCEPTANCE_EVIDENCE.md updated to record the automated risk evidence and the required product decision (client-supplied operation key that returns the same sale on retry). README counts updated to 654/654. Verification: dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 614 integration = 654/654 passed, 0 failed.",
     "v0.6.41 is a documentation/tooling hygiene release with no product change. Added tools/verify-docs-manifest.ps1, a read-only checker for MANIFEST.json and the PACK_MANIFEST chain (file existence, size, SHA-256, pack registration and version consistency); registered the 14 missing PACK_MANIFEST files v0.6.21 to v0.6.34 in MANIFEST.json; added docs/MVP_ACCEPTANCE_EVIDENCE.md, a PROPOSED evidence snapshot mapping MVP-AT-01..22 to existing automated tests and recorded manual checks (11 automated, 8 partial, 1 manual-only, 2 open). Verification: the new checker reports no unregistered pack and no size/hash mismatch; the application builds with 0 errors; test totals remain those of the 2026-12-02 run (40 domain + 608 integration = 648/648, 0 failed) because no runtime code changed. No feature, no schema change and no new execution grant.",
     "v0.6.40 records and numbers work already executed and pushed in commit 4b891d9 (2026-12-02). Scope: D-41 cash tender amount with change and a small settlement difference kept within the store tolerance, Paid semantics unchanged; sales-history search by short/full sale id, local date, cashier name and amount with decimal separators, plus a clear button; and static web assets loading when the executable is launched directly from bin so CSS/JS load correctly. Verification: dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 608 integration = 648/648 passing, 0 failed; browser check at localhost:5183 showed 20 rows, correct RTL/CSS, single-row hits for tested ids/dates/amounts, no-match message, and 20 rows after clearing search. Documentation-only version bump; no new code and no new execution grant.",
@@ -179,8 +180,8 @@
     },
     {
       "path": "MANIFEST.json",
-      "size_bytes": 79285,
-      "sha256": "bcff05f0a927541d4ce36999445e448e5b555c3a3902e4a6b05e68ab43c91039"
+      "size_bytes": 80172,
+      "sha256": "4d7e7b648c998b73351fccc17707fa458a75a21fb7a5fd3a6f74d226e72e745d"
     },
     {
       "path": "PACK_MANIFEST_v0.5.2.json",
@@ -424,8 +425,8 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 14822,
-      "sha256": "f1daf994dc0d1f535d36b75457e5d8d06e36cc252889703318d092b7114a46bb"
+      "size_bytes": 14888,
+      "sha256": "9d4debed6e34c5941547b71ed53d3dea478b9bfb293a3678b2f4af47691f2cf2"
     },
     {
       "path": "archive/PACK_MANIFEST_v0.3.9.json",
@@ -719,8 +720,8 @@
     },
     {
       "path": "docs/DECISIONS_AND_OPEN_GATES.md",
-      "size_bytes": 178561,
-      "sha256": "2c6fd82fa16b2180ea5d645cb6fd11100aade77a1ebf72c3c367e19ea5186581"
+      "size_bytes": 178667,
+      "sha256": "7c325e76f9f858c3a9ab1f08885397b5349091642e11ca596c94aa3ba141152d"
     },
     {
       "path": "docs/FINAL_HANDOFF_AND_CLOSEOUT_v0.5.4.md",
@@ -729,8 +730,8 @@
     },
     {
       "path": "docs/MVP_ACCEPTANCE_EVIDENCE.md",
-      "size_bytes": 11496,
-      "sha256": "dbd5eebce8b26e5f3e1d3f99187a022d3404138d44dfec001d950b3adeef5175"
+      "size_bytes": 11691,
+      "sha256": "402ae94d0494b7f0708403bb2c46d47e06ed3dbc9190771e1eff85fa6076a42a"
     },
     {
       "path": "docs/MVP_AND_ACCEPTANCE.md",
@@ -809,8 +810,8 @@
     },
     {
       "path": "src/Wizz.Presentation/Wizz.Presentation/Pages/Sales/NewSale.razor",
-      "size_bytes": 77970,
-      "sha256": "70c6d1078ba54533d81d62c782715460e8fc2f1dea4ee14b0405bc04644bf9da"
+      "size_bytes": 78246,
+      "sha256": "51b6a0a4cc7e55d78dacd540a83632e307acd1a881cdd04b9c6f3d5909af4b84"
     },
     {
       "path": "tests/Wizz.Integration.Tests/GuardianAlertRulesTests.cs",
@@ -846,6 +847,11 @@
       "path": "tools/verify-docs-manifest.ps1",
       "size_bytes": 4806,
       "sha256": "76543163588ad8e69ac1f25c409b1f5492e5bc1a5099686e1d3cb1e320605fd7"
+    },
+    {
+      "path": "PACK_MANIFEST_v0.6.44.json",
+      "size_bytes": 59450,
+      "sha256": "74d1654ce653ab53d8b222585cf3fc8ed769721ccf4a78ac4c6fb92fdeabfda4"
     }
   ],
   "limited_execution_authorizations": [

@@ -138,16 +138,42 @@ public sealed class MvpAcceptanceEvidenceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CreateSale_TwoIdenticalCalls_CreateTwoSales_RiskEvidence_MvpAt15()
+    public async Task CreateSale_SameOperationId_ReturnsSameSale_NoDuplicate_MvpAt15()
     {
-        // Evidence only (MVP-AT-15): demonstrates the current duplicate-risk.
-        // There is no idempotency key; retrying the same request creates a second sale.
-        // Fix requires a product decision (operation-key shape/ownership) before implementation.
+        // MVP-AT-15 fix evidence: a client-supplied operation key makes retries safe.
+        // Same operation key => same sale returned, no second row created.
         await SeedStoreAsync();
         var product = await SeedProductAsync();
         var cashier = await SeedUserAsync();
 
+        var operationId = Guid.NewGuid();
         var input = new SaleInputDto(
+            new[] { new SaleLineInputDto(product.Id, product.GetBaseUnit()!.Id, 1m, false) },
+            Discount: 0m,
+            Paid: 150m,
+            PaymentMethodDto.Cash,
+            IsCreditSale: false,
+            DueDate: null,
+            OperationId: operationId);
+
+        var useCase = new CreateSaleUseCase(_unitOfWork);
+        var first = await useCase.ExecuteAsync(input, cashier.Id);
+        var second = await useCase.ExecuteAsync(input, cashier.Id);
+
+        Assert.True(first.IsSuccess, Describe(first));
+        Assert.True(second.IsSuccess, Describe(second));
+        Assert.Equal(first.Value.Id, second.Value.Id);
+        Assert.Equal(1, await _db.Sales.CountAsync());
+    }
+
+    [Fact]
+    public async Task CreateSale_DifferentOperationIds_CreateTwoSales()
+    {
+        await SeedStoreAsync();
+        var product = await SeedProductAsync();
+        var cashier = await SeedUserAsync();
+
+        var baseInput = new SaleInputDto(
             new[] { new SaleLineInputDto(product.Id, product.GetBaseUnit()!.Id, 1m, false) },
             Discount: 0m,
             Paid: 150m,
@@ -156,8 +182,8 @@ public sealed class MvpAcceptanceEvidenceTests : IAsyncLifetime
             DueDate: null);
 
         var useCase = new CreateSaleUseCase(_unitOfWork);
-        var first = await useCase.ExecuteAsync(input, cashier.Id);
-        var second = await useCase.ExecuteAsync(input, cashier.Id);
+        var first = await useCase.ExecuteAsync(baseInput with { OperationId = Guid.NewGuid() }, cashier.Id);
+        var second = await useCase.ExecuteAsync(baseInput with { OperationId = Guid.NewGuid() }, cashier.Id);
 
         Assert.True(first.IsSuccess, Describe(first));
         Assert.True(second.IsSuccess, Describe(second));

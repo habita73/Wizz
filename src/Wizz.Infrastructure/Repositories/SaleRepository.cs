@@ -45,6 +45,14 @@ public sealed class SaleRepository : ISaleRepository
         return await q.OrderByDescending(s => s.SaleDate).ToListAsync(ct);
     }
 
+    public async Task<Sale?> GetByOperationIdAsync(Guid operationId, CancellationToken ct = default)
+        => await _db.Sales
+            .Include(s => s.Items)
+                .ThenInclude(i => i.Product)
+            .Include(s => s.Items)
+                .ThenInclude(i => i.Unit)
+            .FirstOrDefaultAsync(s => s.OperationId == operationId, ct);
+
     public async Task<IReadOnlyList<Sale>> GetPendingAsync(CancellationToken ct = default)
         => await _db.Sales
             .Include(s => s.Items)

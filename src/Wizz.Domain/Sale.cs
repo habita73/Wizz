@@ -4,6 +4,8 @@ namespace Wizz.Domain;
 public sealed class Sale
 {
     public Guid Id { get; private set; }
+    /// <summary>مفتاح عملية اختياري لمنع تكرار البيع عند إعادة المحاولة.</summary>
+    public Guid? OperationId { get; private set; }
     public Guid StoreId { get; private set; }
     public Guid? CashierId { get; private set; }
 
@@ -59,11 +61,13 @@ public sealed class Sale
 
     private Sale() { }
 
-    public Sale(Guid storeId, Guid? cashierId, IEnumerable<SaleItem> items, decimal discount, decimal paid, PaymentMethod paymentMethod, bool isCreditSale = false, DateTime? dueDate = null, bool inventoryApplied = true, string? customerName = null, decimal? cashTenderedAmount = null, decimal smallCashSettlementTolerance = 0m)
+    public Sale(Guid storeId, Guid? cashierId, IEnumerable<SaleItem> items, decimal discount, decimal paid, PaymentMethod paymentMethod, bool isCreditSale = false, DateTime? dueDate = null, bool inventoryApplied = true, string? customerName = null, decimal? cashTenderedAmount = null, decimal smallCashSettlementTolerance = 0m, Guid? operationId = null)
     {
         if (items == null || !items.Any()) throw new ArgumentException("يجب أن يتضمن البيع سطراً واحداً على الأقل", nameof(items));
 
         Id = Guid.NewGuid();
+        if (operationId == Guid.Empty) throw new ArgumentException("مفتاح العملية غير صالح", nameof(operationId));
+        OperationId = operationId;
         StoreId = storeId;
         CashierId = cashierId;
         SaleDate = DateTime.UtcNow;

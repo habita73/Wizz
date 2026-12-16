@@ -387,6 +387,9 @@ namespace Wizz.Infrastructure.Data.Migrations
                     b.Property<Guid?>("ModifiedByUserId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("OperationId")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("Paid")
                         .HasColumnType("decimal(18,2)");
 
@@ -417,6 +420,9 @@ namespace Wizz.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CashierId");
+
+                    b.HasIndex("OperationId")
+                        .IsUnique();
 
                     b.HasIndex("SaleDate");
 

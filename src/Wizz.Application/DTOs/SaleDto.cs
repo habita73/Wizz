@@ -55,7 +55,8 @@ public sealed record SaleInputDto(
     bool IsCreditSale,
     DateTime? DueDate,
     string? CustomerName = null,
-    decimal? CashTenderedAmount = null
+    decimal? CashTenderedAmount = null,
+    Guid? OperationId = null
 );
 
 /// <summary>ملخص بيع للقوائم والتقارير.</summary>

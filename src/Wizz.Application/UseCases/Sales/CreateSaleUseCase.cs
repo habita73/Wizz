@@ -20,6 +20,16 @@ public sealed class CreateSaleUseCase
 
     public async Task<Result<SaleDto>> ExecuteAsync(SaleInputDto input, Guid cashierId, CancellationToken ct = default)
     {
+        if (input.OperationId.HasValue)
+        {
+            if (input.OperationId.Value == Guid.Empty)
+                return Result<SaleDto>.Failure("مفتاح العملية غير صالح");
+
+            var existing = await _unitOfWork.Sales.GetByOperationIdAsync(input.OperationId.Value, ct);
+            if (existing != null)
+                return Result<SaleDto>.Success(MapToDto(existing));
+        }
+
         var errors = new List<string>();
 
         if (input.Lines == null || input.Lines.Count == 0)
@@ -97,7 +107,8 @@ public sealed class CreateSaleUseCase
                 inventoryApplied: store.InventoryEnabled,
                 customerName: input.IsCreditSale ? input.CustomerName : null,
                 cashTenderedAmount: input.CashTenderedAmount,
-                smallCashSettlementTolerance: store.SmallCashSettlementTolerance);
+                smallCashSettlementTolerance: store.SmallCashSettlementTolerance,
+                operationId: input.OperationId);
 
             if (shiftId.HasValue)
                 sale.AttachToShift(shiftId.Value);
@@ -127,6 +138,16 @@ public sealed class CreateSaleUseCase
         catch
         {
             await StockWorkflow.RollbackIfOwnedAsync(_unitOfWork, ownsTransaction, ct);
+
+            // حماية إضافية من تكرار العملية: إذا وصل نفس مفتاح العملية بالتوازي،
+            // يعيد قراءة البيع الموجود بدل فشل الإعادة.
+            if (input.OperationId.HasValue)
+            {
+                var existingAfterConflict = await _unitOfWork.Sales.GetByOperationIdAsync(input.OperationId.Value, ct);
+                if (existingAfterConflict != null)
+                    return Result<SaleDto>.Success(MapToDto(existingAfterConflict));
+            }
+
             throw;
         }
 

@@ -70,6 +70,7 @@ public sealed class WizzDbContext : DbContext
             b.HasIndex(s => s.Status);
             b.HasIndex(s => s.CashierId);
             b.HasIndex(s => s.ShiftId);
+            b.HasIndex(s => s.OperationId).IsUnique();
             b.HasMany(s => s.Items).WithOne().HasForeignKey(i => i.SaleId).OnDelete(DeleteBehavior.Cascade);
             b.HasOne<CashierShift>()
                 .WithMany()

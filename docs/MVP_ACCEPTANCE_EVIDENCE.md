@@ -31,7 +31,7 @@
 | MVP-AT-12 | AI بسؤال واضح أو غامض | `BuiltInAssistantTests`: `TodaySalesQuestion_ReturnsSalesTotals_NotTopProducts`, `UnknownQuestion_ReturnsNull_SoCallerCanFallBackToModel`؛ `SubjectResolverTests` | `PARTIAL` | لا اختبار يثبت رفض اختلاق قيمة تجارية في كل صياغة غامضة |
 | MVP-AT-13 | تعطل AI/نفاد الحصة | `ModelRouterTests.QuotaExceeded_CloudNotAvailable`, `ModelRouter_WithCloudDisabled_CloudNotAvailable` | `PARTIAL` | استمرار البيع الأساسي أثناء تعطل AI لم يُختبر كمسار واجهة كامل |
 | MVP-AT-14 | الخصوصية | `FreeCloudEnforcementTests.Chat_WithPaidModel_DoesNotOpenAnyConnection`, `CloudTest_WithoutKey_DoesNotProbeKeyEndpoint` | `AUTOMATED` | فصل موافقة المزامنة عن موافقة AI لم يُختبر آليًا لأن المزامنة غير مفعّلة |
-| MVP-AT-15 | إعادة المحاولة/انقطاع أثناء الحفظ | `MvpAcceptanceEvidenceTests.CreateSale_TwoIdenticalCalls_CreateTwoSales_RiskEvidence_MvpAt15` (دليل خطر)؛ فحص الشيفرة: `CreateSaleUseCase` بلا مفتاح منع تكرار | `OPEN` | الخطر مثبت آليًا: نداءان متماثلان ينشئان بيعين مختلفين. الإصلاح يحتاج قرار منتج (شكل/ملكية مفتاح العملية) ثم تنفيذ واختبار عكسه |
+| MVP-AT-15 | إعادة المحاولة/انقطاع أثناء الحفظ | `MvpAcceptanceEvidenceTests.CreateSale_SameOperationId_ReturnsSameSale_NoDuplicate_MvpAt15`, `CreateSale_DifferentOperationIds_CreateTwoSales`؛ `CreateSaleUseCase` يعيد البيع نفسه عند تكرار مفتاح العملية؛ فهرس فريد على `Sales.OperationId` في قاعدة البيانات | `AUTOMATED` | مثبت آليًا على منطق الحفظ والقاعدة: نفس المفتاح = نفس البيع، مفتاحان مختلفان = بيعان. ما لم يُختبر: انقطاع شبكة حقيقي من المتصفح/العميل أثناء إعادة الإرسال |
 | MVP-AT-16 | تصدير البيانات | `ReportExportServiceTests.BuildCsv_StartsWithUtf8Bom_AndKeepsArabic`, `BuildCsv_EscapesQuotesAndCommas_AndNeutralizesTextFormulas` | `AUTOMATED` | لا اختبار يفحص خلو التصدير من الأسرار وبيانات الاعتماد |
 | MVP-AT-17 | حدود الاشتراك | `ModuleCatalogTests.Gate_BlocksEntitlementModuleEvenWhenStoreSaysEnabled`؛ `MvpAcceptanceEvidenceTests.LocalSale_WithExpiredSubscription_StillSucceeds` | `PARTIAL` | البيع المحلي يستمر مع اشتراك منتهٍ (مثبت آليًا)؛ لا اختبار لدورة حياة التجديد أو لسلوك الوحدات المدفوعة بعد الانتهاء |
 | MVP-AT-18 | سجل الاختبار | هذه الوثيقة نفسها | `PARTIAL` | لا سجل مستقل لكل نتيجة يشمل الإصدار والبيئة والخطوات؛ اللقطة تجمع الأدلة لا خطوات التنفيذ |
@@ -42,17 +42,17 @@
 
 ## 3. الخلاصة العددية
 
-- **دليل آلي مباشر (`AUTOMATED`):** 12 معيارًا.
+- **دليل آلي مباشر (`AUTOMATED`):** 13 معيارًا.
 - **دليل آلي جزئي (`PARTIAL`):** 7 معايير.
 - **تحقق يدوي مسجل (`MANUAL`):** 1 معيار.
-- **مفتوح (`OPEN`):** 2 معياران (انقطاع الإنترنت، إعادة المحاولة).
+- **مفتوح (`OPEN`):** 1 معيار (انقطاع الإنترنت الحقيقي).
 
 المعايير المفتوحة والجزئية **تمنع** اعتبار بوابة قبول التجربة مكتملة. لا تمنع مواصلة التطوير أو الاختبار الآلي.
 
 ## 4. ما يجب فعله لإغلاق الفجوات
 
-1. **إعادة المحاولة ومنع الأثر المزدوج (MVP-AT-15):** الخطر مثبت باختبار (`CreateSale_TwoIdenticalCalls_CreateTwoSales_RiskEvidence_MvpAt15`). يحتاج قرار منتج أولًا: مفتاح عملية فريد يرسله العميل؛ إذا تكرر المفتاح يُعاد البيع نفسه ولا يُنشأ بيع جديد. بعد القرار: تنفيذ + اختبار يثبت أن التكرار يعيد نفس البيع.
-2. **انقطاع الإنترنت (MVP-AT-07):** اختبار فصل شبكة فعلي أو تجربة يدوية موثقة بخطوات.
+1. **إعادة المحاولة ومنع الأثر المزدوج (MVP-AT-15):** أُصلح بمفتاح عملية فريد يُحفظ مع البيع ويُعاد به البيع نفسه عند التكرار، مع فهرس فريد في قاعدة البيانات واختبار تكامل. المتبقي فقط: تجربة انقطاع/إعادة إرسال حقيقية من واجهة المتصفح على جهاز فعلي.
+2. **انقطاع الإنترنت (MVP-AT-07):** اختبار فصل شبكة فعلي أو تجربة يدوية موثقة بخطوات (البيع محلي SQLite، لكن لم يُوثَّق فصل شبكة حقيقي).
 3. **دورة حياة الاشتراك (MVP-AT-17):** سلوك الوحدات المدفوعة عند الانتهاء والتجديد؛ البيع المحلي نفسه مثبت آليًا.
 4. **منع تكرار اسم المنتج:** الباركود ممنوع تكراره آليًا؛ الاسم غير ممنوع، ويحتاج قرار منتج قبل أي فرض.
 5. **إعادة تشغيل العملية والإغلاق المفاجئ (MVP-AT-08):** اختبار إغلاق فعلي لا قراءة من سياق جديد فقط.

@@ -31,6 +31,7 @@ public interface ISaleRepository
     Task<IReadOnlyList<CustomerSuggestionDto>> GetCustomerSuggestionsAsync(
         string? prefix, int limit = 8, CancellationToken ct = default);
 
+    Task<Sale?> GetByOperationIdAsync(Guid operationId, CancellationToken ct = default);
     Task AddAsync(Sale sale, CancellationToken ct = default);
     void Update(Sale sale);
     Task<decimal> GetTotalSalesAsync(DateTime from, DateTime to, CancellationToken ct = default);
