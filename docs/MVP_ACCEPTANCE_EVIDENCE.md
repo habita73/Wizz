@@ -9,7 +9,7 @@
 ## 1. كيف قُرئت هذه اللقطة
 
 1. كل سطر في الجدول أدناه يستند إلى ملف اختبار موجود في `tests/` واسم اختبار قابل للبحث، أو إلى تحقق يدوي مسجل في سجل القرارات أو في وصف الحزمة.
-2. أُضيفت في هذه اللقطة اختبارات تكامل جديدة في `tests/Wizz.Integration.Tests/MvpAcceptanceEvidenceTests.cs` (خمسة اختبارات) تغطي منع تكرار الباركود عند الإنشاء والتعديل، والسماح بمنتجات بلا باركود، واستمرار البيع المحلي مع اشتراك منتهٍ. آخر تشغيل كامل موثق هو `dotnet test Wizz.sln --no-restore --nologo -v q` بتاريخ 2026-12-03: **40 اختبار نواة + 613 اختبار تكامل = 653/653 ناجحة، 0 فاشلة**.
+2. أُضيفت في هذه اللقطة اختبارات تكامل في `tests/Wizz.Integration.Tests/MvpAcceptanceEvidenceTests.cs` تغطي منع تكرار الباركود عند الإنشاء والتعديل، والسماح بمنتجات بلا باركود، واستمرار البيع المحلي مع اشتراك منتهٍ، ودليل خطر التكرار عند إعادة المحاولة (نداءان متماثلان ينشئان بيعين). آخر تشغيل كامل موثق هو `dotnet test Wizz.sln --no-restore --nologo -v q` بتاريخ 2026-12-03: **40 اختبار نواة + 614 اختبار تكامل = 654/654 ناجحة، 0 فاشلة**.
 3. ما يعتمد على جهاز أو طابعة أو قارئ فعلي يبقى `NEEDS-VALIDATION` لأن التجربة الميدانية لم تبدأ.
 4. رموز الحالة المستخدمة: `AUTOMATED` دليل آلي مباشر، `PARTIAL` دليل آلي جزئي، `MANUAL` تحقق يدوي مسجل، `OPEN` لا دليل، `BLOCKED` ينتظر جهازًا أو قرارًا خارجيًا.
 
@@ -31,7 +31,7 @@
 | MVP-AT-12 | AI بسؤال واضح أو غامض | `BuiltInAssistantTests`: `TodaySalesQuestion_ReturnsSalesTotals_NotTopProducts`, `UnknownQuestion_ReturnsNull_SoCallerCanFallBackToModel`؛ `SubjectResolverTests` | `PARTIAL` | لا اختبار يثبت رفض اختلاق قيمة تجارية في كل صياغة غامضة |
 | MVP-AT-13 | تعطل AI/نفاد الحصة | `ModelRouterTests.QuotaExceeded_CloudNotAvailable`, `ModelRouter_WithCloudDisabled_CloudNotAvailable` | `PARTIAL` | استمرار البيع الأساسي أثناء تعطل AI لم يُختبر كمسار واجهة كامل |
 | MVP-AT-14 | الخصوصية | `FreeCloudEnforcementTests.Chat_WithPaidModel_DoesNotOpenAnyConnection`, `CloudTest_WithoutKey_DoesNotProbeKeyEndpoint` | `AUTOMATED` | فصل موافقة المزامنة عن موافقة AI لم يُختبر آليًا لأن المزامنة غير مفعّلة |
-| MVP-AT-15 | إعادة المحاولة/انقطاع أثناء الحفظ | فحص الشيفرة: `CreateSaleUseCase` ينشئ بيعًا جديدًا في كل نداء ولا يحمل مفتاح منع تكرار (idempotency key) | `OPEN` | لا حماية من الأثر المزدوج: إعادة إرسال البيع بعد انقطاع تنشئ بيعًا ثانيًا. يحتاج قرارًا بشأن مفتاح العملية ثم اختبار تكامل |
+| MVP-AT-15 | إعادة المحاولة/انقطاع أثناء الحفظ | `MvpAcceptanceEvidenceTests.CreateSale_TwoIdenticalCalls_CreateTwoSales_RiskEvidence_MvpAt15` (دليل خطر)؛ فحص الشيفرة: `CreateSaleUseCase` بلا مفتاح منع تكرار | `OPEN` | الخطر مثبت آليًا: نداءان متماثلان ينشئان بيعين مختلفين. الإصلاح يحتاج قرار منتج (شكل/ملكية مفتاح العملية) ثم تنفيذ واختبار عكسه |
 | MVP-AT-16 | تصدير البيانات | `ReportExportServiceTests.BuildCsv_StartsWithUtf8Bom_AndKeepsArabic`, `BuildCsv_EscapesQuotesAndCommas_AndNeutralizesTextFormulas` | `AUTOMATED` | لا اختبار يفحص خلو التصدير من الأسرار وبيانات الاعتماد |
 | MVP-AT-17 | حدود الاشتراك | `ModuleCatalogTests.Gate_BlocksEntitlementModuleEvenWhenStoreSaysEnabled`؛ `MvpAcceptanceEvidenceTests.LocalSale_WithExpiredSubscription_StillSucceeds` | `PARTIAL` | البيع المحلي يستمر مع اشتراك منتهٍ (مثبت آليًا)؛ لا اختبار لدورة حياة التجديد أو لسلوك الوحدات المدفوعة بعد الانتهاء |
 | MVP-AT-18 | سجل الاختبار | هذه الوثيقة نفسها | `PARTIAL` | لا سجل مستقل لكل نتيجة يشمل الإصدار والبيئة والخطوات؛ اللقطة تجمع الأدلة لا خطوات التنفيذ |
@@ -51,7 +51,7 @@
 
 ## 4. ما يجب فعله لإغلاق الفجوات
 
-1. **إعادة المحاولة ومنع الأثر المزدوج (MVP-AT-15):** قرار مفتاح العملية أولًا، ثم تنفيذه واختباره؛ حاليًا إعادة الإرسال تنشئ بيعًا ثانيًا.
+1. **إعادة المحاولة ومنع الأثر المزدوج (MVP-AT-15):** الخطر مثبت باختبار (`CreateSale_TwoIdenticalCalls_CreateTwoSales_RiskEvidence_MvpAt15`). يحتاج قرار منتج أولًا: مفتاح عملية فريد يرسله العميل؛ إذا تكرر المفتاح يُعاد البيع نفسه ولا يُنشأ بيع جديد. بعد القرار: تنفيذ + اختبار يثبت أن التكرار يعيد نفس البيع.
 2. **انقطاع الإنترنت (MVP-AT-07):** اختبار فصل شبكة فعلي أو تجربة يدوية موثقة بخطوات.
 3. **دورة حياة الاشتراك (MVP-AT-17):** سلوك الوحدات المدفوعة عند الانتهاء والتجديد؛ البيع المحلي نفسه مثبت آليًا.
 4. **منع تكرار اسم المنتج:** الباركود ممنوع تكراره آليًا؛ الاسم غير ممنوع، ويحتاج قرار منتج قبل أي فرض.
