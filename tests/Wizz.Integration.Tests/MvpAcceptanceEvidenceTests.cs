@@ -299,6 +299,77 @@ public sealed class MvpAcceptanceEvidenceTests : IAsyncLifetime
         Assert.Equal(1, await reopened.SaleItems.AsNoTracking().CountAsync(i => i.SaleId == saleId));
     }
 
+    [Fact]
+    public async Task CreditSale_SurvivesConnectionClose_AndReopen_MvpAt08()
+    {
+        // Same close/reopen simulation as above, but for a credit sale:
+        // the remaining balance and due date must also survive in the saved database.
+        var dbName = "wizz-at08-credit-" + Guid.NewGuid().ToString("N");
+        var connectionString = $"DataSource=file:{dbName}?mode=memory&cache=shared";
+
+        await using var readerConnection = new SqliteConnection(connectionString);
+        await readerConnection.OpenAsync();
+
+        Guid saleId;
+        decimal savedRemaining;
+        DateTime? savedDueDate;
+        var operationId = Guid.NewGuid();
+        var dueDate = DateTime.UtcNow.Date.AddDays(30);
+
+        await using (var writerConnection = new SqliteConnection(connectionString))
+        {
+            await writerConnection.OpenAsync();
+            var writerOptions = new DbContextOptionsBuilder<WizzDbContext>()
+                .UseSqlite(writerConnection)
+                .Options;
+
+            await using var db = new WizzDbContext(writerOptions);
+            await db.Database.EnsureCreatedAsync();
+
+            var store = new Store("متجر الاختبار", "الجزائر العاصمة", "0550000000", "000000000000000", "00/00-0000000", true);
+            db.Stores.Add(store);
+            await db.SaveChangesAsync();
+
+            var product = new Product("تفاح أحمر", 150m, 120m, false, "FRUIT-001", "تفاح طازج");
+            product.AddUnit("كيلوغرام", "كجم", 1m);
+            db.Products.Add(product);
+            await db.SaveChangesAsync();
+
+            var cashier = new User("cashier", "hash", "كاشير اختبار", UserRole.Cashier);
+            db.Users.Add(cashier);
+            await db.SaveChangesAsync();
+
+            var created = await new CreateSaleUseCase(new UnitOfWork(db)).ExecuteAsync(
+                new SaleInputDto(
+                    new[] { new SaleLineInputDto(product.Id, product.GetBaseUnit()!.Id, 2m, false) },
+                    Discount: 0m,
+                    Paid: 100m,
+                    PaymentMethodDto.Credit,
+                    IsCreditSale: true,
+                    DueDate: dueDate,
+                    OperationId: operationId),
+                cashier.Id);
+
+            Assert.True(created.IsSuccess, Describe(created));
+            saleId = created.Value.Id;
+            savedRemaining = created.Value.Remaining;
+            savedDueDate = created.Value.DueDate;
+        } // writing context and connection are closed here
+
+        var readerOptions = new DbContextOptionsBuilder<WizzDbContext>()
+            .UseSqlite(readerConnection)
+            .Options;
+
+        await using var reopened = new WizzDbContext(readerOptions);
+        var stored = await reopened.Sales.AsNoTracking().SingleAsync(s => s.Id == saleId);
+
+        Assert.True(stored.IsCreditSale);
+        Assert.Equal(300m, stored.Total);
+        Assert.Equal(savedRemaining, stored.Remaining);
+        Assert.Equal(savedDueDate, stored.DueDate);
+        Assert.Equal(operationId, stored.OperationId);
+    }
+
     private static ProductInputDto NewProduct(string name, string? barcode) => new(
         name, 150m, 120m, false, barcode, null, null);
 

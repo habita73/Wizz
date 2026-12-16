@@ -1,8 +1,8 @@
 {
   "package": "Vent au comptoir Documentation Pack",
-  "version": "0.6.46",
+  "version": "0.6.47",
   "date": "2026-12-03",
-  "status": "SALE_PERSISTENCE_REOPEN_EVIDENCE_DONE",
+  "status": "CREDIT_SALE_PERSISTENCE_EVIDENCE_DONE",
   "execution_authorized": false,
   "active_files": [
     "README.md",
@@ -23,6 +23,7 @@
   "mvp_status": "APPROVED",
   "mvp_baseline": "Owner-approved local-first Windows sales core P0; P1 modules optional; execution authorization remains limited to D-21, D-22, D-30, D-31, D-32 and D-34 (full Phase 3), plus the D-33 presentation-only UI scope. D-36 roadmap Phase 1 (embedded strengthening) was authorized and executed on 2026-11-18; roadmap phases 2 to 5 were additionally authorized and executed on 2026-11-18 with a single consolidated authorization and the recommended choices, with cloud sharing built but both toggles disabled and no transmission. Phase 6 remains deferred. General execution authorization stays NOT AUTHORIZED beyond these documented limited scopes. Document-capture text-input layer (option A) was authorized and executed on 2026-11-18 under a scoped grant; no library, no framework change, no database write, and no gate elevated. Built-in Windows OCR capture was authorized and executed on 2026-11-19 under a scoped grant (choice 1): Windows-only server target, phone kept monitoring-only, OCR produces raw text only under sole embedded adjudication, no library or model file added, no database write, no gate elevated.",
   "change_summary": [
+    "v0.6.47 adds one integration test (MvpAcceptanceEvidenceTests.CreditSale_SurvivesConnectionClose_AndReopen_MvpAt08) extending the close/reopen durability evidence to credit sales: remaining balance, due date, total and OperationId survive after the writing DbContext/connection are closed and a new connection/context reads the same named shared in-memory SQLite database. No product behavior or schema changed. Verification: dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 618 integration = 658/658 passed, 0 failed.",
     "v0.6.46 adds one integration test (MvpAcceptanceEvidenceTests.Sale_SurvivesConnectionClose_AndReopen_MvpAt08) proving a saved sale remains readable after its writing DbContext and SQLite connection are closed and a brand-new connection/context is opened on the same named shared in-memory database. Same id, total, line count and OperationId. Automated evidence only for MVP-AT-08 close/reopen; not a real process restart or power-loss test. No product behavior or schema changed. Verification: dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 617 integration = 657/657 passed, 0 failed.",
     "v0.6.45 adds one integration test (MvpAcceptanceEvidenceTests.CreateSale_SameOperationId_ConcurrentCalls_ReturnSingleSale_MvpAt15) proving the OperationId idempotency guard also holds under concurrent duplicate requests: two parallel CreateSaleUseCase calls with the same OperationId on separate DbContexts over the same SQLite in-memory connection both succeed and return the same sale id, and only one Sale row exists. No product behavior or schema changed. MVP_ACCEPTANCE_EVIDENCE.md/README/DECISIONS_AND_OPEN_GATES updated (656/656). Verification: dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 616 integration = 656/656 passed, 0 failed.",
     "v0.6.44 implements MVP-AT-15 (retry/double-save protection) with explicit Farid approval: client-supplied OperationId (GUID) on Sale/SaleInputDto, unique DB index (migration 20261216160249_AddSaleOperationId), CreateSaleUseCase returns the existing sale when the same OperationId repeats (and re-reads after conflict), and NewSale.razor generates one OperationId per armed confirmation and reuses it across retries, clearing it on success/cancel/clear. Evidence tests: same OperationId => same sale, different OperationIds => two sales. No money/stock/shift calculation changed. Verification: build 0 errors; dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 615 integration = 655/655 passed, 0 failed.",
@@ -182,8 +183,8 @@
     },
     {
       "path": "MANIFEST.json",
-      "size_bytes": 81800,
-      "sha256": "e2fa2837c8b0343b5742d7ca4c744c725306c2fe3df20e85616038d10e384a23"
+      "size_bytes": 82511,
+      "sha256": "2fbb67e2401443d684482dafa799925ba2ab14f9739f4b7606057051e7c22cd9"
     },
     {
       "path": "PACK_MANIFEST_v0.5.2.json",
@@ -406,6 +407,11 @@
       "sha256": "dee1688d57a3aa5a626c6f49b1a3916e928f9028b04006c932b2816c475f075d"
     },
     {
+      "path": "PACK_MANIFEST_v0.6.47.json",
+      "size_bytes": 59726,
+      "sha256": "6c77578c603fbdda31c695e490a1f503c5034708c9127e65569a16abb43f2f84"
+    },
+    {
       "path": "PACK_MANIFEST_v0.6.5.json",
       "size_bytes": 3113,
       "sha256": "455dc91a84ea412fd4a1ccbc58b3e8be2d0653c6f31c2c1be8a19da9078a603b"
@@ -437,8 +443,8 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 14965,
-      "sha256": "6a72d9cdbb3e6a0ba8a0e3b46f877991d7224aaccf63664c0cda6192208ca615"
+      "size_bytes": 14991,
+      "sha256": "ca0c5c14bc594417ea5d7b08ef60db9fb4214caedffbcf6d653259cdb78edccf"
     },
     {
       "path": "archive/PACK_MANIFEST_v0.3.9.json",
@@ -732,8 +738,8 @@
     },
     {
       "path": "docs/DECISIONS_AND_OPEN_GATES.md",
-      "size_bytes": 180694,
-      "sha256": "d2dea3b850ff46b32268b8345a7437786fad97c29a73f09045215c71e63b91f6"
+      "size_bytes": 181886,
+      "sha256": "a4632fef3ecdb5452820e17e744012b6131632a685c5a3b91290d3d24388c112"
     },
     {
       "path": "docs/FINAL_HANDOFF_AND_CLOSEOUT_v0.5.4.md",
@@ -742,8 +748,8 @@
     },
     {
       "path": "docs/MVP_ACCEPTANCE_EVIDENCE.md",
-      "size_bytes": 12410,
-      "sha256": "c025ec6a0e8d1d91234625652247662b4347071fc458204967205fa727c8768d"
+      "size_bytes": 12696,
+      "sha256": "3ff6fe901c9ca97e31a9b6f70593e369b690bc6cd9d04bda388b5f3e9c9aa291"
     },
     {
       "path": "docs/MVP_AND_ACCEPTANCE.md",
