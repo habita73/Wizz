@@ -227,6 +227,78 @@ public sealed class MvpAcceptanceEvidenceTests : IAsyncLifetime
         Assert.Equal(results[0].Value.Id, results[1].Value.Id);
         Assert.Equal(1, await _db.Sales.CountAsync());
     }
+
+    [Fact]
+    public async Task Sale_SurvivesConnectionClose_AndReopen_MvpAt08()
+    {
+        // MVP-AT-08 evidence (automated part): the sale is committed through one connection,
+        // then that context and connection are closed, and the sale is read through a brand-new
+        // connection/context on the same database. This proves the saved data survives close/reopen;
+        // it is NOT a test of a real process restart or sudden power loss. A named shared in-memory
+        // SQLite database is used, so no real files are created.
+        var dbName = "wizz-at08-" + Guid.NewGuid().ToString("N");
+        var connectionString = $"DataSource=file:{dbName}?mode=memory&cache=shared";
+
+        // Keep a second connection open so the shared in-memory database is not destroyed
+        // when the writing connection is closed.
+        await using var readerConnection = new SqliteConnection(connectionString);
+        await readerConnection.OpenAsync();
+
+        Guid saleId;
+        decimal savedTotal;
+        var operationId = Guid.NewGuid();
+
+        await using (var writerConnection = new SqliteConnection(connectionString))
+        {
+            await writerConnection.OpenAsync();
+            var writerOptions = new DbContextOptionsBuilder<WizzDbContext>()
+                .UseSqlite(writerConnection)
+                .Options;
+
+            await using var db = new WizzDbContext(writerOptions);
+            await db.Database.EnsureCreatedAsync();
+
+            var store = new Store("متجر الاختبار", "الجزائر العاصمة", "0550000000", "000000000000000", "00/00-0000000", true);
+            db.Stores.Add(store);
+            await db.SaveChangesAsync();
+
+            var product = new Product("تفاح أحمر", 150m, 120m, false, "FRUIT-001", "تفاح طازج");
+            product.AddUnit("كيلوغرام", "كجم", 1m);
+            db.Products.Add(product);
+            await db.SaveChangesAsync();
+
+            var cashier = new User("cashier", "hash", "كاشير اختبار", UserRole.Cashier);
+            db.Users.Add(cashier);
+            await db.SaveChangesAsync();
+
+            var created = await new CreateSaleUseCase(new UnitOfWork(db)).ExecuteAsync(
+                new SaleInputDto(
+                    new[] { new SaleLineInputDto(product.Id, product.GetBaseUnit()!.Id, 10m, true) },
+                    Discount: 0m,
+                    Paid: 1200m,
+                    PaymentMethodDto.Cash,
+                    IsCreditSale: false,
+                    DueDate: null,
+                    OperationId: operationId),
+                cashier.Id);
+
+            Assert.True(created.IsSuccess, Describe(created));
+            saleId = created.Value.Id;
+            savedTotal = created.Value.Total;
+        } // writing context and connection are closed here
+
+        var readerOptions = new DbContextOptionsBuilder<WizzDbContext>()
+            .UseSqlite(readerConnection)
+            .Options;
+
+        await using var reopened = new WizzDbContext(readerOptions);
+        var stored = await reopened.Sales.AsNoTracking().SingleAsync(s => s.Id == saleId);
+
+        Assert.Equal(savedTotal, stored.Total);
+        Assert.Equal(operationId, stored.OperationId);
+        Assert.Equal(1, await reopened.SaleItems.AsNoTracking().CountAsync(i => i.SaleId == saleId));
+    }
+
     private static ProductInputDto NewProduct(string name, string? barcode) => new(
         name, 150m, 120m, false, barcode, null, null);
 
