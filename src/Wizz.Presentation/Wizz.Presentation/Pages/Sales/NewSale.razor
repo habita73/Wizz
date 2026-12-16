@@ -580,12 +580,20 @@
     private int customerSuggestionIndex = -1;
 
     private Guid? cashierId;
+    private Guid? currentStoreId;
     private Guid? lastSaleId;
     private bool savingSale;
     private bool saleConfirmationPending;
     private string? saleConfirmationSignature;
     private Guid? pendingSaleOperationId;
     private bool inventoryEnabled;
+
+    // مفتاح عملية البيع يُحفظ في المتصفح أيضًا كي يبقى صالحًا إذا انقطع اتصال الواجهة
+    // وأُعيد تحميل الصفحة؛ بينما تبقى الحماية النهائية في قيد التكرار بقاعدة البيانات.
+    private const string PendingOperationKey = "wizz.sale.operation.v1";
+    private sealed record PendingSaleOperation(
+        Guid StoreId, Guid CashierId, Guid OperationId, string Signature, DateTime SavedAtUtc);
+    private static readonly TimeSpan OperationMaxAge = TimeSpan.FromHours(24);
 
     // إعداد طباعة الإيصال: حالة تلقائية مخصصة تُحفظ محليًا، وزر يدوي يعيد طباعة آخر بيع.
     private const string AutoPrintKey = "wizz.receipt.autoprint";
@@ -644,6 +652,7 @@
         ocrDraftText = ocrDraft?.Text;
         ocrDraftLines = ocrDraft?.Lines;
         var store = await StoreRepo.GetAsync();
+        currentStoreId = store?.Id;
         inventoryEnabled = store?.InventoryEnabled == true;
         smallCashSettlementTolerance = store?.SmallCashSettlementTolerance ?? 10m;
         printDestination = await DirectReceiptPrinter.GetDestinationAsync();
@@ -1308,6 +1317,90 @@
         }
     }
 
+    /// <summary>يحفظ مفتاح العملية الحالي في المتصفح ليعاد استخدامه بعد انقطاع الواجهة.</summary>
+    private async Task PersistPendingOperationAsync(string signature)
+    {
+        if (!jsReady || pendingSaleOperationId is null || cashierId is null || currentStoreId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var pending = new PendingSaleOperation(
+                currentStoreId.Value, cashierId.Value, pendingSaleOperationId.Value, signature, DateTime.UtcNow);
+            await JS.InvokeVoidAsync("localStorage.setItem", PendingOperationKey,
+                System.Text.Json.JsonSerializer.Serialize(pending));
+        }
+        catch
+        {
+            // تعذّر التخزين المحلي لا يمنع البيع؛ القيد الفريد في قاعدة البيانات هو الحماية الأخيرة.
+        }
+    }
+
+    /// <summary>يمسح مفتاح العملية المحفوظ في المتصفح.</summary>
+    private async Task RemovePendingOperationAsync()
+    {
+        if (!jsReady)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.removeItem", PendingOperationKey);
+        }
+        catch
+        {
+            // تجاهل: لا شيء يعتمد على نجاح المسح.
+        }
+    }
+
+    /// <summary>
+    /// يسترجع مفتاح العملية فقط إذا كان لنفس المتجر والكاشير ونفس السلة تمامًا وخلال مدة محدودة؛
+    /// أي تغيير في السلة أو مرور وقت طويل يجعل المفتاح القديم باطلًا فيُمسح.
+    /// يُعاد تسليح التأكيد أيضًا كي تكون اللمسة التالية هي إعادة الإرسال نفسه.
+    /// </summary>
+    private async Task RestorePendingOperationAsync()
+    {
+        if (!jsReady || cashierId is null || currentStoreId is null || pendingSaleOperationId is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            var json = await JS.InvokeAsync<string?>("localStorage.getItem", PendingOperationKey);
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return;
+            }
+
+            var pending = System.Text.Json.JsonSerializer.Deserialize<PendingSaleOperation>(json);
+            if (pending is null
+                || pending.StoreId != currentStoreId.Value
+                || pending.CashierId != cashierId.Value
+                || pending.OperationId == Guid.Empty
+                || pending.SavedAtUtc == default
+                || DateTime.UtcNow - pending.SavedAtUtc > OperationMaxAge
+                || !string.Equals(pending.Signature, CurrentSaleSignature(), StringComparison.Ordinal))
+            {
+                await RemovePendingOperationAsync();
+                return;
+            }
+
+            pendingSaleOperationId = pending.OperationId;
+            saleConfirmationPending = true;
+            saleConfirmationSignature = pending.Signature;
+            StateHasChanged();
+        }
+        catch
+        {
+            // قيمة تالفة أو تخزين غير متاح: نبدأ بمفتاح جديد عند التأكيد.
+            await RemovePendingOperationAsync();
+        }
+    }
+
     /// <summary>
     /// يسترجع مسودة الكاشير الحالي إن وُجدت وكانت حديثة، ويعيد بناء الأسعار
     /// والمخزون من قاعدة البيانات. المسودة التالفة أو القديمة تُمسح بهدوء.
@@ -1554,6 +1647,7 @@
             saleConfirmationPending = true;
             saleConfirmationSignature = signature;
             pendingSaleOperationId = Guid.NewGuid();
+            await PersistPendingOperationAsync(signature);
             StateHasChanged();
             return;
         }
@@ -1593,6 +1687,11 @@
         savingSale = true;
         try
         {
+            // إن فقدت ذاكرة الجلسة المفتاح لأي سبب، نُثبّت مفتاحًا واحدًا قبل الإرسال
+            // ونحتفظ به في المتصفح كي تُعيد المحاولة استخدامه لا مفتاحًا جديدًا.
+            pendingSaleOperationId ??= Guid.NewGuid();
+            await PersistPendingOperationAsync(CurrentSaleSignature());
+
             var input = new Wizz.Application.DTOs.SaleInputDto(
                 cartItems.Select(c => new Wizz.Application.DTOs.SaleLineInputDto(
                     c.ProductId, c.UnitId, c.Quantity, c.IsWholesale)).ToList(),
@@ -1600,7 +1699,7 @@
                 paymentMethod == 2, paymentMethod == 2 ? dueDate : null,
                 paymentMethod == 2 ? customerName : null,
                 IsCashPayment ? cashTenderedAmount : null,
-                pendingSaleOperationId ??= Guid.NewGuid());
+                pendingSaleOperationId.Value);
 
             var result = await CreateSaleUseCase.ExecuteAsync(input, cashierId.Value);
             if (!result.IsSuccess)
@@ -1611,6 +1710,7 @@
 
             lastSaleId = result.Value.Id;
             pendingSaleOperationId = null;
+            await RemovePendingOperationAsync();
             await SaveLastSaleAsync(lastSaleId.Value);
             await Audit.LogAsync(new AuditEntry(
                 AuditAction.SaleCreated,
@@ -1652,11 +1752,12 @@
         + $"#{discount}#{paidAmount}#{paymentMethod}#{dueDate:yyyy-MM-dd}#{customerName}#{cashTenderedAmount}";
 
     /// <summary>إلغاء تأكيد المراجعة من غير لمس السلة أو الحفظ.</summary>
-    private void CancelSaleConfirmation()
+    private async Task CancelSaleConfirmation()
     {
         saleConfirmationPending = false;
         saleConfirmationSignature = null;
         pendingSaleOperationId = null;
+        await RemovePendingOperationAsync();
         StateHasChanged();
     }
 
