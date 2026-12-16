@@ -1,8 +1,8 @@
 {
   "package": "Vent au comptoir Documentation Pack",
-  "version": "0.6.41",
+  "version": "0.6.42",
   "date": "2026-12-03",
-  "status": "DOCS_MANIFEST_HYGIENE_AND_MVP_EVIDENCE_DONE",
+  "status": "MVP_ACCEPTANCE_TEST_EVIDENCE_DONE",
   "execution_authorized": false,
   "active_files": [
     "README.md",
@@ -23,6 +23,7 @@
   "mvp_status": "APPROVED",
   "mvp_baseline": "Owner-approved local-first Windows sales core P0; P1 modules optional; execution authorization remains limited to D-21, D-22, D-30, D-31, D-32 and D-34 (full Phase 3), plus the D-33 presentation-only UI scope. D-36 roadmap Phase 1 (embedded strengthening) was authorized and executed on 2026-11-18; roadmap phases 2 to 5 were additionally authorized and executed on 2026-11-18 with a single consolidated authorization and the recommended choices, with cloud sharing built but both toggles disabled and no transmission. Phase 6 remains deferred. General execution authorization stays NOT AUTHORIZED beyond these documented limited scopes. Document-capture text-input layer (option A) was authorized and executed on 2026-11-18 under a scoped grant; no library, no framework change, no database write, and no gate elevated. Built-in Windows OCR capture was authorized and executed on 2026-11-19 under a scoped grant (choice 1): Windows-only server target, phone kept monitoring-only, OCR produces raw text only under sole embedded adjudication, no library or model file added, no database write, no gate elevated.",
   "change_summary": [
+    "v0.6.42 adds five integration tests in tests/Wizz.Integration.Tests/MvpAcceptanceEvidenceTests.cs covering MVP acceptance evidence: duplicate barcode rejected on create and on update, own barcode kept on update, multiple products without barcode allowed, and a local sale still succeeds with an expired subscription. Tests only: no product behavior, no schema change and no new execution grant. docs/MVP_ACCEPTANCE_EVIDENCE.md was updated (MVP-AT-03 moved to AUTOMATED, MVP-AT-17 keeps PARTIAL with the new local-sale evidence, totals now 12 automated / 7 partial / 1 manual / 2 open). README test counts updated to 653/653 and 613 integration tests. docs/DECISIONS_AND_OPEN_GATES.md header corrected to 0.6.42 and v0.6.41/v0.6.42 entries added. Verification: dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 613 integration = 653/653 passed, 0 failed.",
     "v0.6.41 is a documentation/tooling hygiene release with no product change. Added tools/verify-docs-manifest.ps1, a read-only checker for MANIFEST.json and the PACK_MANIFEST chain (file existence, size, SHA-256, pack registration and version consistency); registered the 14 missing PACK_MANIFEST files v0.6.21 to v0.6.34 in MANIFEST.json; added docs/MVP_ACCEPTANCE_EVIDENCE.md, a PROPOSED evidence snapshot mapping MVP-AT-01..22 to existing automated tests and recorded manual checks (11 automated, 8 partial, 1 manual-only, 2 open). Verification: the new checker reports no unregistered pack and no size/hash mismatch; the application builds with 0 errors; test totals remain those of the 2026-12-02 run (40 domain + 608 integration = 648/648, 0 failed) because no runtime code changed. No feature, no schema change and no new execution grant.",
     "v0.6.40 records and numbers work already executed and pushed in commit 4b891d9 (2026-12-02). Scope: D-41 cash tender amount with change and a small settlement difference kept within the store tolerance, Paid semantics unchanged; sales-history search by short/full sale id, local date, cashier name and amount with decimal separators, plus a clear button; and static web assets loading when the executable is launched directly from bin so CSS/JS load correctly. Verification: dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 608 integration = 648/648 passing, 0 failed; browser check at localhost:5183 showed 20 rows, correct RTL/CSS, single-row hits for tested ids/dates/amounts, no-match message, and 20 rows after clearing search. Documentation-only version bump; no new code and no new execution grant.",
     "Owner authorized continuation ('جيد نفذ') with bounded scope: local institutional memory for suppliers and waste. Added deterministic read-only SupplierWasteMemoryRules/Service and AiSupplierWasteMemoryPanel in AI chat, using existing purchase (SHR) and waste (ITL) stock documents over the last 90 days with no new table, no learning, no sync/cloud, and no automatic write. Shows up to 5 suppliers (name, last purchase date, document count, total purchase cost in period) and up to 5 wasted products (name, last waste date, document count, total wasted quantity). Added 3 synthetic-data tests in SupplierWasteMemoryRulesTests. Evidence: dotnet build Debug --no-restore 0 errors; dotnet test Debug --no-build 34/34 domain + 603/603 integration = 637/637 passing. Browser/device behavior NEEDS-VALIDATION.",
@@ -178,8 +179,8 @@
     },
     {
       "path": "MANIFEST.json",
-      "size_bytes": 78252,
-      "sha256": "cbe7fad77c1d25e147155b554031774bc6b0df30cde3a230d28bcbd6c92faeea"
+      "size_bytes": 79288,
+      "sha256": "8edb45128a34ec340f1e443e670f0e0174000a1b1643d37e18a88f68bd751d7b"
     },
     {
       "path": "PACK_MANIFEST_v0.5.2.json",
@@ -382,6 +383,11 @@
       "sha256": "a389d87b95f393c5bf8ea4eec3a81404eff14633c713bf954f9f6d2f8869d2d9"
     },
     {
+      "path": "PACK_MANIFEST_v0.6.42.json",
+      "size_bytes": 55622,
+      "sha256": "45b688578092152a269fddaf223328a269e1f86df21655eb05437e0ac1e0758c"
+    },
+    {
       "path": "PACK_MANIFEST_v0.6.5.json",
       "size_bytes": 3113,
       "sha256": "455dc91a84ea412fd4a1ccbc58b3e8be2d0653c6f31c2c1be8a19da9078a603b"
@@ -413,8 +419,8 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 14789,
-      "sha256": "faeb7f0f5dca358603fec789e59073db8039143c785fbbcd340bdca24543ab94"
+      "size_bytes": 14822,
+      "sha256": "709c28db6a15b979b601ba8bbbe7a321b87819dbccfadf274af274e20c7cdaba"
     },
     {
       "path": "archive/PACK_MANIFEST_v0.3.9.json",
@@ -708,8 +714,8 @@
     },
     {
       "path": "docs/DECISIONS_AND_OPEN_GATES.md",
-      "size_bytes": 173623,
-      "sha256": "66212d8de7c482c0d08f17dc68cac42bf1f230912c8e952582f1d47807228d89"
+      "size_bytes": 177455,
+      "sha256": "c49bbbd5a3ae7301e74200d2e513a11c9a60270f4203025de4aa7634156da3b3"
     },
     {
       "path": "docs/FINAL_HANDOFF_AND_CLOSEOUT_v0.5.4.md",
@@ -718,8 +724,8 @@
     },
     {
       "path": "docs/MVP_ACCEPTANCE_EVIDENCE.md",
-      "size_bytes": 9780,
-      "sha256": "f4b641203f9f79db51537e3e4c1fe1388096f978ebeffb400c3d17b510563735"
+      "size_bytes": 11119,
+      "sha256": "00c80766b165fe6cd7d5241cf8bd3bf3419fce4d21fcb8a55a982c6ec985b322"
     },
     {
       "path": "docs/MVP_AND_ACCEPTANCE.md",

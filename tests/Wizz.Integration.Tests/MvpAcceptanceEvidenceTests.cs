@@ -1,0 +1,170 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Wizz.Application.DTOs;
+using Wizz.Application.UseCases.Products;
+using Wizz.Application.UseCases.Sales;
+using Wizz.Domain;
+using Wizz.Infrastructure.Data;
+using Wizz.Infrastructure.Repositories;
+
+namespace Wizz.Integration.Tests;
+
+/// <summary>
+/// أدلة آلية لمعايير قبول MVP التي كانت دون دليل مباشر:
+/// منع تكرار الباركود عند الإنشاء والتعديل، واستمرار البيع المحلي بلا اشتراك ساري.
+/// اختبارات على SQLite داخل الذاكرة ببيانات اصطناعية فقط.
+/// </summary>
+public sealed class MvpAcceptanceEvidenceTests : IAsyncLifetime
+{
+    private SqliteConnection _connection = null!;
+    private WizzDbContext _db = null!;
+    private UnitOfWork _unitOfWork = null!;
+
+    public async Task InitializeAsync()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:");
+        await _connection.OpenAsync();
+
+        var options = new DbContextOptionsBuilder<WizzDbContext>()
+            .UseSqlite(_connection)
+            .Options;
+
+        _db = new WizzDbContext(options);
+        await _db.Database.EnsureCreatedAsync();
+        _unitOfWork = new UnitOfWork(_db);
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _db.DisposeAsync();
+        await _connection.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task CreateProduct_DuplicateBarcode_IsRejected()
+    {
+        await SeedStoreAsync();
+
+        var create = new CreateProductUseCase(_unitOfWork);
+        var first = await create.ExecuteAsync(NewProduct("منتج أول", "DUP-001"));
+        Assert.True(first.IsSuccess, Describe(first));
+
+        var second = await create.ExecuteAsync(NewProduct("منتج ثانٍ", "DUP-001"));
+
+        Assert.True(second.IsFailure);
+        Assert.Contains(second.Errors, e => e.Contains("باركود", StringComparison.Ordinal));
+        Assert.Equal(1, await _db.Products.CountAsync());
+    }
+
+    [Fact]
+    public async Task UpdateProduct_ToBarcodeOfAnotherProduct_IsRejected()
+    {
+        await SeedStoreAsync();
+
+        var create = new CreateProductUseCase(_unitOfWork);
+        var first = await create.ExecuteAsync(NewProduct("منتج أول", "BC-A"));
+        var second = await create.ExecuteAsync(NewProduct("منتج ثانٍ", "BC-B"));
+        Assert.True(first.IsSuccess, Describe(first));
+        Assert.True(second.IsSuccess, Describe(second));
+
+        var update = new UpdateProductUseCase(_unitOfWork);
+        var result = await update.ExecuteAsync(
+            first.Value.Id,
+            new ProductInputDto("منتج أول", 150m, 120m, false, "BC-B", null, null));
+
+        Assert.True(result.IsFailure);
+        Assert.Contains(result.Errors, e => e.Contains("باركود", StringComparison.Ordinal));
+
+        var stored = await _db.Products.SingleAsync(p => p.Id == first.Value.Id);
+        Assert.Equal("BC-A", stored.Barcode);
+    }
+
+    [Fact]
+    public async Task UpdateProduct_KeepingItsOwnBarcode_Succeeds()
+    {
+        await SeedStoreAsync();
+
+        var created = await new CreateProductUseCase(_unitOfWork)
+            .ExecuteAsync(NewProduct("منتج أول", "SAME-001"));
+        Assert.True(created.IsSuccess, Describe(created));
+
+        var result = await new UpdateProductUseCase(_unitOfWork).ExecuteAsync(
+            created.Value.Id,
+            new ProductInputDto("منتج أول - معدل", 175m, 130m, false, "SAME-001", "وصف جديد", null));
+
+        Assert.True(result.IsSuccess, Describe(result));
+        Assert.Equal("SAME-001", result.Value.Barcode);
+        Assert.Equal(175m, result.Value.RetailPrice);
+    }
+
+    [Fact]
+    public async Task ProductsWithoutBarcode_CanBeCreatedRepeatedly()
+    {
+        await SeedStoreAsync();
+
+        var create = new CreateProductUseCase(_unitOfWork);
+        var first = await create.ExecuteAsync(NewProduct("خدمة أولى", null));
+        var second = await create.ExecuteAsync(NewProduct("خدمة ثانية", null));
+
+        Assert.True(first.IsSuccess, Describe(first));
+        Assert.True(second.IsSuccess, Describe(second));
+        Assert.Equal(2, await _db.Products.CountAsync());
+    }
+
+    [Fact]
+    public async Task LocalSale_WithExpiredSubscription_StillSucceeds()
+    {
+        var store = await SeedStoreAsync();
+        var product = await SeedProductAsync();
+        var cashier = await SeedUserAsync();
+
+        var subscription = new Subscription("Free", "Local", store.Id);
+        subscription.Expire();
+        await _db.Subscriptions.AddAsync(subscription);
+        await _db.SaveChangesAsync();
+
+        var sale = await new CreateSaleUseCase(_unitOfWork).ExecuteAsync(
+            new SaleInputDto(
+                new[] { new SaleLineInputDto(product.Id, product.GetBaseUnit()!.Id, 1m, false) },
+                Discount: 0m,
+                Paid: 150m,
+                PaymentMethodDto.Cash,
+                IsCreditSale: false,
+                DueDate: null),
+            cashier.Id);
+
+        Assert.True(sale.IsSuccess, Describe(sale));
+        Assert.Equal(1, await _db.Sales.CountAsync());
+    }
+
+    private static ProductInputDto NewProduct(string name, string? barcode) => new(
+        name, 150m, 120m, false, barcode, null, null);
+
+    private static string Describe<T>(Wizz.Application.Common.Result<T> result)
+        => result.IsFailure ? string.Join("; ", result.Errors) : string.Empty;
+
+    private async Task<Store> SeedStoreAsync()
+    {
+        var store = new Store("متجر الاختبار", "الجزائر العاصمة", "0550000000", "000000000000000", "00/00-0000000", true);
+        await _unitOfWork.Store.AddAsync(store);
+        await _unitOfWork.SaveChangesAsync();
+        return store;
+    }
+
+    private async Task<Product> SeedProductAsync()
+    {
+        var product = new Product("تفاح أحمر", 150m, 120m, false, "FRUIT-001", "تفاح طازج");
+        product.AddUnit("كيلوغرام", "كجم", 1m);
+        await _unitOfWork.Products.AddAsync(product);
+        await _unitOfWork.SaveChangesAsync();
+        return product;
+    }
+
+    private async Task<User> SeedUserAsync()
+    {
+        var user = new User("cashier", "hash", "كاشير اختبار", UserRole.Cashier);
+        await _unitOfWork.Users.AddAsync(user);
+        await _unitOfWork.SaveChangesAsync();
+        return user;
+    }
+}
