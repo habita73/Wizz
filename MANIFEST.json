@@ -1,8 +1,8 @@
 {
   "package": "Vent au comptoir Documentation Pack",
-  "version": "0.6.48",
+  "version": "0.6.49",
   "date": "2026-12-16",
-  "status": "SALE_OPERATION_KEY_BROWSER_PERSISTENCE_DONE",
+  "status": "SALE_OPERATION_KEY_RESTORE_FIELD_VERIFIED",
   "execution_authorized": false,
   "active_files": [
     "README.md",
@@ -23,6 +23,7 @@
   "mvp_status": "APPROVED",
   "mvp_baseline": "Owner-approved local-first Windows sales core P0; P1 modules optional; execution authorization remains limited to D-21, D-22, D-30, D-31, D-32 and D-34 (full Phase 3), plus the D-33 presentation-only UI scope. D-36 roadmap Phase 1 (embedded strengthening) was authorized and executed on 2026-11-18; roadmap phases 2 to 5 were additionally authorized and executed on 2026-11-18 with a single consolidated authorization and the recommended choices, with cloud sharing built but both toggles disabled and no transmission. Phase 6 remains deferred. General execution authorization stays NOT AUTHORIZED beyond these documented limited scopes. Document-capture text-input layer (option A) was authorized and executed on 2026-11-18 under a scoped grant; no library, no framework change, no database write, and no gate elevated. Built-in Windows OCR capture was authorized and executed on 2026-11-19 under a scoped grant (choice 1): Windows-only server target, phone kept monitoring-only, OCR produces raw text only under sole embedded adjudication, no library or model file added, no database write, no gate elevated.",
   "change_summary": [
+    "v0.6.49 fixes the browser key restore in NewSale.razor: RestorePendingOperationAsync() was defined but never called in OnAfterRenderAsync, so the yellow confirmation bar did not reappear after reload and a fresh OperationId was generated on each arming. One-line call added after RestoreDraftAsync() under the approved D-42 scope; no sale logic, schema or money calculation changed. Field verification: after F5 the bar reappeared; after forcibly stopping and restarting the local Wizz.Presentation process the page, cart and yellow bar returned without any click; the reconnect modal blocked the confirm button during the outage so no duplicate sale was created; localStorage held OperationId e0c65281-3f0d-4301-a51c-c2186bfd398e, one new sale (id 5CF9606D-D19E-4A66-B600-53C3F6FE8AD7, total 1584.90) was saved with that same key (sale count 1662 -> 1663, keyed sales 2 -> 3), and the browser key then read null. Offline mode in DevTools does not drop the open SignalR connection, so a real WAN cut and lost-response retry remain NEEDS-VALIDATION. Build 0 errors; dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 618 integration = 658/658 passed, 0 failed.",
     "v0.6.48 persists the sale OperationId in browser localStorage (NewSale.razor) under the approved D-42 retry-protection scope, with explicit Farid approval. The key is saved when confirmation is armed and before send, restored on page reload only for the same store/cashier/cart within 24 hours (re-arming confirmation), and cleared on success/cancel/clear/expiry. Storage failure does not block a sale; the DB unique index on Sales.OperationId remains the final guard. No sale logic, schema or money calculation changed. Verification: build 0 errors; dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 618 integration = 658/658 passed, 0 failed; service HTTP 200 on http://localhost:5183.",
     "v0.6.47 adds one integration test (MvpAcceptanceEvidenceTests.CreditSale_SurvivesConnectionClose_AndReopen_MvpAt08) extending the close/reopen durability evidence to credit sales: remaining balance, due date, total and OperationId survive after the writing DbContext/connection are closed and a new connection/context reads the same named shared in-memory SQLite database. No product behavior or schema changed. Verification: dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 618 integration = 658/658 passed, 0 failed.",
     "v0.6.46 adds one integration test (MvpAcceptanceEvidenceTests.Sale_SurvivesConnectionClose_AndReopen_MvpAt08) proving a saved sale remains readable after its writing DbContext and SQLite connection are closed and a brand-new connection/context is opened on the same named shared in-memory database. Same id, total, line count and OperationId. Automated evidence only for MVP-AT-08 close/reopen; not a real process restart or power-loss test. No product behavior or schema changed. Verification: dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 617 integration = 657/657 passed, 0 failed.",
@@ -184,7 +185,7 @@
     },
     {
       "path": "MANIFEST.json",
-      "size_bytes": 83391,
+      "size_bytes": 84734,
       "sha256": "bb4f60fa89bb4c9a842c217a7e727668378d3238ed5e6ff8f4c1d4a7659dc836"
     },
     {
@@ -418,6 +419,11 @@
       "sha256": "8f043e44d659428de0b237d9ec70f2045334ae9de35f214fbc10bc3beabc1c17"
     },
     {
+      "path": "PACK_MANIFEST_v0.6.49.json",
+      "size_bytes": 61547,
+      "sha256": "f6dcd4937b7ece60f75e2fcaec070adcb52526c8c2174993351e1db7aad21d62"
+    },
+    {
       "path": "PACK_MANIFEST_v0.6.5.json",
       "size_bytes": 3113,
       "sha256": "455dc91a84ea412fd4a1ccbc58b3e8be2d0653c6f31c2c1be8a19da9078a603b"
@@ -449,8 +455,8 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 15061,
-      "sha256": "2507cc53c49b8f1cd2b6715576d469c7556782b33c619d57b56a9f68d092cea8"
+      "size_bytes": 15155,
+      "sha256": "d768588da6615115d0b9abf2c0dc1d13aaa1bbc2236399c18912a025c1c5038c"
     },
     {
       "path": "archive/PACK_MANIFEST_v0.3.9.json",
@@ -744,8 +750,8 @@
     },
     {
       "path": "docs/DECISIONS_AND_OPEN_GATES.md",
-      "size_bytes": 183706,
-      "sha256": "424050a1aed5ff7f612b7edda5fff3a325af0d455c8c5dc977093315e9428db6"
+      "size_bytes": 185993,
+      "sha256": "e49d6ee0943ddd2d168176a0d5640e90f0b744f5586921d63086d983adbab530"
     },
     {
       "path": "docs/FINAL_HANDOFF_AND_CLOSEOUT_v0.5.4.md",
@@ -754,8 +760,8 @@
     },
     {
       "path": "docs/MVP_ACCEPTANCE_EVIDENCE.md",
-      "size_bytes": 12997,
-      "sha256": "83aa2342eb2e9a40bc6fba38d7939f332f6b3925b5ab9fcaba7d1b5e0a430a19"
+      "size_bytes": 17437,
+      "sha256": "84c51d234318185433a0e2870f0f92259f4595a3fb637e624616d28cef3e2df6"
     },
     {
       "path": "docs/MVP_AND_ACCEPTANCE.md",
@@ -834,8 +840,8 @@
     },
     {
       "path": "src/Wizz.Presentation/Wizz.Presentation/Pages/Sales/NewSale.razor",
-      "size_bytes": 82840,
-      "sha256": "e67bdc6f1e1f474187c7feb46c1bc966bb068748ca3125a1b545ef97ee371d16"
+      "size_bytes": 82886,
+      "sha256": "d7551e21558ebc2da2fb67cda144deaad11a234cb83d9455e4262a3b8e992c2b"
     },
     {
       "path": "tests/Wizz.Integration.Tests/GuardianAlertRulesTests.cs",

@@ -671,6 +671,7 @@
         // JS متاح بعد أول رسم فقط (لا يعمل في التصيير المسبق على الخادم).
         jsReady = true;
         await RestoreDraftAsync();
+        await RestorePendingOperationAsync();
         await RestorePrintPreferencesAsync();
         await FocusSearchAsync();
     }
