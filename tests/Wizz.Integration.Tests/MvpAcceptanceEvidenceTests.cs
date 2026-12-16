@@ -190,6 +190,43 @@ public sealed class MvpAcceptanceEvidenceTests : IAsyncLifetime
         Assert.NotEqual(first.Value.Id, second.Value.Id);
         Assert.Equal(2, await _db.Sales.CountAsync());
     }
+
+    [Fact]
+    public async Task CreateSale_SameOperationId_ConcurrentCalls_ReturnSingleSale_MvpAt15()
+    {
+        // Simulates a real retry race: two requests with the same operation key arrive together.
+        // Only one sale row must be created and both callers get the same sale id.
+        await SeedStoreAsync();
+        var product = await SeedProductAsync();
+        var cashier = await SeedUserAsync();
+
+        var operationId = Guid.NewGuid();
+        var input = new SaleInputDto(
+            new[] { new SaleLineInputDto(product.Id, product.GetBaseUnit()!.Id, 1m, false) },
+            Discount: 0m,
+            Paid: 150m,
+            PaymentMethodDto.Cash,
+            IsCreditSale: false,
+            DueDate: null,
+            OperationId: operationId);
+
+        var options = new DbContextOptionsBuilder<WizzDbContext>()
+            .UseSqlite(_connection)
+            .Options;
+
+        async Task<Wizz.Application.Common.Result<SaleDto>> RunAsync()
+        {
+            await using var db = new WizzDbContext(options);
+            var uow = new UnitOfWork(db);
+            return await new CreateSaleUseCase(uow).ExecuteAsync(input, cashier.Id);
+        }
+
+        var results = await Task.WhenAll(RunAsync(), RunAsync());
+
+        Assert.All(results, r => Assert.True(r.IsSuccess, Describe(r)));
+        Assert.Equal(results[0].Value.Id, results[1].Value.Id);
+        Assert.Equal(1, await _db.Sales.CountAsync());
+    }
     private static ProductInputDto NewProduct(string name, string? barcode) => new(
         name, 150m, 120m, false, barcode, null, null);
 
