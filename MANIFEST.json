@@ -185,7 +185,7 @@
     },
     {
       "path": "MANIFEST.json",
-      "size_bytes": 84734,
+      "size_bytes": 84608,
       "sha256": "bb4f60fa89bb4c9a842c217a7e727668378d3238ed5e6ff8f4c1d4a7659dc836"
     },
     {
@@ -760,8 +760,8 @@
     },
     {
       "path": "docs/MVP_ACCEPTANCE_EVIDENCE.md",
-      "size_bytes": 17437,
-      "sha256": "84c51d234318185433a0e2870f0f92259f4595a3fb637e624616d28cef3e2df6"
+      "size_bytes": 24700,
+      "sha256": "83e59b84dbfc92bbf8410a7735a42e8982ba9b782dafe4b4dc0842f59d651b4b"
     },
     {
       "path": "docs/MVP_AND_ACCEPTANCE.md",
