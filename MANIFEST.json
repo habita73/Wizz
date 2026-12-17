@@ -421,7 +421,7 @@
     {
       "path": "PACK_MANIFEST_v0.6.49.json",
       "size_bytes": 61547,
-      "sha256": "f6dcd4937b7ece60f75e2fcaec070adcb52526c8c2174993351e1db7aad21d62"
+      "sha256": "15c775466cc72a6dcd0355d40b8523608a17666f0f6eb8466c224966e7d79948"
     },
     {
       "path": "PACK_MANIFEST_v0.6.5.json",
@@ -750,8 +750,8 @@
     },
     {
       "path": "docs/DECISIONS_AND_OPEN_GATES.md",
-      "size_bytes": 185993,
-      "sha256": "e49d6ee0943ddd2d168176a0d5640e90f0b744f5586921d63086d983adbab530"
+      "size_bytes": 188570,
+      "sha256": "b74ae45ad5ae30b47949ad7bfd64e03378cdb4c3098e03ac141e220bf68e2958"
     },
     {
       "path": "docs/FINAL_HANDOFF_AND_CLOSEOUT_v0.5.4.md",
@@ -760,8 +760,8 @@
     },
     {
       "path": "docs/MVP_ACCEPTANCE_EVIDENCE.md",
-      "size_bytes": 24700,
-      "sha256": "83e59b84dbfc92bbf8410a7735a42e8982ba9b782dafe4b4dc0842f59d651b4b"
+      "size_bytes": 26157,
+      "sha256": "73fefd29838967a549d4f0056f8bc4568875c13e5aa76f6faa5ef84eb08634f9"
     },
     {
       "path": "docs/MVP_AND_ACCEPTANCE.md",
