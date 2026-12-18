@@ -213,13 +213,13 @@
     },
     {
       "path": "docs/MVP_ACCEPTANCE_EVIDENCE.md",
-      "size_bytes": 32061,
-      "sha256": "ccbc2a66225bcea3ebedf48f6a57375f8422c003c526dca275c3c5b02de753a9"
+      "size_bytes": 37314,
+      "sha256": "c90034cb07bc80c73de1cb828eb972c41b96bd40882e81d274d94206e447a0e2"
     },
     {
       "path": "docs/DECISIONS_AND_OPEN_GATES.md",
-      "size_bytes": 190218,
-      "sha256": "4b8b301001487703d6a5efe6f7130b42a7cd484a5fb622648b3683a17bad3d70"
+      "size_bytes": 191883,
+      "sha256": "d539cdebf40b72ee642161153ca6c1e86075567b68f54c76f7de6fc4b44e01d8"
     },
     {
       "path": "README.md",

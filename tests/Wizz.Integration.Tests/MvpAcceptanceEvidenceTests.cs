@@ -1,8 +1,14 @@
+using System.Reflection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Wizz.Application.Abstractions;
 using Wizz.Application.DTOs;
+using Wizz.Application.Modules;
+using Wizz.Application.Security;
+using Wizz.Application.UseCases.Modules;
 using Wizz.Application.UseCases.Products;
 using Wizz.Application.UseCases.Sales;
+using Wizz.Application.UseCases.Store;
 using Wizz.Domain;
 using Wizz.Infrastructure.Data;
 using Wizz.Infrastructure.Repositories;
@@ -370,6 +376,251 @@ public sealed class MvpAcceptanceEvidenceTests : IAsyncLifetime
         Assert.Equal(operationId, stored.OperationId);
     }
 
+    // MVP-AT-01: حفظ هوية المتجر عبر حالة الاستخدام ثم قراءتها من طبقة التطبيق.
+    [Fact]
+    public async Task InitializeStore_PersistsBusinessIdentity_AndGetSettingsReadsItBack_MvpAt01()
+    {
+        var input = new StoreInputDto(
+            Name: "متجر الهوية الاصطناعي",
+            Address: "شارع الاختبار 12",
+            Phone: "0550000000",
+            TaxNumber: "000000000000000",
+            CommercialRegister: "00/00-0000000",
+            AllowCreditSales: true,
+            InventoryEnabled: true,
+            CashDrawerEnabled: true,
+            CashDifferenceTolerance: 5m,
+            SmallCashSettlementTolerance: 10m);
+
+        var created = await new InitializeStoreUseCase(_unitOfWork).ExecuteAsync(input);
+
+        Assert.True(created.IsSuccess, Describe(created));
+        Assert.Equal("متجر الهوية الاصطناعي", created.Value.Name);
+
+        var stored = await _db.Stores.AsNoTracking().SingleAsync();
+        Assert.Equal("متجر الهوية الاصطناعي", stored.Name);
+        Assert.Equal("شارع الاختبار 12", stored.Address);
+        Assert.Equal("0550000000", stored.Phone);
+        Assert.Equal("000000000000000", stored.TaxNumber);
+        Assert.Equal("00/00-0000000", stored.CommercialRegister);
+        Assert.True(stored.AllowCreditSales);
+
+        var read = await new GetStoreSettingsUseCase(_unitOfWork.Store).ExecuteAsync();
+        Assert.True(read.IsSuccess, Describe(read));
+        Assert.Equal(stored.Id, read.Value.Id);
+        Assert.Equal(stored.Name, read.Value.Name);
+        Assert.Equal(stored.Address, read.Value.Address);
+        Assert.Equal(stored.Phone, read.Value.Phone);
+        Assert.Equal(stored.TaxNumber, read.Value.TaxNumber);
+        Assert.Equal(stored.CommercialRegister, read.Value.CommercialRegister);
+
+        var duplicate = await new InitializeStoreUseCase(_unitOfWork).ExecuteAsync(input);
+        Assert.True(duplicate.IsFailure);
+        Assert.Equal(1, await _db.Stores.CountAsync());
+    }
+
+    // MVP-AT-01: لا توجد حالة استخدام مستقلة لإنشاء المستخدم في طبقة التطبيق؛
+    // يحاكي هذا الاختبار نفس خطوات شاشتي الإعداد وإدارة المستخدمين (تحقق، تجزئة، مستودع، حفظ).
+    [Fact]
+    public async Task UserCreationWorkflow_PersistsHashedPasswordAndRolePermissions_MvpAt01()
+    {
+        const string password = "Synthetic123";
+        Assert.True(PasswordPolicy.IsValid(password));
+
+        var user = new User(
+            "synthetic.manager",
+            PasswordHasher.Hash(password),
+            "مدير اختبار اصطناعي",
+            UserRole.Manager);
+
+        Assert.False(await _unitOfWork.Users.ExistsUsernameAsync(user.Username));
+        await _unitOfWork.Users.AddAsync(user);
+        Assert.Equal(1, await _unitOfWork.SaveChangesAsync());
+        Assert.True(await _unitOfWork.Users.ExistsUsernameAsync("SYNTHETIC.MANAGER"));
+
+        var stored = await _db.Users.AsNoTracking().SingleAsync(u => u.Username == "synthetic.manager");
+        Assert.Equal(UserRole.Manager, stored.Role);
+        Assert.True(stored.IsActive);
+        Assert.NotEqual(password, stored.PasswordHash);
+        Assert.True(PasswordHasher.Verify(password, stored.PasswordHash));
+        Assert.False(PasswordHasher.Verify("WrongSynthetic123", stored.PasswordHash));
+        Assert.True(stored.HasPermission(Permission.ViewReports));
+        Assert.False(stored.HasPermission(Permission.ManageUsers));
+    }
+
+    // MVP-AT-13: مسار البيع في طبقة التطبيق لا يطلب أي نوع من أنواع AI/ModelRouter.
+    // هذا دليل على مستوى طبقة التطبيق فقط، وليس اختبار واجهة/متصفح كاملًا.
+    [Fact]
+    public void CreateSaleUseCase_HasNoAiOrModelRouterDependency_MvpAt13()
+    {
+        var type = typeof(CreateSaleUseCase);
+        var constructor = Assert.Single(type.GetConstructors());
+
+        Assert.DoesNotContain(constructor.GetParameters(), parameter =>
+            IsAiDependency(parameter.ParameterType));
+        Assert.DoesNotContain(
+            type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic),
+            field => IsAiDependency(field.FieldType));
+    }
+
+    [Fact]
+    public async Task CashSale_Succeeds_WithoutAnyAiServiceInTheFlow_MvpAt13()
+    {
+        await SeedStoreAsync();
+        var product = await SeedProductAsync();
+        var cashier = await SeedUserAsync();
+
+        var result = await new CreateSaleUseCase(_unitOfWork).ExecuteAsync(
+            new SaleInputDto(
+                new[] { new SaleLineInputDto(product.Id, product.GetBaseUnit()!.Id, 1m, false) },
+                Discount: 0m,
+                Paid: 150m,
+                PaymentMethodDto.Cash,
+                IsCreditSale: false,
+                DueDate: null),
+            cashier.Id);
+
+        Assert.True(result.IsSuccess, Describe(result));
+        Assert.Equal(150m, result.Value.Total);
+        Assert.Equal(1, await _db.Sales.CountAsync());
+    }
+
+    // MVP-AT-17: دورة حياة الاشتراك الموجودة فعليًا في المجال (تجديد/انتهاء) مع حفظها.
+    [Fact]
+    public void SubscriptionLifecycle_ExpireThenRenew_RestoresActiveState_MvpAt17()
+    {
+        var originalExpiry = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var renewedExpiry = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var subscription = new Subscription("Pro", "Local", Guid.NewGuid(), expiresAt: originalExpiry);
+
+        Assert.Equal(SubscriptionStatus.Active, subscription.Status);
+        subscription.Expire();
+        Assert.Equal(SubscriptionStatus.Expired, subscription.Status);
+        Assert.Equal(originalExpiry, subscription.ExpiresAt);
+
+        subscription.Renew(renewedExpiry);
+        Assert.Equal(SubscriptionStatus.Active, subscription.Status);
+        Assert.Equal(renewedExpiry, subscription.ExpiresAt);
+        Assert.Null(subscription.CancelledAt);
+    }
+
+    [Fact]
+    public async Task SubscriptionLifecycle_ExpireAndRenew_PersistAcrossDbContexts_MvpAt17()
+    {
+        var store = await SeedStoreAsync();
+        var subscription = new Subscription(
+            "Pro",
+            "Local",
+            store.Id,
+            expiresAt: new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        await _db.Subscriptions.AddAsync(subscription);
+        await _db.SaveChangesAsync();
+
+        subscription.Expire();
+        await _db.SaveChangesAsync();
+
+        var options = new DbContextOptionsBuilder<WizzDbContext>()
+            .UseSqlite(_connection)
+            .Options;
+
+        await using (var expiredDb = new WizzDbContext(options))
+        {
+            var stored = await expiredDb.Subscriptions.AsNoTracking()
+                .SingleAsync(s => s.Id == subscription.Id);
+            Assert.Equal(SubscriptionStatus.Expired, stored.Status);
+        }
+
+        var renewedExpiry = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        subscription.Renew(renewedExpiry);
+        await _db.SaveChangesAsync();
+
+        await using (var renewedDb = new WizzDbContext(options))
+        {
+            var stored = await renewedDb.Subscriptions.AsNoTracking()
+                .SingleAsync(s => s.Id == subscription.Id);
+            Assert.Equal(SubscriptionStatus.Active, stored.Status);
+            Assert.Equal(renewedExpiry, stored.ExpiresAt);
+        }
+    }
+
+    // MVP-AT-17: حاليًا لا يوجد ربط بين الاشتراك وبوابة الوحدات التي تتطلب مؤهّل ترخيص؛
+    // البوابة ترفضها قبل الانتهاء وبعده معًا. الاختبار يثبت هذا السلوك الفعلي بلا ادعاء فتح آلي.
+    [Fact]
+    public async Task EntitlementModuleGate_StaysClosedBeforeAndAfterSubscriptionExpiry_MvpAt17()
+    {
+        var store = await SeedStoreAsync();
+        var active = new Subscription("Pro", "Local", store.Id, expiresAt: DateTime.UtcNow.AddDays(30));
+        await _db.Subscriptions.AddAsync(active);
+        await _db.SaveChangesAsync();
+
+        var catalog = new ModuleCatalog(new[]
+        {
+            new ModuleDescriptor(
+                "paid.module",
+                "وحدة مدفوعة تجريبية",
+                "وصف اصطناعي للاختبار",
+                ModuleGroup.Sales,
+                "1.0",
+                licenseCapability: ModuleLicenseCapability.RequiresEntitlement)
+        });
+        var state = new MemoryModuleStateStore();
+        state.SetEnabled("paid.module", true);
+        var gate = new ModuleGate(catalog, state);
+
+        Assert.False(gate.IsEnabled("paid.module"));
+        var whileActive = gate.GetStatus("paid.module");
+        Assert.NotNull(whileActive);
+        Assert.Equal(ModuleAvailability.Unavailable, whileActive!.Availability);
+        Assert.False(whileActive.Enabled);
+        Assert.False(string.IsNullOrWhiteSpace(whileActive.ReasonAr));
+
+        active.Expire();
+        await _db.SaveChangesAsync();
+
+        Assert.False(gate.IsEnabled("paid.module"));
+        var afterExpiry = gate.GetStatus("paid.module");
+        Assert.NotNull(afterExpiry);
+        Assert.Equal(ModuleAvailability.Unavailable, afterExpiry!.Availability);
+        Assert.False(afterExpiry.Enabled);
+        Assert.False(string.IsNullOrWhiteSpace(afterExpiry.ReasonAr));
+    }
+
+    [Fact]
+    public async Task IncludedModule_EnableThenDisable_UpdatesGateAndAudits_MvpAt17()
+    {
+        var catalog = new ModuleCatalog(new[] { DocumentReaderModule.Descriptor });
+        var state = new MemoryModuleStateStore();
+        var gate = new ModuleGate(catalog, state);
+        var audit = new RecordingAuditLogger();
+        var useCase = new SetModuleEnabledUseCase(catalog, state, gate, audit);
+
+        Assert.False(gate.IsEnabled(DocumentReaderModule.Id));
+
+        var enabled = await useCase.ExecuteAsync(DocumentReaderModule.Id, true, null, "synthetic");
+        Assert.True(enabled.IsSuccess);
+        Assert.True(gate.IsEnabled(DocumentReaderModule.Id));
+
+        var disabled = await useCase.ExecuteAsync(DocumentReaderModule.Id, false, null, "synthetic");
+        Assert.True(disabled.IsSuccess);
+        Assert.False(gate.IsEnabled(DocumentReaderModule.Id));
+        Assert.Equal(
+            new[] { AuditAction.ModuleEnabled, AuditAction.ModuleDisabled },
+            audit.Entries.Select(entry => entry.Action));
+    }
+
+    private static bool IsAiDependency(Type type)
+    {
+        if (type.Namespace?.StartsWith("Wizz.Application.AI", StringComparison.Ordinal) == true)
+            return true;
+
+        var name = type.Name;
+        return name.Contains("ModelRouter", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("Llm", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("Ollama", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("AiService", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static ProductInputDto NewProduct(string name, string? barcode) => new(
         name, 150m, 120m, false, barcode, null, null);
 
@@ -399,5 +650,28 @@ public sealed class MvpAcceptanceEvidenceTests : IAsyncLifetime
         await _unitOfWork.Users.AddAsync(user);
         await _unitOfWork.SaveChangesAsync();
         return user;
+    }
+
+    private sealed class MemoryModuleStateStore : IModuleStateStore
+    {
+        private readonly Dictionary<string, bool> _states = new(StringComparer.Ordinal);
+
+        public bool IsEnabled(string moduleId)
+            => _states.TryGetValue(moduleId, out var enabled) && enabled;
+
+        public IReadOnlyDictionary<string, bool> GetAll() => new Dictionary<string, bool>(_states);
+
+        public void SetEnabled(string moduleId, bool enabled) => _states[moduleId] = enabled;
+    }
+
+    private sealed class RecordingAuditLogger : IAuditLogger
+    {
+        public List<AuditEntry> Entries { get; } = new();
+
+        public Task LogAsync(AuditEntry entry, CancellationToken ct = default)
+        {
+            Entries.Add(entry);
+            return Task.CompletedTask;
+        }
     }
 }

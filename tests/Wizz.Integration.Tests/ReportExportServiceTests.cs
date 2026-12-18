@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using Wizz.Application.DTOs;
 using Wizz.Application.Reports;
@@ -230,6 +231,139 @@ public sealed class ReportExportServiceTests
     {
         Assert.Equal("wizz-daily-20261101-20261121.csv", _sut.BuildFileName("daily", From, To));
         Assert.Equal("wizz-report-20261101-20261121.csv", _sut.BuildFileName("تقرير!", From, To));
+    }
+
+    // MVP-AT-16: مخرجات CSV/HTML تُبنى من حقول التقارير المحددة فقط ولا تتضمن حقول اعتماد.
+    [Fact]
+    public void ReportExport_DoesNotLeakCredentialMarkers_InCsvOrHtml()
+    {
+        var tables = BuildAllReportTables();
+        var info = new ReportPrintInfo(
+            Address: "شارع الاختبار 1",
+            Phone: "0550 00 00 00",
+            TaxNumber: "000000000000000",
+            CommercialRegister: "CR-SYNTHETIC",
+            PrintedBy: "مستخدم اختبار",
+            PrintedAt: new DateTime(2026, 11, 21, 10, 30, 0, DateTimeKind.Utc));
+
+        var csvBytes = _sut.BuildCsv("متجر الاختبار", "تقرير الاختبار", From, To, tables);
+        var csv = Encoding.UTF8.GetString(csvBytes, 3, csvBytes.Length - 3);
+        var html = _sut.BuildPrintHtml("متجر الاختبار", "تقرير الاختبار", From, To, tables, info);
+
+        // هذه العلامات الاصطناعية تمثل حقول اعتماد شائعة؛ يجب ألا تظهر في أي مخرج تصدير.
+        var forbiddenMarkers = new[]
+        {
+            "PasswordHash", "Password", "ApiKey", "api_key", "Bearer",
+            "synthetic-key", "Secret", "Token", "Authorization"
+        };
+
+        foreach (var marker in forbiddenMarkers)
+        {
+            Assert.DoesNotContain(marker, csv, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(marker, html, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // تحقق أن التصدير يحتوي فعلًا بيانات التقرير المتوقعة ولم يكن فارغًا.
+        Assert.Contains("متجر الاختبار", csv);
+        Assert.Contains("متجر الاختبار", html);
+        Assert.Contains("أرز", csv);
+        Assert.Contains("أرز", html);
+        Assert.Contains("كاشير التجربة", csv);
+        Assert.Contains("كاشير التجربة", html);
+    }
+
+    // MVP-AT-16: إثبات بنيوي أن أنواع مدخلات خدمة التصدير لا تعرض أي حقل اعتماد/سر أصلًا.
+    [Fact]
+    public void ReportExportInputTypes_ExposeNoCredentialOrSecretFields()
+    {
+        var inputTypes = typeof(ReportExportService)
+            .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static)
+            .SelectMany(method => method.GetParameters())
+            .Select(parameter => parameter.ParameterType)
+            .SelectMany(CollectReportTypes)
+            .Distinct()
+            .ToList();
+
+        Assert.Contains(typeof(CashReportDto), inputTypes);
+        Assert.Contains(typeof(PurchaseReportDto), inputTypes);
+        Assert.Contains(typeof(ReportPrintInfo), inputTypes);
+
+        var forbiddenNameParts = new[]
+        {
+            "password", "hash", "secret", "apikey", "api_key",
+            "token", "bearer", "credential", "authorization", "privatekey"
+        };
+
+        var exposedSecretFields = inputTypes
+            .SelectMany(type => type
+                .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Select(property => $"{type.Name}.{property.Name}"))
+            .Where(name => forbiddenNameParts.Any(part =>
+                name.Contains(part, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        Assert.Empty(exposedSecretFields);
+    }
+
+    private List<ReportTable> BuildAllReportTables()
+    {
+        var payments = new[]
+        {
+            new PaymentMethodBreakdownDto(PaymentMethodDto.Cash, 2, 1000.50m),
+            new PaymentMethodBreakdownDto(PaymentMethodDto.Credit, 1, 500m)
+        };
+
+        var tables = new List<ReportTable>
+        {
+            _sut.BuildSummary(1500.50m, 50m, 1200m, 300m, 3, payments),
+            _sut.BuildDaily(new[]
+            {
+                new DailySalesDto(new DateTime(2026, 11, 5), 2, 1000.50m, 800m, 200.50m)
+            }),
+            _sut.BuildProducts(new[] { ("أرز", 5m, 750m) }),
+            _sut.BuildPayment(payments, 1500.50m),
+            _sut.BuildCash(CashReportWithNote())
+        };
+        tables.AddRange(_sut.BuildPurchases(PurchaseReportWithTotals(), includeCosts: true));
+        tables.AddRange(_sut.BuildPurchases(PurchaseReportWithTotals(), includeCosts: false));
+        return tables;
+    }
+
+    private static IEnumerable<Type> CollectReportTypes(Type type)
+    {
+        if (type.IsGenericType)
+        {
+            foreach (var argument in type.GetGenericArguments())
+            {
+                foreach (var nested in CollectReportTypes(argument))
+                    yield return nested;
+            }
+            yield break;
+        }
+
+        if (type.IsArray)
+        {
+            foreach (var nested in CollectReportTypes(type.GetElementType()!))
+                yield return nested;
+            yield break;
+        }
+
+        if (type.Namespace is not ("Wizz.Application.DTOs" or "Wizz.Application.Reports"))
+            yield break;
+
+        yield return type;
+
+        foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (property.PropertyType == type)
+                continue;
+
+            foreach (var nested in CollectReportTypes(property.PropertyType))
+            {
+                if (nested != type)
+                    yield return nested;
+            }
+        }
     }
 
     private static PurchaseReportDto PurchaseReportWithTotals() => new(

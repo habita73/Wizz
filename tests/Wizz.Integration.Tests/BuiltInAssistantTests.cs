@@ -139,6 +139,57 @@ public sealed class BuiltInAssistantTests : IAsyncLifetime
         Assert.Null(answer);
     }
 
+    // MVP-AT-12: صياغات غامضة يجب ألا تختلق قيمة تجارية من سعر منتج أو بيانات غير موجودة.
+    [Fact]
+    public async Task AmbiguousPriceQuestion_WithoutProductName_AsksForProductInsteadOfInventingPrice()
+    {
+        await SeedProductAsync(); // سعر التجزئة 150 د.ج
+
+        var answer = await _assistant.TryAnswerAsync("كم السعر؟");
+
+        Assert.NotNull(answer);
+        Assert.Contains("اكتب اسم المنتج", answer);
+        Assert.DoesNotContain("150", answer);
+        Assert.DoesNotContain("د.ج", answer);
+    }
+
+    [Fact]
+    public async Task PriceQuestion_ForUnknownProduct_DoesNotReturnAnotherProductPrice()
+    {
+        await SeedProductAsync(); // المنتج الوحيد المسجل هو «تفاح أحمر» بسعر 150/120
+
+        var answer = await _assistant.TryAnswerAsync("كم سعر البرتقال؟");
+
+        Assert.NotNull(answer);
+        Assert.Contains("اكتب اسم المنتج", answer);
+        Assert.DoesNotContain("150", answer);
+        Assert.DoesNotContain("120", answer);
+        Assert.DoesNotContain("د.ج", answer);
+    }
+
+    [Fact]
+    public async Task UnknownProfitQuestion_ReturnsNull_InsteadOfInventingFinancialValue()
+    {
+        await SeedProductAsync();
+
+        var answer = await _assistant.TryAnswerAsync("كم ربحنا الصافي هذا الشهر؟");
+
+        Assert.Null(answer);
+    }
+
+    [Fact]
+    public async Task AmbiguousSalesQuestion_WithoutStoredSales_ReportsZeroNotProductPrice()
+    {
+        await SeedProductAsync(); // يوجد منتج بسعر 150 لكن لا توجد أي مبيعات محفوظة
+
+        var answer = await _assistant.TryAnswerAsync("كم المبيعات؟");
+
+        Assert.NotNull(answer);
+        Assert.Contains("مبيعات اليوم حتى الآن", answer);
+        Assert.Contains("0.00", answer);
+        Assert.DoesNotContain("150", answer);
+    }
+
     private async Task CreateCreditSaleAsync(Product product, User cashier, decimal quantity, int dueInDays)
     {
         var sale = await new CreateSaleUseCase(_unitOfWork).ExecuteAsync(

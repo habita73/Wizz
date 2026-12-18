@@ -442,3 +442,143 @@ public sealed class DocumentNumberingConcurrencyTests : IAsyncLifetime
         Assert.Equal(Writers, await verify.StockDocuments.CountAsync());
     }
 }
+
+/// <summary>
+/// MVP-AT-21: صيغة سنة رقم المستند (4 أو 2) واستقلال التسلسل عند عبور سنة جديدة.
+/// اختبارات على SQLite داخل الذاكرة ببيانات اصطناعية فقط.
+/// </summary>
+public sealed class DocumentNumberingYearTests : IAsyncLifetime
+{
+    private SqliteConnection _connection = null!;
+    private DbContextOptions<WizzDbContext> _options = null!;
+    private Guid _storeId;
+
+    public async Task InitializeAsync()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:");
+        await _connection.OpenAsync();
+
+        _options = new DbContextOptionsBuilder<WizzDbContext>()
+            .UseSqlite(_connection)
+            .Options;
+
+        await using var db = new WizzDbContext(_options);
+        await db.Database.EnsureCreatedAsync();
+
+        var store = new Store(
+            "متجر ترقيم السنة",
+            null,
+            null,
+            null,
+            null,
+            false,
+            inventoryEnabled: true,
+            documentYearDigits: 4);
+        db.Stores.Add(store);
+        await db.SaveChangesAsync();
+        _storeId = store.Id;
+    }
+
+    public async Task DisposeAsync() => await _connection.DisposeAsync();
+
+    [Fact]
+    public void Format_UsesFourOrTwoDigitYear_AndChangesAtYearBoundary()
+    {
+        var endOfYear = new DateOnly(2026, 12, 31);
+        var newYear = new DateOnly(2027, 1, 1);
+        var centuryBoundary = new DateOnly(2005, 1, 1);
+
+        Assert.Equal("SHR-2026-0001", DocumentNumbering.Format(StockDocumentType.Purchase, endOfYear, 1, 4));
+        Assert.Equal("SHR-2027-0001", DocumentNumbering.Format(StockDocumentType.Purchase, newYear, 1, 4));
+        Assert.Equal("SHR-26-0007", DocumentNumbering.Format(StockDocumentType.Purchase, endOfYear, 7, 2));
+        Assert.Equal("JRD-05-0001", DocumentNumbering.Format(StockDocumentType.StockCount, centuryBoundary, 1, 2));
+    }
+
+    [Fact]
+    public async Task AllocateAsync_AcrossNewYear_KeepsSeparateSequencePerYear()
+    {
+        await using (var db = new WizzDbContext(_options))
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+
+            var endOfYear = new DateOnly(2026, 12, 31);
+            var newYear = new DateOnly(2027, 1, 1);
+
+            var first2026 = await DocumentNumbering.AllocateAsync(
+                db, _storeId, StockDocumentType.Purchase, endOfYear, 4);
+            var second2026 = await DocumentNumbering.AllocateAsync(
+                db, _storeId, StockDocumentType.Purchase, endOfYear, 4);
+            var first2027 = await DocumentNumbering.AllocateAsync(
+                db, _storeId, StockDocumentType.Purchase, newYear, 4);
+            var second2027WithTwoDigits = await DocumentNumbering.AllocateAsync(
+                db, _storeId, StockDocumentType.Purchase, newYear, 2);
+
+            Assert.Equal("SHR-2026-0001", first2026);
+            Assert.Equal("SHR-2026-0002", second2026);
+            Assert.Equal("SHR-2027-0001", first2027);
+            Assert.Equal("SHR-27-0002", second2027WithTwoDigits);
+
+            await transaction.CommitAsync();
+        }
+
+        await using var verify = new WizzDbContext(_options);
+        var sequences = await verify.DocumentSequences.AsNoTracking()
+            .Where(s => s.StoreId == _storeId && s.DocumentType == StockDocumentType.Purchase)
+            .OrderBy(s => s.Year)
+            .ToListAsync();
+
+        Assert.Equal(2, sequences.Count);
+        Assert.Equal(2026, sequences[0].Year);
+        Assert.Equal(2, sequences[0].LastNumber);
+        Assert.Equal(2027, sequences[1].Year);
+        Assert.Equal(2, sequences[1].LastNumber);
+    }
+
+    [Fact]
+    public async Task AdjustStock_AcrossNewYear_UsesStoreYearDigitsAndSeparateSequences_MvpAt21()
+    {
+        Guid productId;
+        await using (var seed = new WizzDbContext(_options))
+        {
+            var store = await seed.Stores.SingleAsync(s => s.Id == _storeId);
+            store.UpdateSettings(store.Name, null, null, null, null, false, documentYearDigits: 2);
+
+            var product = new Product("منتج ترقيم السنة", 100m, 80m, false, "YEAR-001", null, 10m);
+            product.AddUnit("قطعة", "قطعة", 1m);
+            seed.Products.Add(product);
+            await seed.SaveChangesAsync();
+            productId = product.Id;
+        }
+
+        await using (var db = new WizzDbContext(_options))
+        {
+            var useCase = new AdjustStockUseCase(new UnitOfWork(db));
+
+            var first = await useCase.ExecuteAsync(
+                productId, 12m, "جرد نهاية السنة", null,
+                documentDate: new DateOnly(2026, 12, 31));
+            var second = await useCase.ExecuteAsync(
+                productId, 15m, "جرد بداية السنة", null,
+                documentDate: new DateOnly(2027, 1, 1));
+            var third = await useCase.ExecuteAsync(
+                productId, 18m, "جرد ثانٍ", null,
+                documentDate: new DateOnly(2027, 1, 2));
+
+            Assert.True(first.IsSuccess, Describe(first));
+            Assert.True(second.IsSuccess, Describe(second));
+            Assert.True(third.IsSuccess, Describe(third));
+        }
+
+        await using var verify = new WizzDbContext(_options);
+        var numbers = await verify.StockDocuments.AsNoTracking()
+            .Where(d => d.StoreId == _storeId && d.Type == StockDocumentType.StockCount)
+            .OrderBy(d => d.DocumentDate)
+            .Select(d => d.Number)
+            .ToListAsync();
+
+        Assert.Equal(new[] { "JRD-26-0001", "JRD-27-0001", "JRD-27-0002" }, numbers);
+    }
+
+    private static string Describe<T>(Wizz.Application.Common.Result<T> result)
+        => result.IsFailure ? string.Join("; ", result.Errors) : string.Empty;
+}
