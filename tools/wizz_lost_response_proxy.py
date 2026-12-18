@@ -22,10 +22,12 @@
 تنبيه: إسقاط أول رد بعد الضغطة قد يُلغي نداء JavaScript قبل اكتمال الحفظ؛
 راقب قاعدة البيانات بعد كل محاولة ولا تستنتج النتيجة من رسالة المتصفح وحدها.
 
-مثال:
+مثال — الأمر الذي حقّق الحالة النظيفة وتكرّر بنجاح في 2026-12-18:
   python tools/wizz_lost_response_proxy.py serve --listen-port 5184 \
       --target-port 5183 --flag C:/Users/habit/AppData/Local/Temp/opencode/wizz-drop.flag \
-      --log C:/Users/habit/AppData/Local/Temp/opencode/wizz-lost-response.log --one-shot
+      --log C:/Users/habit/AppData/Local/Temp/opencode/wizz-lost-response.log \
+      --one-shot --no-compress \
+      --match-out "localStorage.removeItem" --match-out "wizz.sale.operation.v1" --trace
 
   python tools/wizz_lost_response_proxy.py arm   --flag <PATH>
   python tools/wizz_lost_response_proxy.py status --flag <PATH>

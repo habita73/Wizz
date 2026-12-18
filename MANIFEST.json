@@ -23,7 +23,7 @@
   "mvp_status": "APPROVED",
   "mvp_baseline": "Owner-approved local-first Windows sales core P0; P1 modules optional; execution authorization remains limited to D-21, D-22, D-30, D-31, D-32 and D-34 (full Phase 3), plus the D-33 presentation-only UI scope. D-36 roadmap Phase 1 (embedded strengthening) was authorized and executed on 2026-11-18; roadmap phases 2 to 5 were additionally authorized and executed on 2026-11-18 with a single consolidated authorization and the recommended choices, with cloud sharing built but both toggles disabled and no transmission. Phase 6 remains deferred. General execution authorization stays NOT AUTHORIZED beyond these documented limited scopes. Document-capture text-input layer (option A) was authorized and executed on 2026-11-18 under a scoped grant; no library, no framework change, no database write, and no gate elevated. Built-in Windows OCR capture was authorized and executed on 2026-11-19 under a scoped grant (choice 1): Windows-only server target, phone kept monitoring-only, OCR produces raw text only under sole embedded adjudication, no library or model file added, no database write, no gate elevated.",
   "change_summary": [
-    "v0.6.49 adds tools/wizz_lost_response_proxy.py, a loopback-only local experiment utility that replays 'server saved, response lost' by forwarding every browser request to localhost:5183 and dropping only selected WebSocket response bytes behind a local arm flag (one-shot, no-compress, match-out, trace); it rejects non-loopback addresses and never touches the database or application files. Three defects found during the runs were fixed: dropping the negotiate request blocked circuit creation (now targets GET /_blazor?id=), a 10-second timeout closed the socket, and permessage-deflate hid response text (Sec-WebSocket-Extensions is stripped so the post-save localStorage.removeItem ['wizz.sale.operation.v1'] frame can be dropped). Clean run: OperationId ef876027-5d66-46cd-9116-8f38460e1fa8, one sale 03EA8CE7-C016-40A8-83CA-172A42AB61FD for 1022.47, sales 1661/1 -> 1662/2, browser saw no success message and the key stayed; after reload and a second confirm the success message appeared, the count stayed 1662 and the key matched one row only, so no duplicate sale. Earlier unsuccessful attempts (d3e58816, 7e44a1b7, 76830dc6) were rolled back. Cleanup: database back to 1660 sales with zero OperationIds, stock 6036.96, integrity_check ok, foreign_key_check empty; proxy stopped, flag/log deleted, localStorage cleared, tab closed, no listener on 5184, service 200 on 5183. No product code, schema, money logic, gate or acceptance status changed; real WAN loss and packet loss stay DEFERRED, power/printer/scanner checks NEEDS-VALIDATION.",
+    "v0.6.49 adds tools/wizz_lost_response_proxy.py, a loopback-only local experiment utility that replays 'server saved, response lost' by forwarding every browser request to localhost:5183 and dropping only selected WebSocket response bytes behind a local arm flag (one-shot, no-compress, match-out, trace); it rejects non-loopback addresses and never touches the database or application files. Three defects found during the runs were fixed: dropping the negotiate request blocked circuit creation (now targets GET /_blazor?id=), a 10-second timeout closed the socket, and permessage-deflate hid response text (Sec-WebSocket-Extensions is stripped so the post-save localStorage.removeItem ['wizz.sale.operation.v1'] frame can be dropped). Clean run: OperationId ef876027-5d66-46cd-9116-8f38460e1fa8, one sale 03EA8CE7-C016-40A8-83CA-172A42AB61FD for 1022.47, sales 1661/1 -> 1662/2, browser saw no success message and the key stayed; after reload and a second confirm the success message appeared, the count stayed 1662 and the key matched one row only, so no duplicate sale. Earlier unsuccessful attempts (d3e58816, 7e44a1b7, 76830dc6) were rolled back. Cleanup: database back to 1660 sales with zero OperationIds, stock 6036.96, integrity_check ok, foreign_key_check empty; proxy stopped, flag/log deleted, localStorage cleared, tab closed, no listener on 5184, service 200 on 5183. No product code, schema, money logic, gate or acceptance status changed; real WAN loss and packet loss stay DEFERRED, power/printer/scanner checks NEEDS-VALIDATION. Re-run after merge with the documented command reproduced the clean state (OperationId 4636bf0a-4d48-460d-be41-a4f25670f8cd, sale 1016B43F-CA7F-482F-BA48-BA4A6804EA18, 1660/0 -> 1661/1, no duplicate after the second confirm); database restored to 1660/0 and all temporary artifacts removed.",
     "v0.6.49 fixes the browser key restore in NewSale.razor: RestorePendingOperationAsync() was defined but never called in OnAfterRenderAsync, so the yellow confirmation bar did not reappear after reload and a fresh OperationId was generated on each arming. One-line call added after RestoreDraftAsync() under the approved D-42 scope; no sale logic, schema or money calculation changed. Field verification: after F5 the bar reappeared; after forcibly stopping and restarting the local Wizz.Presentation process the page, cart and yellow bar returned without any click; the reconnect modal blocked the confirm button during the outage so no duplicate sale was created; localStorage held OperationId e0c65281-3f0d-4301-a51c-c2186bfd398e, one new sale (id 5CF9606D-D19E-4A66-B600-53C3F6FE8AD7, total 1584.90) was saved with that same key (sale count 1662 -> 1663, keyed sales 2 -> 3), and the browser key then read null. Offline mode in DevTools does not drop the open SignalR connection, so a real WAN cut and lost-response retry remain NEEDS-VALIDATION. Build 0 errors; dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 618 integration = 658/658 passed, 0 failed.",
     "v0.6.48 persists the sale OperationId in browser localStorage (NewSale.razor) under the approved D-42 retry-protection scope, with explicit Farid approval. The key is saved when confirmation is armed and before send, restored on page reload only for the same store/cashier/cart within 24 hours (re-arming confirmation), and cleared on success/cancel/clear/expiry. Storage failure does not block a sale; the DB unique index on Sales.OperationId remains the final guard. No sale logic, schema or money calculation changed. Verification: build 0 errors; dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 618 integration = 658/658 passed, 0 failed; service HTTP 200 on http://localhost:5183.",
     "v0.6.47 adds one integration test (MvpAcceptanceEvidenceTests.CreditSale_SurvivesConnectionClose_AndReopen_MvpAt08) extending the close/reopen durability evidence to credit sales: remaining balance, due date, total and OperationId survive after the writing DbContext/connection are closed and a new connection/context reads the same named shared in-memory SQLite database. No product behavior or schema changed. Verification: dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 618 integration = 658/658 passed, 0 failed.",
@@ -187,7 +187,7 @@
     },
     {
       "path": "MANIFEST.json",
-      "size_bytes": 86871,
+      "size_bytes": 87162,
       "sha256": "bb4f60fa89bb4c9a842c217a7e727668378d3238ed5e6ff8f4c1d4a7659dc836"
     },
     {
@@ -423,7 +423,7 @@
     {
       "path": "PACK_MANIFEST_v0.6.49.json",
       "size_bytes": 61547,
-      "sha256": "77dba6b072068a7d701a1a41ae067f0b8ffbb96bb3d6021e0b5c0093e8b83331"
+      "sha256": "d11ef269206db4d8fb55ed565b6a85337c8c94c4e3677cdd6f1c9e4b5882fb20"
     },
     {
       "path": "PACK_MANIFEST_v0.6.5.json",
@@ -762,8 +762,8 @@
     },
     {
       "path": "docs/MVP_ACCEPTANCE_EVIDENCE.md",
-      "size_bytes": 30926,
-      "sha256": "1f024267d951fd880685ad4273a5617a9f9e2a87264df46f85e4d8a2fa19c1d3"
+      "size_bytes": 32061,
+      "sha256": "ccbc2a66225bcea3ebedf48f6a57375f8422c003c526dca275c3c5b02de753a9"
     },
     {
       "path": "docs/MVP_AND_ACCEPTANCE.md",
@@ -882,8 +882,8 @@
     },
     {
       "path": "tools/wizz_lost_response_proxy.py",
-      "size_bytes": 13493,
-      "sha256": "3efb549b5e499fa0081f206148f4b83fa54e008b09bd5c6962b01a4f39514b01"
+      "size_bytes": 13709,
+      "sha256": "ba1e72e850528563a4cf9adfd7a194b5feda0fe82703dd1649e4a4aee993b047"
     },
     {
       "path": "PACK_MANIFEST_v0.6.44.json",
