@@ -34,7 +34,7 @@
 | `tests/Wizz.Integration.Tests/ReportExportServiceTests.cs` | `ReportExport_DoesNotLeakCredentialMarkers_InCsvOrHtml`، `ReportExportInputTypes_ExposeNoCredentialOrSecretFields` |
 | `tests/Wizz.Integration.Tests/StockDocumentTests.cs` | `Format_UsesFourOrTwoDigitYear_AndChangesAtYearBoundary`، `AllocateAsync_AcrossNewYear_KeepsSeparateSequencePerYear`، `AdjustStock_AcrossNewYear_UsesStoreYearDigitsAndSeparateSequences_MvpAt21` |
 
-الفجوات التي أُغلقت محليًا في هذا التاريخ: MVP-AT-12 (بصياغات تمثيلية لا شاملة)، MVP-AT-16، MVP-AT-18 (سجل النتائج المستقل)، MVP-AT-21 (صيغة السنة وتسلسل كل سنة). ما بقي جزئيًا: MVP-AT-01 (مسار الواجهة الكامل)، MVP-AT-13 (المتصفح أثناء تعطل AI)، MVP-AT-17 (إعادة فتح وحدة مدفوعة بعد التجديد)، MVP-AT-08 (الإغلاق المفاجئ وانقطاع الكهرباء).
+الفجوات التي أُغلقت محليًا في هذا التاريخ: MVP-AT-12 (بصياغات تمثيلية لا شاملة)، MVP-AT-16، MVP-AT-18 (سجل النتائج المستقل)، MVP-AT-21 (صيغة السنة وتسلسل كل سنة). ما بقي جزئيًا في ذلك التاريخ: MVP-AT-01 (مسار الواجهة الكامل)، MVP-AT-13 (المتصفح أثناء تعطل AI)، MVP-AT-17 (إعادة فتح وحدة مدفوعة بعد التجديد)، MVP-AT-08 (الإغلاق المفاجئ وانقطاع الكهرباء). أُغلق دليل MVP-AT-17 لاحقًا في تشغيل 2026-12-19 أدناه.
 
 ## 4. ملاحظات
 
@@ -42,3 +42,10 @@
 - البيانات المستخدمة اختبارات اصطناعية فقط؛ لا مفاتيح أو كلمات مرور حقيقية.
 - لا تغيّر هذا التاريخ أي بوابة أو معيار إلى حالة معتمدة.
 - آخر سجل تشغيل سابق موثّق في `docs/MVP_ACCEPTANCE_EVIDENCE.md` (2026-12-16: 658/658). لا يُحسب هذا السجل بديلًا عن السجل الفعلي أعلاه.
+
+## 5. تشغيل 2026-12-19 — بعد ربط بوابة الوحدات بالاشتراك (MVP-AT-17)
+
+- **التغيير:** عُدِّلت `ModuleGate` لتربط السماح بوحدات `RequiresEntitlement` بوجود اشتراك `Active` غير منتهٍ، وسُجّلت البوابة في DI مع `IUnitOfWork`، وحُدّث اختبار البوابة ليثبت النشط → مفتوح، الانتهاء → مغلق، التجديد → مفتوح.
+- **الأوامر:** `dotnet build Wizz.sln --no-restore --nologo -v q` ثم `dotnet test Wizz.sln --no-build --nologo -v q`.
+- **النتيجة الحرفية:** `Failed: 0, Passed: 40, Total: 40` لـ `Wizz.Domain.Tests`، و`Failed: 0, Passed: 635, Total: 635` لـ `Wizz.Integration.Tests`؛ المجموع **675/675 ناجحًا، 0 فاشل**.
+- **الحدود:** لا تغيير مخطط أو migrations أو حسابات أموال أو مخزون؛ لا رفع بوابة قبول؛ رقم الحزمة بقي v0.6.49.

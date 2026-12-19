@@ -544,8 +544,8 @@ public sealed class MvpAcceptanceEvidenceTests : IAsyncLifetime
         }
     }
 
-    // MVP-AT-17: حاليًا لا يوجد ربط بين الاشتراك وبوابة الوحدات التي تتطلب مؤهّل ترخيص؛
-    // البوابة ترفضها قبل الانتهاء وبعده معًا. الاختبار يثبت هذا السلوك الفعلي بلا ادعاء فتح آلي.
+    // MVP-AT-17: ربط الاشتراك ببوابة الوحدات التي تتطلب مؤهّل ترخيص.
+    // وحدة require entitlement تُفتح إذا كان الاشتراك نشطًا وغير منتهي، وتُغلق عند انتهاء الاشتراك.
     [Fact]
     public async Task EntitlementModuleGate_StaysClosedBeforeAndAfterSubscriptionExpiry_MvpAt17()
     {
@@ -566,24 +566,37 @@ public sealed class MvpAcceptanceEvidenceTests : IAsyncLifetime
         });
         var state = new MemoryModuleStateStore();
         state.SetEnabled("paid.module", true);
-        var gate = new ModuleGate(catalog, state);
+        var gate = new ModuleGate(catalog, state, _unitOfWork);
 
-        Assert.False(gate.IsEnabled("paid.module"));
+        // الاشتراك نشط → الوحدة متاحة
+        Assert.True(gate.IsEnabled("paid.module"));
         var whileActive = gate.GetStatus("paid.module");
         Assert.NotNull(whileActive);
-        Assert.Equal(ModuleAvailability.Unavailable, whileActive!.Availability);
-        Assert.False(whileActive.Enabled);
-        Assert.False(string.IsNullOrWhiteSpace(whileActive.ReasonAr));
+        Assert.Equal(ModuleAvailability.Available, whileActive!.Availability);
+        Assert.True(whileActive.Enabled);
+        Assert.True(string.IsNullOrWhiteSpace(whileActive.ReasonAr));
 
         active.Expire();
         await _db.SaveChangesAsync();
 
+        // بعد الانتهاء → الوحدة مغلقة
         Assert.False(gate.IsEnabled("paid.module"));
         var afterExpiry = gate.GetStatus("paid.module");
         Assert.NotNull(afterExpiry);
         Assert.Equal(ModuleAvailability.Unavailable, afterExpiry!.Availability);
         Assert.False(afterExpiry.Enabled);
         Assert.False(string.IsNullOrWhiteSpace(afterExpiry.ReasonAr));
+
+        // بعد التجديد → الوحدة متاحة مجددًا
+        active.Renew(DateTime.UtcNow.AddDays(30));
+        await _db.SaveChangesAsync();
+
+        Assert.True(gate.IsEnabled("paid.module"));
+        var afterRenewal = gate.GetStatus("paid.module");
+        Assert.NotNull(afterRenewal);
+        Assert.Equal(ModuleAvailability.Available, afterRenewal!.Availability);
+        Assert.True(afterRenewal.Enabled);
+        Assert.True(string.IsNullOrWhiteSpace(afterRenewal.ReasonAr));
     }
 
     [Fact]

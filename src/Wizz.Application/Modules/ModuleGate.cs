@@ -1,6 +1,10 @@
 namespace Wizz.Application.Modules;
 
+using System;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
 using Wizz.Application.Abstractions;
+using Wizz.Domain;
 
 /// <summary>
 /// بوابة تشغيل الوحدات. تحمي من تفعيل وحدة غير معروفة أو تحتاج مؤهّلًا
@@ -10,11 +14,13 @@ public sealed class ModuleGate : IModuleGate
 {
     private readonly ModuleCatalog _catalog;
     private readonly IModuleStateStore _store;
+    private readonly IUnitOfWork? _unitOfWork;
 
-    public ModuleGate(ModuleCatalog catalog, IModuleStateStore store)
+    public ModuleGate(ModuleCatalog catalog, IModuleStateStore store, IUnitOfWork? unitOfWork = null)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _store = store ?? throw new ArgumentNullException(nameof(store));
+        _unitOfWork = unitOfWork;
     }
 
     public bool IsEnabled(string moduleId)
@@ -45,8 +51,27 @@ public sealed class ModuleGate : IModuleGate
             reason);
     }
 
-    private static string? UnavailabilityReason(ModuleDescriptor descriptor)
-        => descriptor.LicenseCapability == ModuleLicenseCapability.RequiresEntitlement
-            ? "تتطلب مؤهّل ترخيص، ونظام المؤهّلات لم يُفعّل بعد."
-            : null;
+    private string? UnavailabilityReason(ModuleDescriptor descriptor)
+    {
+        if (descriptor.LicenseCapability == ModuleLicenseCapability.RequiresEntitlement)
+        {
+            var hasActiveSubscription = HasActiveSubscription();
+            if (!hasActiveSubscription)
+                return "تتطلب مؤهّل ترخيص، وانتهت صلاحية الاشتراك أو لم يتم تفعيله.";
+        }
+        return null;
+    }
+
+    private bool HasActiveSubscription()
+    {
+        // إذا لم نكن نمرر وحدة عمل (IUnitOfWork)، نتعامل مع الاشتراك الحالي على أنه "غير موجود"
+        // فيُغلق الباب أمام الوحدة (الحفاظ على السلوك القديم في غياب البيانات الجديدة).
+        if (_unitOfWork is null) return false;
+
+        // نحسب اشتراكًا نشطًا غير منتهي (ExpiresAt > الآن).
+        // الاشتراكات المنتهية أو الملغاة تُدرج على أنّها "لا يوجد اشتراك".
+        return _unitOfWork.Db.Set<Subscription>()
+            .Any(s => s.Status == SubscriptionStatus.Active &&
+                      (s.ExpiresAt == null || s.ExpiresAt > DateTime.UtcNow));
+    }
 }

@@ -23,6 +23,7 @@
   "mvp_status": "APPROVED",
   "mvp_baseline": "Owner-approved local-first Windows sales core P0; P1 modules optional; execution authorization remains limited to D-21, D-22, D-30, D-31, D-32 and D-34 (full Phase 3), plus the D-33 presentation-only UI scope. D-36 roadmap Phase 1 (embedded strengthening) was authorized and executed on 2026-11-18; roadmap phases 2 to 5 were additionally authorized and executed on 2026-11-18 with a single consolidated authorization and the recommended choices, with cloud sharing built but both toggles disabled and no transmission. Phase 6 remains deferred. General execution authorization stays NOT AUTHORIZED beyond these documented limited scopes. Document-capture text-input layer (option A) was authorized and executed on 2026-11-18 under a scoped grant; no library, no framework change, no database write, and no gate elevated. Built-in Windows OCR capture was authorized and executed on 2026-11-19 under a scoped grant (choice 1): Windows-only server target, phone kept monitoring-only, OCR produces raw text only under sole embedded adjudication, no library or model file added, no database write, no gate elevated.",
   "change_summary": [
+    "2026-12-19 implements MVP-AT-17 module-gate binding with explicit Farid authorization: ModuleGate now requires an active, non-expired Subscription before allowing any RequiresEntitlement module; IModuleGate is registered scoped with IUnitOfWork; subscription expiry closes the module and Renew() reopens it. Updated MvpAcceptanceEvidenceTests.EntitlementModuleGate_StaysClosedBeforeAndAfterSubscriptionExpiry_MvpAt17 to prove active=open, expired=closed, renewed=open. No schema/migration, money/stock/cash logic or new product. Verification: dotnet build Wizz.sln --no-restore --nologo -v q = 0 errors; dotnet test Wizz.sln --no-build --nologo -v q = 40 domain + 635 integration = 675/675 passed, 0 failed. docs/MVP_ACCEPTANCE_EVIDENCE.md, docs/DECISIONS_AND_OPEN_GATES.md and docs/TEST_RESULTS_LOG.md updated; version remains v0.6.49.",
     "v0.6.49 fixes the browser key restore in NewSale.razor: RestorePendingOperationAsync() was defined but never called in OnAfterRenderAsync, so the yellow confirmation bar did not reappear after reload and a fresh OperationId was generated on each arming. One-line call added after RestoreDraftAsync() under the approved D-42 scope; no sale logic, schema or money calculation changed. Field verification: after F5 the bar reappeared; after forcibly stopping and restarting the local Wizz.Presentation process the page, cart and yellow bar returned without any click; the reconnect modal blocked the confirm button during the outage so no duplicate sale was created; localStorage held OperationId e0c65281-3f0d-4301-a51c-c2186bfd398e, one new sale (id 5CF9606D-D19E-4A66-B600-53C3F6FE8AD7, total 1584.90) was saved with that same key (sale count 1662 -> 1663, keyed sales 2 -> 3), and the browser key then read null. Offline mode in DevTools does not drop the open SignalR connection, so a real WAN cut and lost-response retry remain NEEDS-VALIDATION. Build 0 errors; dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 618 integration = 658/658 passed, 0 failed.",
     "v0.6.48 persists the sale OperationId in browser localStorage (NewSale.razor) under the approved D-42 retry-protection scope, with explicit Farid approval. The key is saved when confirmation is armed and before send, restored on page reload only for the same store/cashier/cart within 24 hours (re-arming confirmation), and cleared on success/cancel/clear/expiry. Storage failure does not block a sale; the DB unique index on Sales.OperationId remains the final guard. No sale logic, schema or money calculation changed. Verification: build 0 errors; dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 618 integration = 658/658 passed, 0 failed; service HTTP 200 on http://localhost:5183.",
     "v0.6.47 adds one integration test (MvpAcceptanceEvidenceTests.CreditSale_SurvivesConnectionClose_AndReopen_MvpAt08) extending the close/reopen durability evidence to credit sales: remaining balance, due date, total and OperationId survive after the writing DbContext/connection are closed and a new connection/context reads the same named shared in-memory SQLite database. No product behavior or schema changed. Verification: dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 618 integration = 658/658 passed, 0 failed.",
@@ -213,13 +214,13 @@
     },
     {
       "path": "docs/MVP_ACCEPTANCE_EVIDENCE.md",
-      "size_bytes": 37314,
-      "sha256": "c90034cb07bc80c73de1cb828eb972c41b96bd40882e81d274d94206e447a0e2"
+      "size_bytes": 39403,
+      "sha256": "6bb9fdc8afa31d2762750a40622f582e029054cc43686307b4afb33df9078100"
     },
     {
       "path": "docs/DECISIONS_AND_OPEN_GATES.md",
-      "size_bytes": 191883,
-      "sha256": "d539cdebf40b72ee642161153ca6c1e86075567b68f54c76f7de6fc4b44e01d8"
+      "size_bytes": 193335,
+      "sha256": "96e5068437acbbc011dbbb284dda84252ab4e370de3a8a87ef2eda5fb10caaae"
     },
     {
       "path": "README.md",

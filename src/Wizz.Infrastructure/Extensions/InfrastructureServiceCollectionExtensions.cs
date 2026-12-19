@@ -47,7 +47,13 @@ public static class InfrastructureServiceCollectionExtensions
         // الوحدة المطفأة لا تُسجَّل خدماتها ولا تستهلك موارد الجهاز.
         services.AddSingleton<IModuleStateStore>(_ => new ModuleStateStore());
         services.AddSingleton(_ => new ModuleCatalog(new[] { DocumentReaderModule.Descriptor }));
-        services.AddSingleton<IModuleGate, ModuleGate>();
+        services.AddScoped<IModuleGate>(sp =>
+        {
+            var catalog = sp.GetRequiredService<ModuleCatalog>();
+            var store = sp.GetRequiredService<IModuleStateStore>();
+            var unitOfWork = sp.GetRequiredService<IUnitOfWork>();
+            return new ModuleGate(catalog, store, unitOfWork);
+        });
         services.AddScoped<GetModulesUseCase>();
         services.AddScoped<SetModuleEnabledUseCase>();
 
