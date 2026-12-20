@@ -202,6 +202,115 @@ public sealed class ReportExportService
         return new[] { totals, bySupplier, byProduct };
     }
 
+    /// <summary>
+    /// تقرير الأرباح والخسائر التقديري. عند غياب صلاحية عرض الأرباح والخسائر تُصدَّر
+    /// الأعداد فقط دون أي مبلغ، فلا يتسرب أي رقم تكلفة أو ربح إلى الملف أو ورقة الطباعة.
+    /// </summary>
+    public IReadOnlyList<ReportTable> BuildProfitLoss(ProfitLossReportDto report, bool includeProfitLoss)
+    {
+        if (!includeProfitLoss || !report.IncludeProfitLoss)
+        {
+            return new[]
+            {
+                new ReportTable(
+                    "المستندات",
+                    new[] { "البند", "القيمة" },
+                    new IReadOnlyList<string>[]
+                    {
+                        new[] { "عمليات البيع النشطة", Int(report.SalesCount) },
+                        new[] { "عمليات البيع الملغاة (مستبعدة)", Int(report.CancelledSalesCount) },
+                        new[] { "مستندات المرتجع النشطة", Int(report.SalesReturnDocumentCount) },
+                        new[] { "مستندات الإتلاف النشطة", Int(report.WasteDocumentCount) },
+                        new[] { "الأرباح والخسائر", "مخفية لعدم الصلاحية" }
+                    })
+            };
+        }
+
+        var summary = new ReportTable(
+            "ملخص الأرباح والخسائر",
+            new[] { "البند", "القيمة" },
+            new IReadOnlyList<string>[]
+            {
+                new[] { "إجمالي المبيعات قبل الخصم", MoneyOrUnavailable(report.SalesBeforeDiscount) },
+                new[] { "الخصومات", MoneyOrUnavailable(report.Discounts) },
+                new[] { "صافي المبيعات", MoneyOrUnavailable(report.NetSales) },
+                new[] { "تكلفة المبيعات المقدرة", MoneyOrUnavailable(report.EstimatedCostOfGoodsSold) },
+                new[] { "الربح الإجمالي المقدر", MoneyOrUnavailable(report.EstimatedGrossProfit) },
+                new[] { "خسارة الإتلاف المقدرة", MoneyOrUnavailable(report.EstimatedWasteLoss) },
+                new[] { "النتيجة التقديرية بعد الإتلاف", MoneyOrUnavailable(report.EstimatedNetResult) }
+            },
+            EmphasizeLastRow: true);
+
+        var notes = new List<IReadOnlyList<string>>
+        {
+            new[] { "عمليات البيع النشطة", Int(report.SalesCount) },
+            new[] { "عمليات البيع الملغاة (مستبعدة)", Int(report.CancelledSalesCount) },
+            new[] { "مستندات المرتجع النشطة", Int(report.SalesReturnDocumentCount) },
+            new[] { "مستندات الإتلاف النشطة", Int(report.WasteDocumentCount) },
+            new[] { "أصناف مبيعة بلا مشتريات مسجلة", Int(report.MissingCostSoldProductCount) },
+            new[] { "أصناف متلفة بلا مشتريات مسجلة", Int(report.MissingCostWasteProductCount) }
+        };
+        if (report.MissingCostSoldProductCount > 0)
+        {
+            notes.Add(new[]
+            {
+                "تنبيه",
+                "تكلفة المبيعات والربح الإجمالي والنتيجة التقديرية غير متاحة لوجود أصناف مبيعة بلا تكلفة شراء مرجّحة."
+            });
+        }
+        if (report.MissingCostWasteProductCount > 0)
+        {
+            notes.Add(new[]
+            {
+                "تنبيه",
+                "خسارة الإتلاف المعروضة لا تشمل أصنافًا متلفة بلا تكلفة شراء مرجّحة."
+            });
+        }
+        notes.Add(new[]
+        {
+            "المنهج",
+            "تقدير لحظي بمتوسط تكلفة الشراء المرجّح من مستندات SHR غير الملغاة خلال 90 يومًا المنتهية بتاريخ نهاية الفترة؛ لا يشمل مصاريف تشغيل أخرى."
+        });
+
+        var details = new ReportTable(
+            "تفاصيل الفترة والتنبيهات",
+            new[] { "البند", "القيمة" },
+            notes);
+
+        var products = new ReportTable(
+            "تفصيل تكلفة المبيعات",
+            new[]
+            {
+                "المنتج", "الكمية المبيعة", "الكمية المرتجعة", "الكمية الصافية",
+                "متوسط تكلفة الشراء", "تكلفة المبيعات المقدرة"
+            },
+            report.Products.Select(p => (IReadOnlyList<string>)new[]
+            {
+                p.ProductName,
+                Num(p.QuantitySold),
+                Num(p.ReturnedQuantity),
+                Num(p.NetQuantity),
+                p.AveragePurchaseCost.HasValue ? Num(p.AveragePurchaseCost.Value) : "غير متاح",
+                MoneyOrUnavailable(p.EstimatedCostOfGoodsSold)
+            }).ToList());
+
+        var waste = new ReportTable(
+            "تفصيل خسارة الإتلاف",
+            new[] { "المنتج", "الكمية المتلفة", "متوسط تكلفة الشراء", "الخسارة المقدرة" },
+            report.WasteItems.Select(w => (IReadOnlyList<string>)new[]
+            {
+                w.ProductName,
+                Num(w.WasteQuantity),
+                w.AveragePurchaseCost.HasValue ? Num(w.AveragePurchaseCost.Value) : "غير متاح",
+                MoneyOrUnavailable(w.EstimatedLoss)
+            }).ToList());
+
+        return new[] { summary, details, products, waste };
+    }
+
+    private static string MoneyOrUnavailable(decimal? value)
+        => value.HasValue ? Num(value.Value) + " د.ج" : "غير متاح";
+
     /// <summary>اسم ملف آمن بالأحرف اللاتينية والأرقام، مع الفترة.</summary>
     public string BuildFileName(string slug, DateOnly from, DateOnly to)
     {

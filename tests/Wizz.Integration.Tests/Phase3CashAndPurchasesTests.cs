@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Wizz.Application.DTOs;
 using Wizz.Application.UseCases.Products;
+using Wizz.Application.UseCases.Reports;
 using Wizz.Application.UseCases.Sales;
 using Wizz.Application.UseCases.StockDocuments;
 using Wizz.Domain;
@@ -331,6 +332,54 @@ public sealed class Phase3CashAndPurchasesTests : IAsyncLifetime
         Assert.False(row.IsOpen);
         Assert.True(row.HasCashCount);
         Assert.False(row.IsLive);
+    }
+
+    // تقرير الأرباح والخسائر التقديري: يحسب من المستندات القائمة، ويستثني المشتريات خارج نافذة 90 يومًا، ويحجب الأرقام دون صلاحية.
+    [Fact]
+    public async Task ProfitLossReport_ComputesFromExistingDocuments_AndMasksWhenUnauthorized()
+    {
+        var product = await CreateProductAsync("PL-1", 0m);
+        var unitId = product.BaseUnit!.Id;
+
+        var activePurchase = await new CreatePurchaseUseCase(_unitOfWork).ExecuteAsync(
+            DocumentDate, "مورد أرباح", "INV-PL",
+            new[] { new PurchaseLineInputDto(product.Id, unitId, 10m, 10m) }, _cashier.Id);
+        Assert.True(activePurchase.IsSuccess, Err(activePurchase));
+
+        var oldPurchase = await new CreatePurchaseUseCase(_unitOfWork).ExecuteAsync(
+            DocumentDate.AddDays(-120), "مورد قديم", "INV-OLD",
+            new[] { new PurchaseLineInputDto(product.Id, unitId, 100m, 99m) }, _cashier.Id);
+        Assert.True(oldPurchase.IsSuccess, Err(oldPurchase));
+
+        var sale = await SellAsync(product.Id, unitId, 4m, 400m);
+        Assert.True(sale.IsSuccess, Err(sale));
+
+        var waste = await new RecordWasteUseCase(_unitOfWork).ExecuteAsync(
+            product.Id, unitId, 1m, "تلف اصطناعي", _cashier.Id, DocumentDate);
+        Assert.True(waste.IsSuccess, Err(waste));
+
+        var report = await new GetProfitLossReportUseCase(_unitOfWork).ExecuteAsync(ReportFrom, ReportTo);
+        Assert.True(report.IsSuccess, Err(report));
+        var value = report.Value;
+        Assert.Equal(400m, value.NetSales);
+        Assert.Equal(40m, value.EstimatedCostOfGoodsSold);
+        Assert.Equal(360m, value.EstimatedGrossProfit);
+        Assert.Equal(10m, value.EstimatedWasteLoss);
+        Assert.Equal(350m, value.EstimatedNetResult);
+        Assert.Equal(0, value.MissingCostSoldProductCount);
+        Assert.Equal(0, value.MissingCostWasteProductCount);
+        Assert.Equal(1, value.SalesCount);
+        Assert.Equal(1, value.WasteDocumentCount);
+        Assert.Contains(value.Products, r => r.ProductName == "منتج اختبار PL-1" && r.NetQuantity == 4m);
+
+        var masked = await new GetProfitLossReportUseCase(_unitOfWork)
+            .ExecuteAsync(ReportFrom, ReportTo, includeProfitLoss: false);
+        Assert.True(masked.IsSuccess, Err(masked));
+        Assert.False(masked.Value.IncludeProfitLoss);
+        Assert.Null(masked.Value.NetSales);
+        Assert.Null(masked.Value.EstimatedCostOfGoodsSold);
+        Assert.Null(masked.Value.EstimatedNetResult);
+        Assert.Equal(1, masked.Value.SalesCount);
     }
 
     // T-25 (ب): تقرير المشتريات يستبعد الملغى ويساوي مجموع أسطر المستندات النشطة.

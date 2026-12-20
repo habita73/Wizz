@@ -127,6 +127,7 @@ builder.Services.AddScoped<CreatePurchaseUseCase>();
 builder.Services.AddScoped<VoidPurchaseUseCase>();
 builder.Services.AddScoped<GetPurchasesUseCase>();
 builder.Services.AddScoped<GetPurchaseReportUseCase>();
+builder.Services.AddScoped<Wizz.Application.UseCases.Reports.GetProfitLossReportUseCase>();
 builder.Services.AddScoped<Wizz.Application.Reports.ReportExportService>();
 builder.Services.AddScoped<GetStockCardUseCase>();
 builder.Services.AddScoped<MigrateStockMovementsUseCase>();

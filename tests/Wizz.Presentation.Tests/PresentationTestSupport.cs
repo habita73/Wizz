@@ -13,8 +13,12 @@ using Wizz.Application.AI.Routing;
 using Wizz.Application.DTOs;
 using Wizz.Application.Receipts;
 using Wizz.Application.Security;
+using Wizz.Application.Reports;
 using Wizz.Application.UseCases.Receipt;
+using Wizz.Application.UseCases.Reports;
 using Wizz.Application.UseCases.Sales;
+using Wizz.Application.UseCases.StockDocuments;
+using Wizz.Application.UseCases.Store;
 using Wizz.Domain;
 using Wizz.Infrastructure.AI.Perception;
 using Wizz.Infrastructure.Data;
@@ -87,6 +91,11 @@ internal sealed class UiTestHost : IAsyncDisposable
         services.AddScoped<RouteDecisionLog>();
         services.AddScoped<AiRoutePriorityStore>();
         services.AddScoped<SupplierWasteMemoryService>();
+        services.AddScoped<GetCashReportUseCase>();
+        services.AddScoped<GetPurchaseReportUseCase>();
+        services.AddScoped<GetProfitLossReportUseCase>();
+        services.AddScoped<ReportExportService>();
+        services.AddScoped<GetStoreSettingsUseCase>();
 
         Authorization = Context.AddAuthorization();
     }

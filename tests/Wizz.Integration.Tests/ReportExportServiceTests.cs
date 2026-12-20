@@ -108,6 +108,60 @@ public sealed class ReportExportServiceTests
     }
 
     [Fact]
+    public void BuildProfitLoss_WithPermission_IncludesSummaryAndDetails()
+    {
+        var tables = _sut.BuildProfitLoss(ProfitLossReport(), includeProfitLoss: true);
+
+        Assert.Equal(4, tables.Count);
+        var summary = tables[0];
+        Assert.Equal("ملخص الأرباح والخسائر", summary.Title);
+        Assert.Contains(summary.Rows, r => r[0] == "صافي المبيعات" && r[1] == "150.00 د.ج");
+        Assert.Contains(summary.Rows, r => r[0] == "تكلفة المبيعات المقدرة" && r[1] == "53.33 د.ج");
+        Assert.Contains(summary.Rows, r => r[0] == "النتيجة التقديرية بعد الإتلاف" && r[1] == "70.00 د.ج");
+        Assert.Contains(tables, t => t.Title == "تفصيل تكلفة المبيعات");
+        Assert.Contains(tables, t => t.Title == "تفصيل خسارة الإتلاف");
+    }
+
+    [Fact]
+    public void BuildProfitLoss_WithoutPermission_ExportsCountsOnly()
+    {
+        var tables = _sut.BuildProfitLoss(ProfitLossReport(), includeProfitLoss: false);
+
+        var table = Assert.Single(tables);
+        Assert.Equal("المستندات", table.Title);
+        Assert.All(table.Rows, r => Assert.DoesNotContain("150.00", string.Join("|", r)));
+        Assert.All(table.Rows, r => Assert.DoesNotContain("53.33", string.Join("|", r)));
+        Assert.Contains(table.Rows, r => r[0] == "الأرباح والخسائر" && r[1] == "مخفية لعدم الصلاحية");
+    }
+
+    [Fact]
+    public void BuildProfitLoss_UnavailableCost_IsShownAsUnavailable()
+    {
+        var report = ProfitLossReport() with
+        {
+            EstimatedCostOfGoodsSold = null,
+            EstimatedGrossProfit = null,
+            EstimatedNetResult = null,
+            MissingCostSoldProductCount = 1,
+            Products = new[]
+            {
+                new ProfitLossProductRowDto("بلا مشتريات", 2m, 0m, 2m, null, null)
+            }
+        };
+
+        var tables = _sut.BuildProfitLoss(report, includeProfitLoss: true);
+
+        var summary = tables[0];
+        Assert.Contains(summary.Rows, r => r[0] == "تكلفة المبيعات المقدرة" && r[1] == "غير متاح");
+        Assert.Contains(summary.Rows, r => r[0] == "النتيجة التقديرية بعد الإتلاف" && r[1] == "غير متاح");
+        var notes = tables[1];
+        Assert.Contains(notes.Rows, r => r[1].Contains("تكلفة المبيعات والربح الإجمالي", StringComparison.Ordinal));
+        var productTable = tables[2];
+        Assert.Equal("غير متاح", productTable.Rows[0][4]);
+        Assert.Equal("غير متاح", productTable.Rows[0][5]);
+    }
+
+    [Fact]
     public void BuildPrintHtml_IsRtlAndEscapesUserText()
     {
         var table = new ReportTable(
@@ -365,6 +419,17 @@ public sealed class ReportExportServiceTests
             }
         }
     }
+
+    private static ProfitLossReportDto ProfitLossReport() => new(
+        From, To,
+        SalesCount: 2, CancelledSalesCount: 1, SalesReturnDocumentCount: 1, WasteDocumentCount: 1,
+        SalesBeforeDiscount: 150m, Discounts: 0m, NetSales: 150m,
+        EstimatedCostOfGoodsSold: 53.33m, EstimatedGrossProfit: 96.67m,
+        EstimatedWasteLoss: 26.67m, EstimatedNetResult: 70.00m,
+        MissingCostSoldProductCount: 0, MissingCostWasteProductCount: 0,
+        IncludeProfitLoss: true,
+        Products: new[] { new ProfitLossProductRowDto("أرز", 5m, 1m, 4m, 13.3333m, 53.33m) },
+        WasteItems: new[] { new ProfitLossWasteRowDto("أرز", 2m, 13.3333m, 26.67m) });
 
     private static PurchaseReportDto PurchaseReportWithTotals() => new(
         From, To, 3, 1, 2500.00m,

@@ -6,6 +6,7 @@
 @inject Wizz.Application.Abstractions.IProductRepository ProductRepo
 @inject Wizz.Application.UseCases.Sales.GetCashReportUseCase GetCashReport
 @inject Wizz.Application.UseCases.StockDocuments.GetPurchaseReportUseCase GetPurchaseReport
+@inject Wizz.Application.UseCases.Reports.GetProfitLossReportUseCase GetProfitLossReport
 @inject Services.CurrentUser CurrentUser
 @inject Wizz.Application.Reports.ReportExportService Exporter
 @inject GetStoreSettingsUseCase GetStoreSettings
@@ -32,6 +33,10 @@
             <option value="payment">طرق الدفع</option>
             <option value="cash">الصندوق</option>
             <option value="purchases">المشتريات</option>
+            @if (canViewProfitLoss)
+            {
+                <option value="profitloss">الأرباح والخسائر (تقديري)</option>
+            }
         </select>
     </div>
     <div class="col-md-3">
@@ -58,7 +63,7 @@
 </div>
 
 <!-- Summary Cards — تخص تقارير المبيعات فقط -->
-@if (reportType is not ("cash" or "purchases"))
+@if (reportType is not ("cash" or "purchases" or "profitloss"))
 {
 <div class="row mb-4">
     <div class="col-md-3">
@@ -315,6 +320,108 @@
                     }
                 }
                 break;
+            case "profitloss":
+                @if (!string.IsNullOrWhiteSpace(profitLossError))
+                {
+                    <div class="alert alert-danger">@profitLossError</div>
+                }
+                else if (profitLossReport is null)
+                {
+                    <div class="text-muted">جاري الحساب...</div>
+                }
+                else
+                {
+                    <div class="alert alert-light border mb-3">
+                        تقرير تقديري يُحسب لحظيًا من المبيعات والمشتريات والإتلاف المسجلة خلال الفترة، ولا يُخزَّن.
+                        تكلفة الشراء بمتوسط مرجّح من مستندات <code>SHR</code> غير الملغاة خلال 90 يومًا المنتهية بتاريخ نهاية الفترة.
+                        المرتجعات مخزونية فقط فتُخصم كمياتها من الكمية المبيعة لأغراض التكلفة دون تغيير الإيراد.
+                        لا يشمل التقرير مصاريف تشغيل أخرى خارج الإتلاف.
+                    </div>
+                    @if (profitLossReport.MissingCostSoldProductCount > 0)
+                    {
+                        <div class="alert alert-warning">
+                            يوجد @profitLossReport.MissingCostSoldProductCount صنفًا مبيعًا بلا مشتريات مسجلة في نافذة التكلفة؛
+                            لذلك تظهر تكلفة المبيعات والربح الإجمالي والنتيجة التقديرية «غير متاح».
+                        </div>
+                    }
+                    @if (profitLossReport.MissingCostWasteProductCount > 0)
+                    {
+                        <div class="alert alert-warning">
+                            يوجد @profitLossReport.MissingCostWasteProductCount صنفًا متلفًا بلا مشتريات مسجلة؛
+                            خسارة الإتلاف المعروضة لا تشملها.
+                        </div>
+                    }
+                    <h6>ملخص الأرباح والخسائر</h6>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm table-striped">
+                            <thead class="table-dark"><tr><th>البند</th><th class="text-end">القيمة</th></tr></thead>
+                            <tbody>
+                                <tr><td>إجمالي المبيعات قبل الخصم</td><td class="text-end">@FormatMoney(profitLossReport.SalesBeforeDiscount)</td></tr>
+                                <tr><td>الخصومات</td><td class="text-end">@FormatMoney(profitLossReport.Discounts)</td></tr>
+                                <tr><td class="fw-bold">صافي المبيعات</td><td class="text-end fw-bold">@FormatMoney(profitLossReport.NetSales)</td></tr>
+                                <tr><td>تكلفة المبيعات المقدرة</td><td class="text-end">@FormatMoney(profitLossReport.EstimatedCostOfGoodsSold)</td></tr>
+                                <tr><td>الربح الإجمالي المقدر</td><td class="text-end">@FormatMoney(profitLossReport.EstimatedGrossProfit)</td></tr>
+                                <tr><td>خسارة الإتلاف المقدرة</td><td class="text-end">@FormatMoney(profitLossReport.EstimatedWasteLoss)</td></tr>
+                                <tr class="table-primary"><td class="fw-bold">النتيجة التقديرية بعد الإتلاف</td><td class="text-end fw-bold">@FormatMoney(profitLossReport.EstimatedNetResult)</td></tr>
+                                <tr><td>عمليات البيع النشطة</td><td class="text-end">@profitLossReport.SalesCount</td></tr>
+                                <tr><td>عمليات البيع الملغاة (مستبعدة)</td><td class="text-end">@profitLossReport.CancelledSalesCount</td></tr>
+                                <tr><td>مستندات المرتجع النشطة</td><td class="text-end">@profitLossReport.SalesReturnDocumentCount</td></tr>
+                                <tr><td>مستندات الإتلاف النشطة</td><td class="text-end">@profitLossReport.WasteDocumentCount</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <h6>تفصيل تكلفة المبيعات</h6>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm table-striped">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>المنتج</th><th class="text-end">الكمية المبيعة</th><th class="text-end">المرتجعة</th>
+                                    <th class="text-end">الصافية</th><th class="text-end">متوسط تكلفة الشراء</th>
+                                    <th class="text-end">تكلفة المبيعات المقدرة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in profitLossReport.Products)
+                                {
+                                    <tr>
+                                        <td>@row.ProductName</td>
+                                        <td class="text-end">@row.QuantitySold.ToString("N2")</td>
+                                        <td class="text-end">@row.ReturnedQuantity.ToString("N2")</td>
+                                        <td class="text-end">@row.NetQuantity.ToString("N2")</td>
+                                        <td class="text-end">@FormatUnitCost(row.AveragePurchaseCost)</td>
+                                        <td class="text-end">@FormatMoney(row.EstimatedCostOfGoodsSold)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if (profitLossReport.Products.Count == 0)
+                        {
+                            <div class="text-muted small">لا توجد مبيعات مخزنية في الفترة المحددة.</div>
+                        }
+                    </div>
+                    <h6>تفصيل خسارة الإتلاف</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped">
+                            <thead class="table-dark"><tr><th>المنتج</th><th class="text-end">الكمية المتلفة</th><th class="text-end">متوسط تكلفة الشراء</th><th class="text-end">الخسارة المقدرة</th></tr></thead>
+                            <tbody>
+                                @foreach (var row in profitLossReport.WasteItems)
+                                {
+                                    <tr>
+                                        <td>@row.ProductName</td>
+                                        <td class="text-end">@row.WasteQuantity.ToString("N2")</td>
+                                        <td class="text-end">@FormatUnitCost(row.AveragePurchaseCost)</td>
+                                        <td class="text-end">@FormatMoney(row.EstimatedLoss)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if (profitLossReport.WasteItems.Count == 0)
+                        {
+                            <div class="text-muted small">لا يوجد إتلاف مسجل في الفترة المحددة.</div>
+                        }
+                    </div>
+                }
+                break;
         }
     </div>
 </div>
@@ -339,7 +446,10 @@
     private Wizz.Application.DTOs.PurchaseReportDto purchaseReport = new(new DateOnly(), new DateOnly(), 0, 0, 0, Array.Empty<Wizz.Application.DTOs.PurchaseSupplierRowDto>(), Array.Empty<Wizz.Application.DTOs.PurchaseProductRowDto>());
     private string? cashError;
     private string? purchaseError;
+    private Wizz.Application.DTOs.ProfitLossReportDto? profitLossReport;
+    private string? profitLossError;
     private bool canViewCosts;
+    private bool canViewProfitLoss;
     private string storeName = "Wizz";
     private string? storeAddress;
     private string? storePhone;
@@ -356,6 +466,7 @@
         "payment" => "تحليل طرق الدفع",
         "cash" => "تقرير الصندوق",
         "purchases" => "تقرير المشتريات",
+        "profitloss" => "الأرباح والخسائر (تقديري)",
         _ => "تقرير"
     };
 
@@ -364,12 +475,15 @@
     {
         "cash" => string.IsNullOrWhiteSpace(cashError),
         "purchases" => string.IsNullOrWhiteSpace(purchaseError),
+        "profitloss" => canViewProfitLoss && string.IsNullOrWhiteSpace(profitLossError) && profitLossReport is not null,
         _ => true
     };
 
     protected override async Task OnInitializedAsync()
     {
         canViewCosts = await CurrentUser.HasPermissionAsync(Wizz.Domain.Permission.ViewPurchaseCosts);
+        canViewProfitLoss = canViewCosts
+            && await CurrentUser.HasPermissionAsync(Wizz.Domain.Permission.ViewProfitLoss);
         var store = await GetStoreSettings.ExecuteAsync();
         if (store.IsSuccess)
         {
@@ -411,6 +525,23 @@
             return;
         }
 
+        if (reportType == "profitloss")
+        {
+            if (!canViewProfitLoss)
+            {
+                profitLossReport = null;
+                profitLossError = "لا تملك صلاحية عرض الأرباح والخسائر.";
+                return;
+            }
+
+            var profitLoss = await GetProfitLossReport.ExecuteAsync(
+                businessFrom, businessTo, includeProfitLoss: true);
+            profitLossError = profitLoss.IsSuccess ? null : profitLoss.Errors.FirstOrDefault();
+            if (profitLoss.IsSuccess)
+                profitLossReport = profitLoss.Value;
+            return;
+        }
+
         // Get all sales in period
         var sales = await SaleRepo.GetByDateRangeAsync(from, to);
         var completedSales = sales.Where(s => s.Status != Wizz.Domain.SaleStatus.Cancelled).ToList();
@@ -445,6 +576,12 @@
 
         topProducts = productSales.Select(p => (p.Name, p.QuantitySold, p.TotalSales)).ToList();
     }
+
+    private static string FormatMoney(decimal? value)
+        => value.HasValue ? value.Value.ToString("N2") + " د.ج" : "غير متاح";
+
+    private static string FormatUnitCost(decimal? value)
+        => value.HasValue ? value.Value.ToString("N4") : "غير متاح";
 
     private string GetPaymentMethodText(Wizz.Domain.PaymentMethod method) => method switch
     {
@@ -483,6 +620,10 @@
                 return new[] { Exporter.BuildCash(cashReport) };
             case "purchases":
                 return Exporter.BuildPurchases(purchaseReport, canViewCosts);
+            case "profitloss":
+                return profitLossReport is null
+                    ? Array.Empty<Wizz.Application.Reports.ReportTable>()
+                    : Exporter.BuildProfitLoss(profitLossReport, canViewProfitLoss);
             default:
                 return Array.Empty<Wizz.Application.Reports.ReportTable>();
         }
@@ -533,6 +674,21 @@
                 new Wizz.Application.Reports.ReportMetric("مستندات نشطة", Count(purchaseReport.DocumentCount)),
                 new Wizz.Application.Reports.ReportMetric("مستندات ملغاة", Count(purchaseReport.VoidedDocumentCount)),
                 new Wizz.Application.Reports.ReportMetric("إجمالي الشراء", canViewCosts ? Money(purchaseReport.TotalPurchase) : "مخفي لعدم الصلاحية")
+            },
+            "profitloss" when profitLossReport is not null => new[]
+            {
+                new Wizz.Application.Reports.ReportMetric(
+                    "صافي المبيعات",
+                    profitLossReport.NetSales.HasValue ? Money(profitLossReport.NetSales.Value) : "غير متاح"),
+                new Wizz.Application.Reports.ReportMetric(
+                    "تكلفة المبيعات المقدرة",
+                    profitLossReport.EstimatedCostOfGoodsSold.HasValue ? Money(profitLossReport.EstimatedCostOfGoodsSold.Value) : "غير متاح"),
+                new Wizz.Application.Reports.ReportMetric(
+                    "الربح الإجمالي المقدر",
+                    profitLossReport.EstimatedGrossProfit.HasValue ? Money(profitLossReport.EstimatedGrossProfit.Value) : "غير متاح"),
+                new Wizz.Application.Reports.ReportMetric(
+                    "النتيجة التقديرية",
+                    profitLossReport.EstimatedNetResult.HasValue ? Money(profitLossReport.EstimatedNetResult.Value) : "غير متاح")
             },
             _ => Array.Empty<Wizz.Application.Reports.ReportMetric>()
         };
