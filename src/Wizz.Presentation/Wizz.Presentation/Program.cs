@@ -479,3 +479,8 @@ internal static class DemoProductCatalog
         ("خدمة توصيل", 200.00m, 150.00m, true, "SVC-001", "توصيل إلى المنازل", new[] { ("طلب", "طلب", 1m) }),
     };
 }
+
+/// <summary>نقطة دخول الاختبارات التكاملية للواجهة عبر <c>WebApplicationFactory</c>.</summary>
+public partial class Program
+{
+}

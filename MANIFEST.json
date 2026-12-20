@@ -23,6 +23,7 @@
   "mvp_status": "APPROVED",
   "mvp_baseline": "Owner-approved local-first Windows sales core P0; P1 modules optional; execution authorization remains limited to D-21, D-22, D-30, D-31, D-32 and D-34 (full Phase 3), plus the D-33 presentation-only UI scope. D-36 roadmap Phase 1 (embedded strengthening) was authorized and executed on 2026-11-18; roadmap phases 2 to 5 were additionally authorized and executed on 2026-11-18 with a single consolidated authorization and the recommended choices, with cloud sharing built but both toggles disabled and no transmission. Phase 6 remains deferred. General execution authorization stays NOT AUTHORIZED beyond these documented limited scopes. Document-capture text-input layer (option A) was authorized and executed on 2026-11-18 under a scoped grant; no library, no framework change, no database write, and no gate elevated. Built-in Windows OCR capture was authorized and executed on 2026-11-19 under a scoped grant (choice 1): Windows-only server target, phone kept monitoring-only, OCR produces raw text only under sole embedded adjudication, no library or model file added, no database write, no gate elevated.",
   "change_summary": [
+    "2026-12-20 closes MVP-AT-01 and MVP-AT-13 with explicit Farid authorization: added tests/Wizz.Presentation.Tests (bUnit 2.15.2, Microsoft.AspNetCore.Mvc.Testing 10.0.14, temporary SQLite) to Wizz.sln with five tests covering /setup over real HTTP (first admin, cookie, hashed password, audit, redirect, second setup blocked), SettingsDashboard store save and cashier creation/permission denial with audits, and NewSale completing a cash sale while IModelRouter/IAiSettingsProvider/ILlmProviderFactory/IQuotaTracker throw on any call (CallCount 0). Fixed Setup.razor swallowing NavigationException during Static SSR redirect. No schema/migration/money/stock change. Verification: dotnet build Wizz.sln --no-restore --nologo -v q = 0 errors; dotnet test Wizz.sln --no-build --nologo -v q = 40 domain + 635 integration + 5 presentation = 680/680 passed, 0 failed. docs/MVP_ACCEPTANCE_EVIDENCE.md, docs/DECISIONS_AND_OPEN_GATES.md, docs/TEST_RESULTS_LOG.md and README updated; version remains v0.6.49.",
     "2026-12-19 implements MVP-AT-17 module-gate binding with explicit Farid authorization: ModuleGate now requires an active, non-expired Subscription before allowing any RequiresEntitlement module; IModuleGate is registered scoped with IUnitOfWork; subscription expiry closes the module and Renew() reopens it. Updated MvpAcceptanceEvidenceTests.EntitlementModuleGate_StaysClosedBeforeAndAfterSubscriptionExpiry_MvpAt17 to prove active=open, expired=closed, renewed=open. No schema/migration, money/stock/cash logic or new product. Verification: dotnet build Wizz.sln --no-restore --nologo -v q = 0 errors; dotnet test Wizz.sln --no-build --nologo -v q = 40 domain + 635 integration = 675/675 passed, 0 failed. docs/MVP_ACCEPTANCE_EVIDENCE.md, docs/DECISIONS_AND_OPEN_GATES.md and docs/TEST_RESULTS_LOG.md updated; version remains v0.6.49.",
     "v0.6.49 adds tools/wizz_lost_response_proxy.py, a loopback-only local experiment utility that replays 'server saved, response lost' by forwarding every browser request to localhost:5183 and dropping only selected WebSocket response bytes behind a local arm flag (one-shot, no-compress, match-out, trace); it rejects non-loopback addresses and never touches the database or application files. Three defects found during the runs were fixed: dropping the negotiate request blocked circuit creation (now targets GET /_blazor?id=), a 10-second timeout closed the socket, and permessage-deflate hid response text (Sec-WebSocket-Extensions is stripped so the post-save localStorage.removeItem ['wizz.sale.operation.v1'] frame can be dropped). Clean run: OperationId ef876027-5d66-46cd-9116-8f38460e1fa8, one sale 03EA8CE7-C016-40A8-83CA-172A42AB61FD for 1022.47, sales 1661/1 -> 1662/2, browser saw no success message and the key stayed; after reload and a second confirm the success message appeared, the count stayed 1662 and the key matched one row only, so no duplicate sale. Earlier unsuccessful attempts (d3e58816, 7e44a1b7, 76830dc6) were rolled back. Cleanup: database back to 1660 sales with zero OperationIds, stock 6036.96, integrity_check ok, foreign_key_check empty; proxy stopped, flag/log deleted, localStorage cleared, tab closed, no listener on 5184, service 200 on 5183. No product code, schema, money logic, gate or acceptance status changed; real WAN loss and packet loss stay DEFERRED, power/printer/scanner checks NEEDS-VALIDATION. Re-run after merge with the documented command reproduced the clean state (OperationId 4636bf0a-4d48-460d-be41-a4f25670f8cd, sale 1016B43F-CA7F-482F-BA48-BA4A6804EA18, 1660/0 -> 1661/1, no duplicate after the second confirm); database restored to 1660/0 and all temporary artifacts removed. 2026-12-18: 17 additional automated tests added (ambiguous questions, export secret-leak guard, sale path without AI, store identity/user creation workflow, subscription lifecycle, document numbering per year, test results log); dotnet test = 675/675 passed, 0 failed; criteria statuses updated in docs/MVP_ACCEPTANCE_EVIDENCE.md and docs/TEST_RESULTS_LOG.md.",
     "v0.6.49 fixes the browser key restore in NewSale.razor: RestorePendingOperationAsync() was defined but never called in OnAfterRenderAsync, so the yellow confirmation bar did not reappear after reload and a fresh OperationId was generated on each arming. One-line call added after RestoreDraftAsync() under the approved D-42 scope; no sale logic, schema or money calculation changed. Field verification: after F5 the bar reappeared; after forcibly stopping and restarting the local Wizz.Presentation process the page, cart and yellow bar returned without any click; the reconnect modal blocked the confirm button during the outage so no duplicate sale was created; localStorage held OperationId e0c65281-3f0d-4301-a51c-c2186bfd398e, one new sale (id 5CF9606D-D19E-4A66-B600-53C3F6FE8AD7, total 1584.90) was saved with that same key (sale count 1662 -> 1663, keyed sales 2 -> 3), and the browser key then read null. Offline mode in DevTools does not drop the open SignalR connection, so a real WAN cut and lost-response retry remain NEEDS-VALIDATION. Build 0 errors; dotnet test Wizz.sln --no-restore --nologo -v q = 40 domain + 618 integration = 658/658 passed, 0 failed.",
@@ -123,6 +124,7 @@
     "Excluded from scope: sync, cloud, phone/multi-device, supplier ledger, debt collection, cash refund for MRB, inventory valuation/profit, and editing documents after creation."
   ],
   "review_findings": [
+    "2026-12-20 records automated UI-level evidence closing MVP-AT-01 and MVP-AT-13 (bUnit components plus real HTTP /setup and temporary SQLite; no real browser or JS engine). Fixed Setup.razor NavigationException propagation. Only MVP-AT-08 remains partial (forced device shutdown/power loss); MVP-AT-02 remains manual; real network loss stays DEFERRED; no acceptance gate elevated.",
     "2026-12-19 records the bounded MVP-AT-17 implementation: ModuleGate checks for an Active, non-expired subscription before allowing RequiresEntitlement modules, with legacy closed behaviour when IUnitOfWork is absent. No schema, money or product change and no acceptance gate raised; remaining partial criteria are MVP-AT-01, MVP-AT-08 and MVP-AT-13.",
     "2026-12-18 records 17 additional automated tests in four integration test files (ambiguous questions, export secret-leak guard, sale path without AI, store identity/user creation workflow, subscription lifecycle, document numbering per year, test results log); no product code, schema, money logic, gate or acceptance status changed; criteria statuses updated in docs/MVP_ACCEPTANCE_EVIDENCE.md and the run is recorded in docs/TEST_RESULTS_LOG.md.",
     "v0.6.49 records a local, repeatable drop-response experiment and a test-only tool; it grants no implementation permission and raises no gate. The proxy is loopback-only and must never be used in production. The idempotency proof rests on the application's existing OperationId guard and unique index, not on the tool itself; attempts that did not reach the clean state were rolled back, and the 2026-12-17 evidence remains the original record. No real WAN cut, packet loss, power outage, printer or scanner test was performed.",
@@ -190,7 +192,7 @@
     },
     {
       "path": "MANIFEST.json",
-      "size_bytes": 89342,
+      "size_bytes": 90734,
       "sha256": "bb4f60fa89bb4c9a842c217a7e727668378d3238ed5e6ff8f4c1d4a7659dc836"
     },
     {
@@ -425,8 +427,8 @@
     },
     {
       "path": "PACK_MANIFEST_v0.6.49.json",
-      "size_bytes": 62391,
-      "sha256": "407b7cbadde94229a1dd9275c31f62184446fac76600a8ef50febf244cd29dcf"
+      "size_bytes": 63783,
+      "sha256": "1a87a255ad25871397c18a8044c55f0efceb0de41c6419d67b3f4b1817f2e7da"
     },
     {
       "path": "PACK_MANIFEST_v0.6.5.json",
@@ -460,8 +462,8 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 15155,
-      "sha256": "d768588da6615115d0b9abf2c0dc1d13aaa1bbc2236399c18912a025c1c5038c"
+      "size_bytes": 15402,
+      "sha256": "f6f595c31e2fe8625622adb3856900d01f89c99e98e85ae85523cbf54b2bc741"
     },
     {
       "path": "archive/PACK_MANIFEST_v0.3.9.json",
@@ -755,8 +757,8 @@
     },
     {
       "path": "docs/DECISIONS_AND_OPEN_GATES.md",
-      "size_bytes": 193335,
-      "sha256": "96e5068437acbbc011dbbb284dda84252ab4e370de3a8a87ef2eda5fb10caaae"
+      "size_bytes": 195538,
+      "sha256": "0703dbce4559e4c4a869ddb9da42306cec13a5c4c6ff4a4d118e117896226be5"
     },
     {
       "path": "docs/FINAL_HANDOFF_AND_CLOSEOUT_v0.5.4.md",
@@ -765,8 +767,8 @@
     },
     {
       "path": "docs/MVP_ACCEPTANCE_EVIDENCE.md",
-      "size_bytes": 39403,
-      "sha256": "6bb9fdc8afa31d2762750a40622f582e029054cc43686307b4afb33df9078100"
+      "size_bytes": 43695,
+      "sha256": "ec398dcb0116147007c5d025a89052662045fe9abc0bdc85378993fa35c2489b"
     },
     {
       "path": "docs/MVP_AND_ACCEPTANCE.md",
@@ -780,8 +782,8 @@
     },
     {
       "path": "docs/TEST_RESULTS_LOG.md",
-      "size_bytes": 5401,
-      "sha256": "2b17abf48f3b149dc7f113f0a99cb00a93b9a13fd777e94b6a0714be61cfac37"
+      "size_bytes": 6981,
+      "sha256": "8423574403a4447976bf6e4293e216b11c665b98652e0ac5f243410423e3470b"
     },
     {
       "path": "docs/STOCK_AND_DOCUMENTS_MODEL_AR.md",

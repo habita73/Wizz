@@ -1,6 +1,6 @@
 # سجل نتائج التشغيلات الآلية — لقطة أدلة
 
-- **التاريخ:** 2026-12-18
+- **التاريخ:** 2026-12-20
 - **الحزمة المرجعية:** v0.6.49
 - **حالة الوثيقة:** `PROPOSED — EVIDENCE LOG` (سجل تنفيذ موثّق؛ لا قرار اعتماد جديد)
 - **المرجع الأعلى:** `docs/MVP_ACCEPTANCE_EVIDENCE.md` (جدول الأدلة) و`docs/DECISIONS_AND_OPEN_GATES.md` (سجل التنفيذ)
@@ -18,9 +18,10 @@
 |---|---:|---:|---:|---:|---|
 | Wizz.Domain.Tests | 40 | 0 | 40 | 40 | `--nologo -v q` |
 | Wizz.Integration.Tests | 635 | 0 | 635 | 635 | `--nologo -v q` |
-| المجموع | 675 | 0 | 675 | 675 | |
+| Wizz.Presentation.Tests | 5 | 0 | 5 | 5 | `--nologo -v q` |
+| المجموع | 680 | 0 | 680 | 680 | |
 
-- **النتيجة النهائية:** `Passed!` مع `Failed: 0` و`Skipped: 0` لكلي الملفين.
+- **النتيجة النهائية:** `Passed!` مع `Failed: 0` و`Skipped: 0` للملفات الثلاثة.
 - **التكرار:** نُفّذ التشغيل مرة بواسطة وكيل فرعي بموديل `opencode/deepseek-v4.1-flash-free`، ومرة ثانية للتحقق المستقل؛ نتيجتا متطابقتان تمامًا.
 
 ## 3. الاختبارات الجديدة في هذا التاريخ
@@ -49,3 +50,10 @@
 - **الأوامر:** `dotnet build Wizz.sln --no-restore --nologo -v q` ثم `dotnet test Wizz.sln --no-build --nologo -v q`.
 - **النتيجة الحرفية:** `Failed: 0, Passed: 40, Total: 40` لـ `Wizz.Domain.Tests`، و`Failed: 0, Passed: 635, Total: 635` لـ `Wizz.Integration.Tests`؛ المجموع **675/675 ناجحًا، 0 فاشل**.
 - **الحدود:** لا تغيير مخطط أو migrations أو حسابات أموال أو مخزون؛ لا رفع بوابة قبول؛ رقم الحزمة بقي v0.6.49.
+
+## 6. تشغيل 2026-12-20 — اختبار واجهة الإعداد والبيع أثناء تعطل AI (MVP-AT-01/MVP-AT-13)
+
+- **التغيير:** أُضيف مشروع `tests/Wizz.Presentation.Tests` (bUnit 2.15.2 و`Microsoft.AspNetCore.Mvc.Testing` 10.0.14 وSQLite مؤقتة) بخمسة اختبارات: أربعة لمسار الإعداد والمستخدمين والصلاحيات (`/setup` عبر خادم HTTP حقيقي و`SettingsDashboard` عبر bUnit)، وواحد لمسار البيع عبر `NewSale` بينما خدمات AI كلها ترمي استثناءً إن لُمست. أُصلح كذلك في `Setup.razor` ابتلاع `NavigationException` التي تعيد التوجيه في Static SSR. لم يُغيَّر مخطط ولا migrations ولا حسابات أموال أو مخزون.
+- **الأوامر:** `dotnet build Wizz.sln --no-restore --nologo -v q` ثم `dotnet test Wizz.sln --no-build --nologo -v q`.
+- **النتيجة الحرفية:** `Passed!` مع `Failed: 0` و`Skipped: 0` لـ`Wizz.Domain.Tests` (40/40)، و`Wizz.Integration.Tests` (635/635)، و`Wizz.Presentation.Tests` (5/5)؛ المجموع **680/680 ناجحًا، 0 فاشل**.
+- **حدود:** اختبارات المكوّنات تعمل بلا متصفح حقيقي و`JSInteropMode.Loose`؛ `/setup` يعمل عبر HTTP حقيقي مع قاعدة SQLite مؤقتة. لا مُثبت لمتصفح فعلي أو JS تفاعلي أو إغلاق كهربائي؛ رقم الحزمة بقي v0.6.49.

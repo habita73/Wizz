@@ -159,6 +159,11 @@
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
             Nav.NavigateTo("/", forceLoad: true, replace: true);
         }
+        catch (NavigationException)
+        {
+            // إعادة التوجيه في Static SSR تُنفَّذ عبر NavigationException؛ يجب تركها للـframework.
+            throw;
+        }
         catch (Exception ex)
         {
             error = $"تعذر إنشاء الحساب: {ex.Message}";
