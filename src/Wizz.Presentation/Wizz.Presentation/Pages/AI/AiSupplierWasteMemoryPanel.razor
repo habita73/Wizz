@@ -49,7 +49,7 @@
             }
             else
             {
-                @if (canViewCosts)
+                @if (canViewProfitLoss)
                 {
                     @if (data.TotalEstimatedLossValue.HasValue)
                     {
@@ -68,7 +68,7 @@
                 }
                 else
                 {
-                    <div class="small text-muted mb-2">قيمة الخسارة المقدرة مخفية لعدم صلاحية عرض التكلفة.</div>
+                    <div class="small text-muted mb-2">قيمة الخسارة المقدرة مخفية لعدم صلاحية عرض تقدير الربح والخسارة.</div>
                 }
                 <div class="d-grid gap-2">
                     @foreach (var item in data.Waste)
@@ -85,7 +85,7 @@
                             {
                                 <div class="mt-1 text-muted">نسبة الإتلاف غير متاحة: لا توجد مشتريات مسجلة لهذا الصنف في الفترة.</div>
                             }
-                            @if (canViewCosts)
+                            @if (canViewProfitLoss)
                             {
                                 if (item.EstimatedLossValue.HasValue)
                                 {
@@ -113,13 +113,16 @@
     private SupplierWasteMemoryDto data = new(Array.Empty<SupplierMemoryInsightDto>(), Array.Empty<WasteMemoryInsightDto>());
     private bool loading = true;
     private bool canViewCosts;
+    private bool canViewProfitLoss;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
             canViewCosts = await CurrentUser.HasPermissionAsync(Permission.ViewPurchaseCosts);
-            data = await Memory.GetAsync(canViewCosts);
+            canViewProfitLoss = canViewCosts
+                && await CurrentUser.HasPermissionAsync(Permission.ViewProfitLoss);
+            data = await Memory.GetAsync(canViewCosts, canViewProfitLoss);
         }
         catch
         {

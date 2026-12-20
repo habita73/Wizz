@@ -1,6 +1,8 @@
 using Bunit;
+using Wizz.Application.Security;
 using Wizz.Domain;
 using Wizz.Presentation.Pages.AI;
+using Wizz.Presentation.Security;
 
 namespace Wizz.Presentation.Tests;
 
@@ -48,8 +50,23 @@ public sealed class SupplierWasteMemoryPanelUiTests
             Assert.DoesNotContain("إجمالي قيمة الخسارة المقدرة في الفترة", markup);
             Assert.DoesNotContain("إجمالي تكلفة الشراء في الفترة", markup);
             Assert.Contains("تكلفة الشراء مخفية لعدم صلاحية عرض التكلفة.", markup);
-            Assert.Contains("قيمة الخسارة المقدرة مخفية لعدم صلاحية عرض التكلفة.", markup);
+            Assert.Contains("قيمة الخسارة المقدرة مخفية لعدم صلاحية عرض تقدير الربح والخسارة.", markup);
         });
+    }
+
+    [Fact]
+    public void ClaimsFactory_GrantsProfitLossClaimToManagerAndAdminOnly()
+    {
+        var cashier = new User("cashier.claim", "hash", "كاشير", UserRole.Cashier);
+        var manager = new User("manager.claim", "hash", "مدير", UserRole.Manager);
+        var admin = new User("admin.claim", "hash", "مدير عام", UserRole.Admin);
+
+        Assert.False(UserClaimsFactory.Create(cashier, "test")
+            .HasClaim(PermissionPolicy.ClaimType, nameof(Permission.ViewProfitLoss)));
+        Assert.True(UserClaimsFactory.Create(manager, "test")
+            .HasClaim(PermissionPolicy.ClaimType, nameof(Permission.ViewProfitLoss)));
+        Assert.True(UserClaimsFactory.Create(admin, "test")
+            .HasClaim(PermissionPolicy.ClaimType, nameof(Permission.ViewProfitLoss)));
     }
 
     private static async Task SeedStoreWithPurchaseAndWasteAsync(UiTestHost host)

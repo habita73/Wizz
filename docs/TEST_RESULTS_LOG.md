@@ -92,3 +92,10 @@
 - **الأوامر:** `dotnet build Wizz.sln --no-restore --nologo -v q` ثم `dotnet test Wizz.sln --no-build --nologo -v q`.
 - **النتيجة الحرفية:** `Passed!` مع `Failed: 0` و`Skipped: 0` لـ`Wizz.Domain.Tests` (40/40)، و`Wizz.Integration.Tests` (642/642)، و`Wizz.Presentation.Tests` (7/7)؛ المجموع **689/689 ناجحًا، 0 فاشل** (كان 688).
 - **حدود:** عرض الإجمالي في متصفح أو جهاز فعلي `NEEDS-VALIDATION`، والإجمالي تقديري بمتوسط الشراء ولا يغطي الأصناف بلا مشتريات مسجلة في الفترة، والتقرير المحاسبي الرسمي مؤجل؛ رقم الحزمة بقي v0.6.49.
+
+## 12. تشغيل 2026-12-20 — بعد إضافة صلاحية عرض تقدير الربح والخسارة (Claims + Roles)
+
+- **التغيير:** أُضيفت الصلاحية `Permission.ViewProfitLoss = 15` إلى مصفوفة الأدوار، وتُمنح للمدير والمدير العام فقط دون الكاشير. تُصدر `UserClaimsFactory` مطالبة `Permission:ViewProfitLoss` تلقائيًا عند الدخول، وتُبنى سياسة `Permission:ViewProfitLoss` من نفس الثوابت. صار عرض قيمة الخسارة المقدرة وإجماليها في بطاقة ذاكرة الموردين والإتلاف يتطلب صلاحيتي `ViewPurchaseCosts` و`ViewProfitLoss` معًا، وتُمرَّر النتيجتان إلى `SupplierWasteMemoryService.GetAsync(includeCosts, includeProfitLoss)` وتُصفَّر القيم إلى `null` داخل القواعد عند غياب الإذن. تكلفة الشراء وحدها تبقى تحت `ViewPurchaseCosts`. أُضيف اختبار حجب التقدير مع إظهار تكلفة الشراء في `SupplierWasteMemoryRulesTests`، واختبار منح الصلاحية للمدير والمدير العام فقط في `Phase3PermissionTests`، واختبار إصدار المطالبة حسب الدور في `SupplierWasteMemoryPanelUiTests`، وحُدّث نص الحجب في اختبار الكاشير.
+- **الأوامر:** `dotnet build Wizz.sln --no-restore --nologo -v q` ثم `dotnet test Wizz.sln --no-build --nologo -v q`.
+- **النتيجة الحرفية:** `Passed!` مع `Failed: 0` و`Skipped: 0` لـ`Wizz.Domain.Tests` (40/40)، و`Wizz.Integration.Tests` (644/644)، و`Wizz.Presentation.Tests` (8/8)؛ المجموع **692/692 ناجحًا، 0 فاشل** (كان 689).
+- **حدود:** لا تغيير في المخطط أو migrations أو حسابات المال/المخزون، ولا تقرير أرباح وخسائر رسمي؛ عرض البطاقة في متصفح أو جهاز فعلي `NEEDS-VALIDATION`؛ رقم الحزمة بقي v0.6.49.

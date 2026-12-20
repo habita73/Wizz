@@ -94,6 +94,7 @@ public enum Permission
     ManageCashDrawer = 12,
     ManagePurchases = 13,
     ViewPurchaseCosts = 14,
+    ViewProfitLoss = 15,
 }
 
 public static class RolePermissions
@@ -121,6 +122,7 @@ public static class RolePermissions
             Permission.ManageCashDrawer,
             Permission.ManagePurchases,
             Permission.ViewPurchaseCosts,
+            Permission.ViewProfitLoss,
         },
         [UserRole.Admin] = Enum.GetValues<Permission>(),
     };

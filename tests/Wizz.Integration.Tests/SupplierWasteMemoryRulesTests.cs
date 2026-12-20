@@ -186,6 +186,29 @@ public sealed class SupplierWasteMemoryRulesTests
     }
 
     [Fact]
+    public void Build_HidesEstimatedLossWhenProfitLossPermissionMissing()
+    {
+        var storeId = Guid.NewGuid();
+        var p = Product("لبن");
+        var purchases = new[] { Purchase(storeId, "مورد", Today.AddDays(-1), (p, 10m, 10m)) };
+        var waste = new[] { Waste(storeId, Today.AddDays(-1), (p, 2m)) };
+
+        var result = SupplierWasteMemoryRules.Build(
+            purchases, waste, Names(p), Start, Today, includeCosts: true, includeProfitLoss: false);
+
+        var supplier = Assert.Single(result.Suppliers);
+        Assert.Equal(100m, supplier.TotalCost);
+
+        var item = Assert.Single(result.Waste);
+        Assert.Equal(2m, item.TotalQuantity);
+        Assert.Equal(10m, item.PurchasedQuantity);
+        Assert.Equal(20m, item.WasteRatioPercent);
+        Assert.Null(item.EstimatedLossValue);
+        Assert.Null(result.TotalEstimatedLossValue);
+        Assert.Equal(0, result.UnestimatedWasteProductCount);
+    }
+
+    [Fact]
     public void Build_ExcludesOutsideWindowAndHandlesEmpty()
     {
         var storeId = Guid.NewGuid();

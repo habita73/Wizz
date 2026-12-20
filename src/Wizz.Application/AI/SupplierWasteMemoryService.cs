@@ -23,7 +23,10 @@ public sealed class SupplierWasteMemoryService
         _stores = stores;
     }
 
-    public async Task<SupplierWasteMemoryDto> GetAsync(bool includeCosts = true, CancellationToken ct = default)
+    public async Task<SupplierWasteMemoryDto> GetAsync(
+        bool includeCosts = true,
+        bool includeProfitLoss = true,
+        CancellationToken ct = default)
     {
         var store = await _stores.GetAsync(ct);
         if (store is null)
@@ -39,6 +42,13 @@ public sealed class SupplierWasteMemoryService
         var products = await _products.GetAllAsync(ct);
         var names = products.ToDictionary(p => p.Id, p => p.Name);
 
-        return SupplierWasteMemoryRules.Build(purchases, waste, names, from, today, includeCosts: includeCosts);
+        return SupplierWasteMemoryRules.Build(
+            purchases,
+            waste,
+            names,
+            from,
+            today,
+            includeCosts: includeCosts,
+            includeProfitLoss: includeProfitLoss);
     }
 }

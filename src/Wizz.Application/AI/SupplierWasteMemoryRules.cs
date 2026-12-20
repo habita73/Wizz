@@ -46,13 +46,21 @@ public static class SupplierWasteMemoryRules
         DateOnly windowEnd,
         int maxSuppliers = 5,
         int maxWaste = 5,
-        bool includeCosts = true)
+        bool includeCosts = true,
+        bool includeProfitLoss = true)
     {
         var purchaseList = purchases?.ToList();
         var wasteList = wasteDocuments?.ToList();
         var suppliers = BuildSuppliers(purchaseList, windowStart, windowEnd, maxSuppliers, includeCosts);
         var purchaseTotals = BuildPurchaseTotals(purchaseList, windowStart, windowEnd);
-        var wasteResult = BuildWaste(wasteList, productNames, purchaseTotals, windowStart, windowEnd, maxWaste, includeCosts);
+        var wasteResult = BuildWaste(
+            wasteList,
+            productNames,
+            purchaseTotals,
+            windowStart,
+            windowEnd,
+            maxWaste,
+            includeCosts && includeProfitLoss);
         return new SupplierWasteMemoryDto(
             suppliers,
             wasteResult.Items,

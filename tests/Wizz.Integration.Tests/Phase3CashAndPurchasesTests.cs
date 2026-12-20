@@ -443,6 +443,15 @@ public sealed class Phase3PermissionTests
         Assert.Equal(23, (int)AuditAction.ShiftOpened);
         Assert.Equal(28, (int)AuditAction.CashDifferenceRecorded);
     }
+
+    [Fact]
+    public void ViewProfitLoss_IsGrantedToManagerAndAdminOnly()
+    {
+        Assert.False(UserRole.Cashier.HasPermission(Permission.ViewProfitLoss));
+        Assert.True(UserRole.Manager.HasPermission(Permission.ViewProfitLoss));
+        Assert.True(UserRole.Admin.HasPermission(Permission.ViewProfitLoss));
+        Assert.Equal(15, (int)Permission.ViewProfitLoss);
+    }
 }
 
 /// <summary>T-23: ترقية قاعدة v0.6.3 إلى المرحلة 3 بلا فقدان وبلا تغيير اللقطات المجمّدة.</summary>

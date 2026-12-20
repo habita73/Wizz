@@ -25,6 +25,7 @@ public static class PermissionPolicy
     public const string ManageCashDrawer = "Permission:ManageCashDrawer";
     public const string ManagePurchases = "Permission:ManagePurchases";
     public const string ViewPurchaseCosts = "Permission:ViewPurchaseCosts";
+    public const string ViewProfitLoss = "Permission:ViewProfitLoss";
 
     public static string For(Permission permission) => "Permission:" + permission;
 }
