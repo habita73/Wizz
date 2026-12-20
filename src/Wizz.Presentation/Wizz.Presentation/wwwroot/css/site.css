@@ -1395,7 +1395,8 @@ h6, .h6 {
 .table-danger,
 .table-warning,
 .table-success,
-.table-info {
+.table-info,
+.table-primary {
   --bs-table-color: var(--wizz-text);
   --bs-table-striped-color: var(--wizz-text);
   --bs-table-active-color: var(--wizz-text);
@@ -1430,6 +1431,13 @@ h6, .h6 {
   --bs-table-striped-bg: var(--wizz-info-light);
   --bs-table-active-bg: var(--wizz-info-light);
   --bs-table-hover-bg: var(--wizz-info-light);
+}
+
+.table-primary {
+  --bs-table-bg: var(--wizz-primary-light);
+  --bs-table-striped-bg: var(--wizz-primary-light);
+  --bs-table-active-bg: var(--wizz-primary-light);
+  --bs-table-hover-bg: var(--wizz-primary-light);
 }
 
 /* ---------- الأزرار ---------- */
