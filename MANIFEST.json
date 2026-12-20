@@ -23,6 +23,7 @@
   "mvp_status": "APPROVED",
   "mvp_baseline": "Owner-approved local-first Windows sales core P0; P1 modules optional; execution authorization remains limited to D-21, D-22, D-30, D-31, D-32 and D-34 (full Phase 3), plus the D-33 presentation-only UI scope. D-36 roadmap Phase 1 (embedded strengthening) was authorized and executed on 2026-11-18; roadmap phases 2 to 5 were additionally authorized and executed on 2026-11-18 with a single consolidated authorization and the recommended choices, with cloud sharing built but both toggles disabled and no transmission. Phase 6 remains deferred. General execution authorization stays NOT AUTHORIZED beyond these documented limited scopes. Document-capture text-input layer (option A) was authorized and executed on 2026-11-18 under a scoped grant; no library, no framework change, no database write, and no gate elevated. Built-in Windows OCR capture was authorized and executed on 2026-11-19 under a scoped grant (choice 1): Windows-only server target, phone kept monitoring-only, OCR produces raw text only under sole embedded adjudication, no library or model file added, no database write, no gate elevated.",
   "change_summary": [
+    "2026-12-20 adds a read-only proactive guardian alert for debts due today or within the next 3 days (GuardianAlertKind.UpcomingDebt, UpcomingDebtSample, GuardianAlertRules.UpcomingDebts; GuardianAlertService reuses GetOutstandingAsync(overdueOnly:false) and feeds both overdue and upcoming rules under the same ManageCashDrawer permission). Display-only in the existing AiGuardianPanel; no notification, background service, collection, database write, schema change, new table or package; no acceptance gate elevated. Added 2 synthetic tests in GuardianAlertRulesTests and extended the empty-data test. Verification: dotnet build Wizz.sln --no-restore --nologo -v q = 0 errors; dotnet test Wizz.sln --no-build --nologo -v q = 40 domain + 637 integration + 5 presentation = 682/682 passed, 0 failed (previous 680); version remains v0.6.49. Browser/device rendering remains NEEDS-VALIDATION.",
     "2026-12-20 closes MVP-AT-08 with explicit full Farid authorization: in an isolated Hyper-V Generation 2 VM (unattended Windows 11 Pro, 4 GB RAM, 4 vCPU, Secure Boot off, separate synthetic SQLite databases), a test harness built from the product's own CreateSaleUseCase, UnitOfWork, WizzDbContext and SQLite schema seeded stock 10, committed a sale of 150 (stock 9) and opened a second sale inside an uncommitted transaction; both processes stayed alive until the host forced power-off with Stop-VM -WizzTest -TurnOff -Force. After Windows reboot the guest script verified: commit.db integrity_check ok, foreign_key_check ok, journal_mode wal, salesCount 1, saleItemsCount 1, shiftsCount 1, stock 9, saleId 28643B80-61E7-4543-B7E2-87C121BC64A4, and retry with the same OperationId returned the same sale (salesCount unchanged); uncommitted.db integrity_check ok, foreign_key_check ok, salesCount 0, stock 10 (full rollback), and retry with the same OperationId created exactly one sale f8c6ad5a-9de0-4720-aa6b-4a3204ddab06 with stock 9. No product code, schema, migrations, money or stock logic changed; dotnet test remains 680/680 passed (40 domain + 635 integration + 5 presentation), 0 failed. docs/MVP_ACCEPTANCE_EVIDENCE.md, docs/DECISIONS_AND_OPEN_GATES.md and docs/TEST_RESULTS_LOG.md updated; version remains v0.6.49. Limits: VM-level power cut (not a physical plug or UPS), no published Wizz.Presentation UI run inside the guest after the cut, and no printer/scanner trial.",
     "2026-12-20 closes MVP-AT-01 and MVP-AT-13 with explicit Farid authorization: added tests/Wizz.Presentation.Tests (bUnit 2.15.2, Microsoft.AspNetCore.Mvc.Testing 10.0.14, temporary SQLite) to Wizz.sln with five tests covering /setup over real HTTP (first admin, cookie, hashed password, audit, redirect, second setup blocked), SettingsDashboard store save and cashier creation/permission denial with audits, and NewSale completing a cash sale while IModelRouter/IAiSettingsProvider/ILlmProviderFactory/IQuotaTracker throw on any call (CallCount 0). Fixed Setup.razor swallowing NavigationException during Static SSR redirect. No schema/migration/money/stock change. Verification: dotnet build Wizz.sln --no-restore --nologo -v q = 0 errors; dotnet test Wizz.sln --no-build --nologo -v q = 40 domain + 635 integration + 5 presentation = 680/680 passed, 0 failed. docs/MVP_ACCEPTANCE_EVIDENCE.md, docs/DECISIONS_AND_OPEN_GATES.md, docs/TEST_RESULTS_LOG.md and README updated; version remains v0.6.49.",
     "2026-12-19 implements MVP-AT-17 module-gate binding with explicit Farid authorization: ModuleGate now requires an active, non-expired Subscription before allowing any RequiresEntitlement module; IModuleGate is registered scoped with IUnitOfWork; subscription expiry closes the module and Renew() reopens it. Updated MvpAcceptanceEvidenceTests.EntitlementModuleGate_StaysClosedBeforeAndAfterSubscriptionExpiry_MvpAt17 to prove active=open, expired=closed, renewed=open. No schema/migration, money/stock/cash logic or new product. Verification: dotnet build Wizz.sln --no-restore --nologo -v q = 0 errors; dotnet test Wizz.sln --no-build --nologo -v q = 40 domain + 635 integration = 675/675 passed, 0 failed. docs/MVP_ACCEPTANCE_EVIDENCE.md, docs/DECISIONS_AND_OPEN_GATES.md and docs/TEST_RESULTS_LOG.md updated; version remains v0.6.49.",
@@ -125,6 +126,7 @@
     "Excluded from scope: sync, cloud, phone/multi-device, supplier ledger, debt collection, cash refund for MRB, inventory valuation/profit, and editing documents after creation."
   ],
   "review_findings": [
+    "2026-12-20 adds an upcoming-debt guardian alert using existing outstanding credit sales. It is display-only, gated by ManageCashDrawer like overdue debt, and shows debts due today or within 3 days; no notification, background run, collection action, schema change or gate elevation. Browser/device behavior remains NEEDS-VALIDATION.",
     "2026-12-20 records real VM-level forced power-off evidence closing MVP-AT-08: after Stop-VM -TurnOff -Force, the committed sale persisted once with stock 9 while the uncommitted transaction fully rolled back (0 sales, stock 10), both databases reported integrity_check ok and foreign_key_check ok, and OperationId retry created no duplicate. All acceptance criteria in docs/MVP_ACCEPTANCE_EVIDENCE.md are now AUTOMATED (20), with only MVP-AT-02 manual and MVP-AT-07 deferred; no partial criteria remain. Limits: Hyper-V power cut rather than a physical power cord or UPS, published UI not launched in the guest after the cut; no gate elevated.",
     "2026-12-20 records automated UI-level evidence closing MVP-AT-01 and MVP-AT-13 (bUnit components plus real HTTP /setup and temporary SQLite; no real browser or JS engine). Fixed Setup.razor NavigationException propagation. Only MVP-AT-08 remains partial (forced device shutdown/power loss); MVP-AT-02 remains manual; real network loss stays DEFERRED; no acceptance gate elevated.",
     "2026-12-19 records the bounded MVP-AT-17 implementation: ModuleGate checks for an Active, non-expired subscription before allowing RequiresEntitlement modules, with legacy closed behaviour when IUnitOfWork is absent. No schema, money or product change and no acceptance gate raised; remaining partial criteria are MVP-AT-01, MVP-AT-08 and MVP-AT-13.",
@@ -194,7 +196,7 @@
     },
     {
       "path": "MANIFEST.json",
-      "size_bytes": 92875,
+      "size_bytes": 94113,
       "sha256": "bb4f60fa89bb4c9a842c217a7e727668378d3238ed5e6ff8f4c1d4a7659dc836"
     },
     {
@@ -429,8 +431,8 @@
     },
     {
       "path": "PACK_MANIFEST_v0.6.49.json",
-      "size_bytes": 65924,
-      "sha256": "b0d63d78c1c28f2fb7aa355e287bee1107113820b56a740a26c9e1599593db37"
+      "size_bytes": 67160,
+      "sha256": "d0da851df0a67c6cf9ac569fa39d00603c36c52ec64687ae07f0b1d3eab6ca94"
     },
     {
       "path": "PACK_MANIFEST_v0.6.5.json",
@@ -759,8 +761,8 @@
     },
     {
       "path": "docs/DECISIONS_AND_OPEN_GATES.md",
-      "size_bytes": 197717,
-      "sha256": "60e07c68e28f3a6184938960ddceafe061eb31133982d2d52fb3d63dd6449204"
+      "size_bytes": 199924,
+      "sha256": "94b55a34d2799c44eefd825e1ea444344d06edaca4c1df3ad743824e7b3cb972"
     },
     {
       "path": "docs/FINAL_HANDOFF_AND_CLOSEOUT_v0.5.4.md",
@@ -784,8 +786,8 @@
     },
     {
       "path": "docs/TEST_RESULTS_LOG.md",
-      "size_bytes": 9447,
-      "sha256": "4b613d46b358d16c55bd6b0d2f10eca92315a77dee29a8278959ff3a09357ff5"
+      "size_bytes": 10962,
+      "sha256": "0f20f5ef72f9d7ed24ec0027e194f9bd33bc7b685770031d0601019b1b1d5777"
     },
     {
       "path": "docs/STOCK_AND_DOCUMENTS_MODEL_AR.md",
@@ -829,8 +831,8 @@
     },
     {
       "path": "docs/proposals/LEAP_GOALS_NEAR_TERM_ROADMAP_PROPOSED_AR.md",
-      "size_bytes": 21686,
-      "sha256": "ed8640e12a83851bfb0e7942047ea0e54013ecf6afc44b35cfd38ece55279365"
+      "size_bytes": 22369,
+      "sha256": "dcd0b2eec52920f9bd8c16b18e8502cbf1eaf7f664a74e3ab40796ebc1dc7790"
     },
     {
       "path": "docs/proposals/OCR_REAL_PHOTO_GATE_PROTOCOL_PROPOSED_AR.md",
@@ -839,13 +841,13 @@
     },
     {
       "path": "src/Wizz.Application/AI/GuardianAlertRules.cs",
-      "size_bytes": 8536,
-      "sha256": "a471b27da886bd008e6605f295a022be8a7a2464e3547bdd001fe32a88e4a0a4"
+      "size_bytes": 10916,
+      "sha256": "a5ca20be32c0b2ca2239c548f0e66590f3b68d79a16de33958d64f5094cdb9ce"
     },
     {
       "path": "src/Wizz.Application/AI/GuardianAlertService.cs",
-      "size_bytes": 3783,
-      "sha256": "a2a39c873e42c83a68b99c2e340602bcc410abc862741b45242a782a82e92d3a"
+      "size_bytes": 4299,
+      "sha256": "8e22f9a1db15cffa783938bcf1fd5d973deae0f99308670d63b7bfdbd6fc7834"
     },
     {
       "path": "src/Wizz.Application/Devices/ScanExceptionBuffer.cs",
@@ -859,8 +861,8 @@
     },
     {
       "path": "tests/Wizz.Integration.Tests/GuardianAlertRulesTests.cs",
-      "size_bytes": 6989,
-      "sha256": "ba9dbd083a5d4f1b3c767356de64ba1c4d5dfc001a83d22bcf959f2668fb17f1"
+      "size_bytes": 8834,
+      "sha256": "e4fe4bd73e8b06f7e502be6f3a2f1c8e211be1f778c6d0a9c400d75a9e191092"
     },
     {
       "path": "tests/Wizz.Integration.Tests/ScanExceptionBufferTests.cs",

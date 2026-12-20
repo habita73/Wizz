@@ -7,7 +7,7 @@ using Wizz.Domain;
 
 /// <summary>
 /// مرافق صامت يستخرج تنبيهات حتمية من المستندات القائمة عند الطلب:
-/// فارق عدّ الصندوق، كمية شراء غير معتادة، نقص مخزون، وديون متأخرة.
+/// فارق عدّ الصندوق، كمية شراء غير معتادة، نقص مخزون، ديون متأخرة، وديون قريبة الاستحقاق.
 /// لا يرسل ولا يكتب ولا يُنشأ جدولًا.
 /// </summary>
 public sealed class GuardianAlertService
@@ -81,17 +81,26 @@ public sealed class GuardianAlertService
 
         if (includeCash)
         {
-            var overdueSales = await _sales.GetOutstandingAsync(overdueOnly: true, ct);
-            var overdueSamples = overdueSales
+            var outstandingSales = await _sales.GetOutstandingAsync(overdueOnly: false, ct);
+            var debtSamples = outstandingSales
                 .Where(s => s.DueDate.HasValue)
-                .Select(s => new OverdueDebtSample(
-                    s.Id,
-                    StockWorkflow.BusinessDate(store, s.SaleDate),
-                    StockWorkflow.BusinessDate(store, s.DueDate!.Value),
+                .Select(s => (
+                    SaleId: s.Id,
+                    SaleDate: StockWorkflow.BusinessDate(store, s.SaleDate),
+                    DueDate: StockWorkflow.BusinessDate(store, s.DueDate!.Value),
                     s.Remaining,
                     s.CustomerName))
                 .ToList();
+
+            var overdueSamples = debtSamples
+                .Select(s => new OverdueDebtSample(s.SaleId, s.SaleDate, s.DueDate, s.Remaining, s.CustomerName))
+                .ToList();
             alerts.AddRange(GuardianAlertRules.OverdueDebts(overdueSamples, today));
+
+            var upcomingSamples = debtSamples
+                .Select(s => new UpcomingDebtSample(s.SaleId, s.SaleDate, s.DueDate, s.Remaining, s.CustomerName))
+                .ToList();
+            alerts.AddRange(GuardianAlertRules.UpcomingDebts(upcomingSamples, today));
         }
 
         return alerts;

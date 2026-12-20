@@ -15,7 +15,10 @@ public enum GuardianAlertKind
     LowStock,
 
     /// <summary>بيع آجل متبقٍ عليه مبلغ وتجاوز تاريخ الاستحقاق.</summary>
-    OverdueDebt
+    OverdueDebt,
+
+    /// <summary>بيع آجل متبقٍ عليه مبلغ ويستحق اليوم أو خلال الأيام القادمة القريبة.</summary>
+    UpcomingDebt
 }
 
 /// <summary>تنبيه للعرض فقط: سبب واضح وأرقام قابلة للتحقق، بلا إجراء تلقائي.</summary>
@@ -34,6 +37,14 @@ public sealed record ProductStockSample(string Name, decimal StockQuantity, deci
 
 /// <summary>عينة دين متأخر، للعرض التنبيهي فقط.</summary>
 public sealed record OverdueDebtSample(
+    Guid SaleId,
+    DateOnly SaleDate,
+    DateOnly DueDate,
+    decimal Remaining,
+    string? CustomerName);
+
+/// <summary>عينة دين قريب الاستحقاق، للعرض التنبيهي فقط.</summary>
+public sealed record UpcomingDebtSample(
     Guid SaleId,
     DateOnly SaleDate,
     DateOnly DueDate,
@@ -192,6 +203,45 @@ public static class GuardianAlertRules
                     "دين متأخر عن الاستحقاق",
                     $"{customer}: متبقٍ {d.Remaining:N2} د.ج على بيع {d.SaleDate:yyyy-MM-dd} (مرجع {saleRef}).",
                     $"تاريخ الاستحقاق {d.DueDate:yyyy-MM-dd} وقد مضى {days} يومًا؛ راجع التحصيل بنفسك.",
+                    d.DueDate.ToDateTime(TimeOnly.MinValue));
+            })
+            .ToList();
+    }
+
+    /// <summary>
+    /// ديون آجلة متبقية لم تتأخر بعد لكن تاريخ استحقاقها اليوم أو خلال
+    /// <paramref name="withinDays"/> أيام قادمة. للعرض فقط: تذكير مبكر قبل وقوع التأخر.
+    /// </summary>
+    public static IReadOnlyList<GuardianAlertDto> UpcomingDebts(
+        IReadOnlyList<UpcomingDebtSample>? debts,
+        DateOnly today,
+        int withinDays = 3,
+        int max = 5)
+    {
+        if (debts is null || debts.Count == 0 || withinDays < 0 || max <= 0)
+        {
+            return Array.Empty<GuardianAlertDto>();
+        }
+
+        var lastDay = today.AddDays(withinDays);
+        return debts
+            .Where(d => d.Remaining > 0m && d.DueDate >= today && d.DueDate <= lastDay)
+            .OrderBy(d => d.DueDate)
+            .ThenByDescending(d => d.Remaining)
+            .Take(max)
+            .Select(d =>
+            {
+                var days = d.DueDate.DayNumber - today.DayNumber;
+                var customer = string.IsNullOrWhiteSpace(d.CustomerName) ? "زبون غير مسمى" : d.CustomerName.Trim();
+                var saleRef = d.SaleId.ToString("N")[..8].ToUpperInvariant();
+                var reason = days == 0
+                    ? $"تاريخ الاستحقاق اليوم ({d.DueDate:yyyy-MM-dd})؛ تابعه قبل أن يتأخر."
+                    : $"تاريخ الاستحقاق {d.DueDate:yyyy-MM-dd} بعد {days} يومًا؛ تابع التحصيل قبل أن يتأخر.";
+                return new GuardianAlertDto(
+                    GuardianAlertKind.UpcomingDebt,
+                    "دين قريب الاستحقاق",
+                    $"{customer}: متبقٍ {d.Remaining:N2} د.ج على بيع {d.SaleDate:yyyy-MM-dd} (مرجع {saleRef}).",
+                    reason,
                     d.DueDate.ToDateTime(TimeOnly.MinValue));
             })
             .ToList();

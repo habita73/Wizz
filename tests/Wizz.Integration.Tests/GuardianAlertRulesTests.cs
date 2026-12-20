@@ -100,6 +100,7 @@ public sealed class GuardianAlertRulesTests
         Assert.Empty(GuardianAlertRules.QuantitySpikes(Array.Empty<CustomerPurchaseSample>(), Today));
         Assert.Empty(GuardianAlertRules.LowStock(Array.Empty<ProductStockSample>(), Today.ToDateTime(TimeOnly.MinValue)));
         Assert.Empty(GuardianAlertRules.OverdueDebts(Array.Empty<OverdueDebtSample>(), Today));
+        Assert.Empty(GuardianAlertRules.UpcomingDebts(Array.Empty<UpcomingDebtSample>(), Today));
     }
 
     [Fact]
@@ -161,6 +162,42 @@ public sealed class GuardianAlertRulesTests
         };
 
         Assert.Empty(GuardianAlertRules.OverdueDebts(debts, Today));
+    }
+
+    [Fact]
+    public void UpcomingDebt_DueTodayOrWithinWindow_ProducesAlert()
+    {
+        var debts = new[]
+        {
+            new UpcomingDebtSample(Guid.NewGuid(), Today.AddDays(-10), Today.AddDays(1), 500m, "قريب"),
+            new UpcomingDebtSample(Guid.NewGuid(), Today.AddDays(-12), Today, 700m, "اليوم"),
+            new UpcomingDebtSample(Guid.NewGuid(), Today.AddDays(-20), Today.AddDays(4), 900m, "بعيد"),
+            new UpcomingDebtSample(Guid.NewGuid(), Today.AddDays(-20), Today.AddDays(-1), 900m, "متأخر")
+        };
+
+        var alerts = GuardianAlertRules.UpcomingDebts(debts, Today, withinDays: 3);
+
+        Assert.Equal(2, alerts.Count);
+        Assert.All(alerts, a => Assert.Equal(GuardianAlertKind.UpcomingDebt, a.Kind));
+        Assert.Contains(alerts, a => a.Detail.Contains("اليوم"));
+        Assert.Contains(alerts, a => a.Detail.Contains("قريب"));
+        Assert.DoesNotContain(alerts, a => a.Detail.Contains("بعيد"));
+        Assert.DoesNotContain(alerts, a => a.Detail.Contains("متأخر"));
+        Assert.Contains(alerts, a => a.Reason.Contains("تاريخ الاستحقاق اليوم"));
+        Assert.Contains(alerts, a => a.Reason.Contains("تابع التحصيل قبل أن يتأخر"));
+    }
+
+    [Fact]
+    public void UpcomingDebt_SettledOrInvalidWindow_ProducesNoAlert()
+    {
+        var debts = new[]
+        {
+            new UpcomingDebtSample(Guid.NewGuid(), Today.AddDays(-5), Today.AddDays(1), 0m, "مسدد")
+        };
+
+        Assert.Empty(GuardianAlertRules.UpcomingDebts(debts, Today));
+        Assert.Empty(GuardianAlertRules.UpcomingDebts(null, Today));
+        Assert.Empty(GuardianAlertRules.UpcomingDebts(debts, Today, withinDays: -1));
     }
 
     private static CashReportRowDto Row(decimal? difference, bool hasCount = true, bool isOpen = false) => new(
