@@ -35,7 +35,7 @@
 | `tests/Wizz.Integration.Tests/ReportExportServiceTests.cs` | `ReportExport_DoesNotLeakCredentialMarkers_InCsvOrHtml`، `ReportExportInputTypes_ExposeNoCredentialOrSecretFields` |
 | `tests/Wizz.Integration.Tests/StockDocumentTests.cs` | `Format_UsesFourOrTwoDigitYear_AndChangesAtYearBoundary`، `AllocateAsync_AcrossNewYear_KeepsSeparateSequencePerYear`، `AdjustStock_AcrossNewYear_UsesStoreYearDigitsAndSeparateSequences_MvpAt21` |
 
-الفجوات التي أُغلقت محليًا في هذا التاريخ: MVP-AT-12 (بصياغات تمثيلية لا شاملة)، MVP-AT-16، MVP-AT-18 (سجل النتائج المستقل)، MVP-AT-21 (صيغة السنة وتسلسل كل سنة). ما بقي جزئيًا في ذلك التاريخ: MVP-AT-01 (مسار الواجهة الكامل)، MVP-AT-13 (المتصفح أثناء تعطل AI)، MVP-AT-17 (إعادة فتح وحدة مدفوعة بعد التجديد)، MVP-AT-08 (الإغلاق المفاجئ وانقطاع الكهرباء). أُغلق دليل MVP-AT-17 لاحقًا في تشغيل 2026-12-19 أدناه.
+الفجوات التي أُغلقت محليًا في هذا التاريخ: MVP-AT-12 (بصياغات تمثيلية لا شاملة)، MVP-AT-16، MVP-AT-18 (سجل النتائج المستقل)، MVP-AT-21 (صيغة السنة وتسلسل كل سنة). ما بقي جزئيًا في ذلك التاريخ: MVP-AT-01 (مسار الواجهة الكامل)، MVP-AT-13 (المتصفح أثناء تعطل AI)، MVP-AT-17 (إعادة فتح وحدة مدفوعة بعد التجديد)، MVP-AT-08 (الإغلاق المفاجئ وانقطاع الكهرباء). أُغلق دليل MVP-AT-17 لاحقًا في تشغيل 2026-12-19 أدناه، ثم MVP-AT-01 وMVP-AT-13 في القسم 6، ثم MVP-AT-08 في القسم 7.
 
 ## 4. ملاحظات
 
@@ -57,3 +57,10 @@
 - **الأوامر:** `dotnet build Wizz.sln --no-restore --nologo -v q` ثم `dotnet test Wizz.sln --no-build --nologo -v q`.
 - **النتيجة الحرفية:** `Passed!` مع `Failed: 0` و`Skipped: 0` لـ`Wizz.Domain.Tests` (40/40)، و`Wizz.Integration.Tests` (635/635)، و`Wizz.Presentation.Tests` (5/5)؛ المجموع **680/680 ناجحًا، 0 فاشل**.
 - **حدود:** اختبارات المكوّنات تعمل بلا متصفح حقيقي و`JSInteropMode.Loose`؛ `/setup` يعمل عبر HTTP حقيقي مع قاعدة SQLite مؤقتة. لا مُثبت لمتصفح فعلي أو JS تفاعلي أو إغلاق كهربائي؛ رقم الحزمة بقي v0.6.49.
+
+## 7. تحقق 2026-12-20 — الإغلاق المفاجئ لآلة افتراضية وبقاء البيع (MVP-AT-08)
+
+- **البيئة:** آلة Hyper-V من الجيل الثاني باسم `WizzTest` مثبت عليها Windows 11 Pro تثبيتًا غير مراقب، بذاكرة 4GB و4 vCPU وSecure Boot معطّل؛ بيانات الاختبار اصطناعية على قاعدتي SQLite منفصلتين داخل الضيف `C:\WizzTest\db\`، ولم تُستخدم بيانات تاجر حقيقية.
+- **الإجراء:** أداة اختبار مؤقتة مبنية على `CreateSaleUseCase` و`UnitOfWork` و`WizzDbContext` أنشأت قاعدتين بمخزون ابتدائي 10، ثم أجرت في الأولى بيعًا ملتزمًا وفي الثانية بيعًا داخل معاملة مفتوحة غير ملتزمة وأبقت العمليتين حيّتين. عند جهوزية العمليتين أمر المضيف `Stop-VM -Name WizzTest -TurnOff -Force` فقطع تغذية الآلة الافتراضية فورًا، ثم أعيد تشغيلها وأكمل سكربت الضيف التحقق تلقائيًا بعد إقلاع Windows.
+- **النتيجة الحرفية:** `commit.db`: `integrity_check=ok`، `foreign_key_check=ok`، `journal_mode=wal`، `salesCount=1`، `salesForOperation=1`، البيع `28643B80-61E7-4543-B7E2-87C121BC64A4`، المخزون 9؛ وإعادة المحاولة بنفس `OperationId` أعادت البيع نفسه (`beforeCount=1`، `afterCount=1`، `sameSale=true`). و`uncommitted.db`: `integrity_check=ok`، `foreign_key_check=ok`، `salesCount=0`، `salesForOperation=0`، المخزون 10؛ وإعادة المحاولة أنشأت بيعًا واحدًا (`f8c6ad5a-9de0-4720-aa6b-4a3204ddab06`) والمخزون 9. السجلات: `D:\WizzVm\host-run.log` و`D:\WizzVm\guest-entry.log` و`D:\WizzVm\result.json`.
+- **حدود:** تحقق آلي بمسار البيع وقاعدة البيانات، وليس اختبار عدّاد `dotnet test` (بقي 680/680) ولا تشغيل واجهة `Wizz.Presentation` داخل الضيف بعد القطع؛ القطع بأمر Hyper-V على الآلة الافتراضية لا بنزع قابس كهرباء فعلي. لا تغيير كود منتج ولا مخطط ولا حسابات ولا بوابة قبول؛ رقم الحزمة بقي v0.6.49.
