@@ -2,13 +2,14 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Wizz.Presentation.Client\Wizz.Presentation.Client.csproj" />
+    <ProjectReference Include="..\Wizz.Presentation.Client\Wizz.Presentation.Client.csproj" GlobalPropertiesToRemove="PublishSingleFile;IncludeNativeLibrariesForSelfExtract" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
     <!-- قارئ OCR محلي مضمّن؛ يُحمَّل فقط عند تفعيل وحدة قراءة الوثائق -->
     <PackageReference Include="RapidOcrNet" />

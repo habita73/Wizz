@@ -14,13 +14,17 @@ env:
   SOLUTION_FILE: 'Wizz.sln'
   CONFIGURATION: 'Release'
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # ==========================================
   # بناء واختبار
   # ==========================================
   build-and-test:
     name: Build & Test (.NET 10.0.x)
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 30
 
     steps:
@@ -33,7 +37,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
 
       - name: 📦 Restore dependencies
         run: dotnet restore ${{ env.SOLUTION_FILE }}
@@ -87,7 +90,7 @@ jobs:
   # خفض الرقم في ملف خط الأساس مطلوب مع كل إصلاح، ولا يُرفع إلا بقرار موثق من Farid.
   code-analysis:
     name: Code Analysis (StyleCop baseline ratchet)
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 20
     needs: build-and-test
 
@@ -101,7 +104,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
 
       - name: 📦 Restore
         run: dotnet restore ${{ env.SOLUTION_FILE }} 
@@ -169,7 +171,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
 
       - name: 🔍 Check for vulnerable packages
         run: dotnet list ${{ env.SOLUTION_FILE }} package --vulnerable --include-transitive
@@ -202,7 +203,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
 
       - name: 📦 Restore
         run: dotnet restore ${{ env.SOLUTION_FILE }} 

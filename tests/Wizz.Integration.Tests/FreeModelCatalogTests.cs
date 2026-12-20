@@ -59,7 +59,7 @@ public sealed class FreeModelCatalogTests
     public async Task Refresh_FiltersToFreeModelsAndSplitsVisionFromChat()
     {
         var (service, handler) = CreateService(SyntheticCatalog);
-        var snapshot = await service.RefreshAsync();
+        var snapshot = (await service.RefreshAsync())!;
 
         Assert.False(snapshot.HasError);
         Assert.Equal("vendor/free-chat:free", snapshot.SuggestedChatModel);
@@ -88,10 +88,10 @@ public sealed class FreeModelCatalogTests
     public async Task Refresh_OnFailure_KeepsLastSnapshotAndRecordsError()
     {
         var (service, handler) = CreateService(SyntheticCatalog);
-        var good = await service.RefreshAsync();
+        var good = (await service.RefreshAsync())!;
         handler.FailWithTimeout = true;
 
-        var afterFailure = await service.RefreshAsync();
+        var afterFailure = (await service.RefreshAsync())!;
 
         Assert.True(afterFailure.HasError);
         Assert.Equal(good.SuggestedChatModel, afterFailure.SuggestedChatModel);
@@ -111,7 +111,7 @@ public sealed class FreeModelCatalogTests
             var reloaded = second.Cached;
 
             Assert.NotNull(reloaded);
-            Assert.Equal(snapshot.SuggestedChatModel, reloaded!.SuggestedChatModel);
+            Assert.Equal(snapshot!.SuggestedChatModel, reloaded!.SuggestedChatModel);
             Assert.Equal(snapshot.FetchedAt, reloaded.FetchedAt);
         }
         finally

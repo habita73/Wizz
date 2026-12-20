@@ -1684,7 +1684,9 @@
             lastExtractedText = result.RecognizedText;
             captureResult = result.Adjudication;
             lastReaderName = result.ReaderName;
-            decisionReport = DecisionReportBuilder.Build(result.RecognizedText, captureResult.Adjudication);
+            decisionReport = captureResult is null
+                ? null
+                : DecisionReportBuilder.Build(result.RecognizedText, captureResult.Adjudication);
             MeasureAccuracy();
             if (string.IsNullOrWhiteSpace(result.RecognizedText))
             {
