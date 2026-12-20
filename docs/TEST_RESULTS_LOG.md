@@ -78,3 +78,10 @@
 - **الأوامر:** `dotnet build Wizz.sln --no-restore --nologo -v q` ثم `dotnet test Wizz.sln --no-build --nologo -v q`.
 - **النتيجة الحرفية:** `Passed!` مع `Failed: 0` و`Skipped: 0` لـ`Wizz.Domain.Tests` (40/40)، و`Wizz.Integration.Tests` (638/638)، و`Wizz.Presentation.Tests` (5/5)؛ المجموع **683/683 ناجحًا، 0 فاشل** (كان 682).
 - **حدود:** عرض البطاقة والنسبة في متصفح أو جهاز فعلي `NEEDS-VALIDATION`، والنسبة وصفية من المستندات المسجلة فقط ولا تشمل تأخر الموردين أو الموسمية؛ رقم الحزمة بقي v0.6.49.
+
+## 10. تشغيل 2026-12-20 — بعد إضافة قيمة خسارة الإتلاف المقدرة وحجب التكلفة بصلاحية عرض التكلفة
+
+- **التغيير:** أُضيف إلى `WasteMemoryInsightDto` الحقل الاختياري `EstimatedLossValue` يُحسب لحظيًا = الكمية المتلفة × متوسط تكلفة الشراء المرجّح لكل صنف من مستندات الشراء `SHR` غير الملغاة داخل نافذة آخر 90 يومًا (مجموع `LineCost` ÷ مجموع `BaseQuantityDelta` الموجبة)، مقربًا لمنزلتين، أو `null` عند غياب المشتريات. صار `SupplierWasteMemoryService.GetAsync(bool includeCosts)` و`SupplierWasteMemoryRules.Build(..., includeCosts)` يحجبان تكلفة المورد وقيمة الخسارة إلى `null` عند غياب صلاحية `ViewPurchaseCosts`، وتعرض البطاقة «تكلفة الشراء مخفية لعدم صلاحية عرض التكلفة.» بدل الأرقام. لم يُغيَّر مخطط ولا migrations ولا حسابات أموال أو مخزون، والقيمة لا تُخزَّن. أُضيفت 3 اختبارات اصطناعية في `SupplierWasteMemoryRulesTests` (المتوسط المرجّح 10×10 + 5×20 وكمية متلفة 3 = 40.00 مع تجاهل الملغى والقديم، وغياب المشتريات يعطي `null`، وحجب التكلفة عند غياب الصلاحية) واختباران لمكوّن البطاقة في `SupplierWasteMemoryPanelUiTests` (المدير يرى القيمة 20.00 وتكلفة الشراء 100.00، والكاشير لا يرى أي تكلفة).
+- **الأوامر:** `dotnet build Wizz.sln --no-restore --nologo -v q` ثم `dotnet test Wizz.sln --no-build --nologo -v q`.
+- **النتيجة الحرفية:** `Passed!` مع `Failed: 0` و`Skipped: 0` لـ`Wizz.Domain.Tests` (40/40)، و`Wizz.Integration.Tests` (641/641)، و`Wizz.Presentation.Tests` (7/7)؛ المجموع **688/688 ناجحًا، 0 فاشل** (كان 683).
+- **حدود:** عرض البطاقة والقيمة في متصفح أو جهاز فعلي `NEEDS-VALIDATION`، والقيمة تقديرية بمتوسط الشراء ولا تتبع حصة محددة بعد، والتقرير المحاسبي الرسمي للأرباح والخسائر مؤجل؛ رقم الحزمة بقي v0.6.49.

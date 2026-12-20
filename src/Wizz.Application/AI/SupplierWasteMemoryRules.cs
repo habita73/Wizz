@@ -6,15 +6,19 @@ using Wizz.Domain;
 public sealed record SupplierMemoryInsightDto(
     string SupplierName,
     int PurchaseCount,
-    decimal TotalCost,
+    decimal? TotalCost,
     DateOnly LastPurchaseDate);
 
-/// <summary>ملخص حتمي لمادة متلفة/تالفة، محسوب من مستندات الإتلاف والشراء غير الملغاة فقط.</summary>
+/// <summary>
+/// ملخص حتمي لمادة متلفة/تالفة، محسوب من مستندات الإتلاف والشراء غير الملغاة فقط.
+/// EstimatedLossValue تقديري: الكمية المتلفة × متوسط تكلفة الشراء المرجّح داخل النافذة، ولا يُخزَّن.
+/// </summary>
 public sealed record WasteMemoryInsightDto(
     string ProductName,
     decimal TotalQuantity,
     decimal PurchasedQuantity,
     decimal? WasteRatioPercent,
+    decimal? EstimatedLossValue,
     int DocumentCount,
     DateOnly LastWasteDate);
 
@@ -35,25 +39,26 @@ public static class SupplierWasteMemoryRules
         DateOnly windowStart,
         DateOnly windowEnd,
         int maxSuppliers = 5,
-        int maxWaste = 5)
+        int maxWaste = 5,
+        bool includeCosts = true)
     {
         var purchaseList = purchases?.ToList();
         var wasteList = wasteDocuments?.ToList();
-        var suppliers = BuildSuppliers(purchaseList, windowStart, windowEnd, maxSuppliers);
-        var purchasedQuantities = BuildPurchasedQuantities(purchaseList, windowStart, windowEnd);
-        var waste = BuildWaste(wasteList, productNames, purchasedQuantities, windowStart, windowEnd, maxWaste);
+        var suppliers = BuildSuppliers(purchaseList, windowStart, windowEnd, maxSuppliers, includeCosts);
+        var purchaseTotals = BuildPurchaseTotals(purchaseList, windowStart, windowEnd);
+        var waste = BuildWaste(wasteList, productNames, purchaseTotals, windowStart, windowEnd, maxWaste, includeCosts);
         return new SupplierWasteMemoryDto(suppliers, waste);
     }
 
-    private static IReadOnlyDictionary<Guid, decimal> BuildPurchasedQuantities(
+    private static IReadOnlyDictionary<Guid, (decimal Quantity, decimal Cost)> BuildPurchaseTotals(
         IEnumerable<StockDocument>? purchases,
         DateOnly windowStart,
         DateOnly windowEnd)
     {
-        var quantities = new Dictionary<Guid, decimal>();
+        var totals = new Dictionary<Guid, (decimal Quantity, decimal Cost)>();
         if (purchases is null)
         {
-            return quantities;
+            return totals;
         }
 
         foreach (var doc in purchases.Where(d => d.Type == StockDocumentType.Purchase
@@ -68,19 +73,24 @@ public static class SupplierWasteMemoryRules
                     continue;
                 }
 
-                quantities[line.ProductId] = (quantities.TryGetValue(line.ProductId, out var current) ? current : 0m)
-                                             + line.BaseQuantityDelta;
+                var current = totals.TryGetValue(line.ProductId, out var value)
+                    ? value
+                    : (Quantity: 0m, Cost: 0m);
+                totals[line.ProductId] = (
+                    current.Quantity + line.BaseQuantityDelta,
+                    current.Cost + (line.LineCost ?? 0m));
             }
         }
 
-        return quantities;
+        return totals;
     }
 
     private static IReadOnlyList<SupplierMemoryInsightDto> BuildSuppliers(
         IEnumerable<StockDocument>? purchases,
         DateOnly windowStart,
         DateOnly windowEnd,
-        int max)
+        int max,
+        bool includeCosts)
     {
         if (purchases is null || max <= 0)
         {
@@ -97,7 +107,7 @@ public static class SupplierWasteMemoryRules
             .Select(g => new SupplierMemoryInsightDto(
                 g.Key,
                 g.Count(),
-                g.SelectMany(d => d.Lines).Sum(l => l.LineCost ?? 0m),
+                includeCosts ? g.SelectMany(d => d.Lines).Sum(l => l.LineCost ?? 0m) : (decimal?)null,
                 g.Max(d => d.DocumentDate)))
             .OrderByDescending(x => x.PurchaseCount)
             .ThenByDescending(x => x.LastPurchaseDate)
@@ -109,10 +119,11 @@ public static class SupplierWasteMemoryRules
     private static IReadOnlyList<WasteMemoryInsightDto> BuildWaste(
         IEnumerable<StockDocument>? wasteDocuments,
         IReadOnlyDictionary<Guid, string>? productNames,
-        IReadOnlyDictionary<Guid, decimal> purchasedQuantities,
+        IReadOnlyDictionary<Guid, (decimal Quantity, decimal Cost)> purchaseTotals,
         DateOnly windowStart,
         DateOnly windowEnd,
-        int max)
+        int max,
+        bool includeCosts)
     {
         if (wasteDocuments is null || max <= 0)
         {
@@ -151,15 +162,31 @@ public static class SupplierWasteMemoryRules
                 var name = names.TryGetValue(kv.Key, out var n) && !string.IsNullOrWhiteSpace(n)
                     ? n
                     : "منتج غير معروف";
-                var purchased = purchasedQuantities.TryGetValue(kv.Key, out var q) ? q : 0m;
+                var purchased = 0m;
+                var purchasedCost = 0m;
+                if (purchaseTotals.TryGetValue(kv.Key, out var totals))
+                {
+                    purchased = totals.Quantity;
+                    purchasedCost = totals.Cost;
+                }
+
                 decimal? ratio = purchased > 0m
                     ? Math.Round(kv.Value.Qty / purchased * 100m, 1, MidpointRounding.AwayFromZero)
                     : null;
+
+                decimal? estimatedLoss = null;
+                if (includeCosts && purchased > 0m)
+                {
+                    var weightedAverageCost = purchasedCost / purchased;
+                    estimatedLoss = Math.Round(kv.Value.Qty * weightedAverageCost, 2, MidpointRounding.AwayFromZero);
+                }
+
                 return new WasteMemoryInsightDto(
                     name,
                     kv.Value.Qty,
                     purchased,
                     ratio,
+                    estimatedLoss,
                     kv.Value.Docs,
                     kv.Value.Last);
             })

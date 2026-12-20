@@ -86,6 +86,7 @@ internal sealed class UiTestHost : IAsyncDisposable
         services.AddScoped(_ => AutoRoutePriority.Default);
         services.AddScoped<RouteDecisionLog>();
         services.AddScoped<AiRoutePriorityStore>();
+        services.AddScoped<SupplierWasteMemoryService>();
 
         Authorization = Context.AddAuthorization();
     }

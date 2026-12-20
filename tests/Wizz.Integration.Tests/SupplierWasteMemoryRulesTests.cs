@@ -94,6 +94,70 @@ public sealed class SupplierWasteMemoryRulesTests
     }
 
     [Fact]
+    public void BuildWaste_ComputesEstimatedLossAtWeightedAveragePurchaseCost()
+    {
+        var storeId = Guid.NewGuid();
+        var p = Product("لبن");
+        var purchases = new[]
+        {
+            Purchase(storeId, "مورد", Today.AddDays(-3), (p, 10m, 10m)),
+            Purchase(storeId, "مورد", Today.AddDays(-1), (p, 5m, 20m)),
+            VoidedPurchase(storeId, "ملغى", Today.AddDays(-2), (p, 100m, 99m)),
+            Purchase(storeId, "قديم", Today.AddDays(-120), (p, 50m, 99m))
+        };
+        var waste = new[]
+        {
+            Waste(storeId, Today.AddDays(-2), (p, 2m)),
+            Waste(storeId, Today.AddDays(-1), (p, 1m))
+        };
+
+        var result = SupplierWasteMemoryRules.Build(purchases, waste, Names(p), Start, Today);
+
+        var item = Assert.Single(result.Waste);
+        Assert.Equal(3m, item.TotalQuantity);
+        Assert.Equal(15m, item.PurchasedQuantity);
+        // المتوسط المرجح = (10×10 + 5×20) ÷ 15 = 13.3333؛ الخسارة = 3 × 13.3333 = 40.00
+        Assert.Equal(40m, item.EstimatedLossValue);
+    }
+
+    [Fact]
+    public void BuildWaste_EstimatedLossIsNullWhenNoPurchasesInWindow()
+    {
+        var storeId = Guid.NewGuid();
+        var p = Product("خبز");
+        var waste = new[] { Waste(storeId, Today.AddDays(-1), (p, 2m)) };
+
+        var result = SupplierWasteMemoryRules.Build(Array.Empty<StockDocument>(), waste, Names(p), Start, Today);
+
+        var item = Assert.Single(result.Waste);
+        Assert.Equal(2m, item.TotalQuantity);
+        Assert.Equal(0m, item.PurchasedQuantity);
+        Assert.Null(item.EstimatedLossValue);
+    }
+
+    [Fact]
+    public void Build_RedactsCostsWhenNotPermitted()
+    {
+        var storeId = Guid.NewGuid();
+        var p = Product("لبن");
+        var purchases = new[] { Purchase(storeId, "مورد", Today.AddDays(-1), (p, 10m, 10m)) };
+        var waste = new[] { Waste(storeId, Today.AddDays(-1), (p, 2m)) };
+
+        var result = SupplierWasteMemoryRules.Build(
+            purchases, waste, Names(p), Start, Today, includeCosts: false);
+
+        var supplier = Assert.Single(result.Suppliers);
+        Assert.Equal(1, supplier.PurchaseCount);
+        Assert.Null(supplier.TotalCost);
+
+        var item = Assert.Single(result.Waste);
+        Assert.Equal(2m, item.TotalQuantity);
+        Assert.Equal(10m, item.PurchasedQuantity);
+        Assert.Equal(20m, item.WasteRatioPercent);
+        Assert.Null(item.EstimatedLossValue);
+    }
+
+    [Fact]
     public void Build_ExcludesOutsideWindowAndHandlesEmpty()
     {
         var storeId = Guid.NewGuid();
