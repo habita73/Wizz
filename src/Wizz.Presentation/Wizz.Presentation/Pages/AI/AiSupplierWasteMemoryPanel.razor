@@ -49,6 +49,27 @@
             }
             else
             {
+                @if (canViewCosts)
+                {
+                    @if (data.TotalEstimatedLossValue.HasValue)
+                    {
+                        <div class="border rounded p-2 small mb-2 bg-light">
+                            <div class="fw-bold">إجمالي قيمة الخسارة المقدرة في الفترة (بسعر الشراء): @data.TotalEstimatedLossValue.Value.ToString("N2") د.ج</div>
+                            @if (data.UnestimatedWasteProductCount > 0)
+                            {
+                                <div class="text-muted mt-1">لا يشمل الإجمالي @data.UnestimatedWasteProductCount صنفًا بلا مشتريات مسجلة في الفترة.</div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="border rounded p-2 small mb-2 text-muted">إجمالي قيمة الخسارة المقدرة غير متاح: لا توجد مشتريات مسجلة للأصناف المتلفة في الفترة.</div>
+                    }
+                }
+                else
+                {
+                    <div class="small text-muted mb-2">قيمة الخسارة المقدرة مخفية لعدم صلاحية عرض التكلفة.</div>
+                }
                 <div class="d-grid gap-2">
                     @foreach (var item in data.Waste)
                     {

@@ -25,6 +25,7 @@ public sealed class SupplierWasteMemoryPanelUiTests
             var markup = cut.Markup;
             Assert.Contains("قيمة الخسارة المقدرة", markup);
             Assert.Contains("20.00", markup);
+            Assert.Contains("إجمالي قيمة الخسارة المقدرة في الفترة (بسعر الشراء): 20.00", markup);
             Assert.Contains("إجمالي تكلفة الشراء في الفترة: 100.00", markup);
         });
     }
@@ -44,8 +45,10 @@ public sealed class SupplierWasteMemoryPanelUiTests
             var markup = cut.Markup;
             Assert.Contains("إجمالي الكمية المتلفة", markup);
             Assert.DoesNotContain("قيمة الخسارة المقدرة (بسعر الشراء)", markup);
+            Assert.DoesNotContain("إجمالي قيمة الخسارة المقدرة في الفترة", markup);
             Assert.DoesNotContain("إجمالي تكلفة الشراء في الفترة", markup);
             Assert.Contains("تكلفة الشراء مخفية لعدم صلاحية عرض التكلفة.", markup);
+            Assert.Contains("قيمة الخسارة المقدرة مخفية لعدم صلاحية عرض التكلفة.", markup);
         });
     }
 

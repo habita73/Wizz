@@ -22,10 +22,16 @@ public sealed record WasteMemoryInsightDto(
     int DocumentCount,
     DateOnly LastWasteDate);
 
-/// <summary>ملخص الذاكرة المؤسسية المحلية للموردين والإتلاف.</summary>
+/// <summary>
+/// ملخص الذاكرة المؤسسية المحلية للموردين والإتلاف.
+/// TotalEstimatedLossValue يجمع تقدير الخسارة لكل الأصناف المتلفة في النافذة (لا المعروض منها فقط)،
+/// ويكون null عند غياب الصلاحية أو غياب أي صنف متلف له مشتريات مسجلة.
+/// </summary>
 public sealed record SupplierWasteMemoryDto(
     IReadOnlyList<SupplierMemoryInsightDto> Suppliers,
-    IReadOnlyList<WasteMemoryInsightDto> Waste);
+    IReadOnlyList<WasteMemoryInsightDto> Waste,
+    decimal? TotalEstimatedLossValue = null,
+    int UnestimatedWasteProductCount = 0);
 
 /// <summary>
 /// قواعد حتمية للعرض فقط: أرقام قابلة للتحقق من مستندات الشراء والإتلاف القائمة، بلا تعلم وبلا كتابة.
@@ -46,8 +52,12 @@ public static class SupplierWasteMemoryRules
         var wasteList = wasteDocuments?.ToList();
         var suppliers = BuildSuppliers(purchaseList, windowStart, windowEnd, maxSuppliers, includeCosts);
         var purchaseTotals = BuildPurchaseTotals(purchaseList, windowStart, windowEnd);
-        var waste = BuildWaste(wasteList, productNames, purchaseTotals, windowStart, windowEnd, maxWaste, includeCosts);
-        return new SupplierWasteMemoryDto(suppliers, waste);
+        var wasteResult = BuildWaste(wasteList, productNames, purchaseTotals, windowStart, windowEnd, maxWaste, includeCosts);
+        return new SupplierWasteMemoryDto(
+            suppliers,
+            wasteResult.Items,
+            wasteResult.TotalEstimatedLossValue,
+            wasteResult.UnestimatedWasteProductCount);
     }
 
     private static IReadOnlyDictionary<Guid, (decimal Quantity, decimal Cost)> BuildPurchaseTotals(
@@ -116,7 +126,7 @@ public static class SupplierWasteMemoryRules
             .ToList();
     }
 
-    private static IReadOnlyList<WasteMemoryInsightDto> BuildWaste(
+    private static (IReadOnlyList<WasteMemoryInsightDto> Items, decimal? TotalEstimatedLossValue, int UnestimatedWasteProductCount) BuildWaste(
         IEnumerable<StockDocument>? wasteDocuments,
         IReadOnlyDictionary<Guid, string>? productNames,
         IReadOnlyDictionary<Guid, (decimal Quantity, decimal Cost)> purchaseTotals,
@@ -127,7 +137,7 @@ public static class SupplierWasteMemoryRules
     {
         if (wasteDocuments is null || max <= 0)
         {
-            return Array.Empty<WasteMemoryInsightDto>();
+            return (Array.Empty<WasteMemoryInsightDto>(), null, 0);
         }
 
         var names = productNames ?? new Dictionary<Guid, string>();
@@ -156,7 +166,11 @@ public static class SupplierWasteMemoryRules
             }
         }
 
-        return items
+        var totalEstimatedLoss = 0m;
+        var hasEstimatedLoss = false;
+        var unestimatedCount = 0;
+
+        var allItems = items
             .Select(kv =>
             {
                 var name = names.TryGetValue(kv.Key, out var n) && !string.IsNullOrWhiteSpace(n)
@@ -181,6 +195,19 @@ public static class SupplierWasteMemoryRules
                     estimatedLoss = Math.Round(kv.Value.Qty * weightedAverageCost, 2, MidpointRounding.AwayFromZero);
                 }
 
+                if (includeCosts)
+                {
+                    if (estimatedLoss.HasValue)
+                    {
+                        totalEstimatedLoss += estimatedLoss.Value;
+                        hasEstimatedLoss = true;
+                    }
+                    else
+                    {
+                        unestimatedCount++;
+                    }
+                }
+
                 return new WasteMemoryInsightDto(
                     name,
                     kv.Value.Qty,
@@ -190,10 +217,20 @@ public static class SupplierWasteMemoryRules
                     kv.Value.Docs,
                     kv.Value.Last);
             })
+            .ToList();
+
+        var topItems = allItems
             .OrderByDescending(x => x.TotalQuantity)
             .ThenByDescending(x => x.LastWasteDate)
             .ThenBy(x => x.ProductName, StringComparer.OrdinalIgnoreCase)
             .Take(max)
             .ToList();
+
+        return (
+            topItems,
+            includeCosts && hasEstimatedLoss
+                ? Math.Round(totalEstimatedLoss, 2, MidpointRounding.AwayFromZero)
+                : null,
+            unestimatedCount);
     }
 }

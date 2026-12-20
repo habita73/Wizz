@@ -56,6 +56,8 @@ public sealed class SupplierWasteMemoryRulesTests
         Assert.Equal(2, result.Waste[1].DocumentCount);
         Assert.Equal(0m, result.Waste[1].PurchasedQuantity);
         Assert.Null(result.Waste[1].WasteRatioPercent);
+        Assert.Null(result.TotalEstimatedLossValue);
+        Assert.Equal(2, result.UnestimatedWasteProductCount);
     }
 
     [Fact]
@@ -118,6 +120,8 @@ public sealed class SupplierWasteMemoryRulesTests
         Assert.Equal(15m, item.PurchasedQuantity);
         // المتوسط المرجح = (10×10 + 5×20) ÷ 15 = 13.3333؛ الخسارة = 3 × 13.3333 = 40.00
         Assert.Equal(40m, item.EstimatedLossValue);
+        Assert.Equal(40m, result.TotalEstimatedLossValue);
+        Assert.Equal(0, result.UnestimatedWasteProductCount);
     }
 
     [Fact]
@@ -133,6 +137,8 @@ public sealed class SupplierWasteMemoryRulesTests
         Assert.Equal(2m, item.TotalQuantity);
         Assert.Equal(0m, item.PurchasedQuantity);
         Assert.Null(item.EstimatedLossValue);
+        Assert.Null(result.TotalEstimatedLossValue);
+        Assert.Equal(1, result.UnestimatedWasteProductCount);
     }
 
     [Fact]
@@ -155,6 +161,28 @@ public sealed class SupplierWasteMemoryRulesTests
         Assert.Equal(10m, item.PurchasedQuantity);
         Assert.Equal(20m, item.WasteRatioPercent);
         Assert.Null(item.EstimatedLossValue);
+        Assert.Null(result.TotalEstimatedLossValue);
+        Assert.Equal(0, result.UnestimatedWasteProductCount);
+    }
+
+    [Fact]
+    public void BuildWaste_TotalEstimatedLossCoversAllWastedProductsBeyondDisplayLimit()
+    {
+        var storeId = Guid.NewGuid();
+        var products = Enumerable.Range(1, 6).Select(i => Product($"صنف {i}")).ToArray();
+        var purchases = products.Select(p =>
+            Purchase(storeId, "مورد", Today.AddDays(-2), (p, 10m, 10m))).ToArray();
+        var waste = products.Select(p =>
+            Waste(storeId, Today.AddDays(-1), (p, 1m))).ToArray();
+
+        var result = SupplierWasteMemoryRules.Build(
+            purchases, waste, Names(products), Start, Today, maxSuppliers: 5, maxWaste: 1);
+
+        Assert.Single(result.Waste);
+        Assert.Equal(10m, result.Waste[0].EstimatedLossValue);
+        // الإجمالي يشمل كل الأصناف المتلفة (6 × 10) لا المعروض منها فقط
+        Assert.Equal(60m, result.TotalEstimatedLossValue);
+        Assert.Equal(0, result.UnestimatedWasteProductCount);
     }
 
     [Fact]
