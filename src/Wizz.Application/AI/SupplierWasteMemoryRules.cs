@@ -9,10 +9,12 @@ public sealed record SupplierMemoryInsightDto(
     decimal TotalCost,
     DateOnly LastPurchaseDate);
 
-/// <summary>ملخص حتمي لمادة متلفة/تالفة، محسوب من مستندات الإتلاف غير الملغاة فقط.</summary>
+/// <summary>ملخص حتمي لمادة متلفة/تالفة، محسوب من مستندات الإتلاف والشراء غير الملغاة فقط.</summary>
 public sealed record WasteMemoryInsightDto(
     string ProductName,
     decimal TotalQuantity,
+    decimal PurchasedQuantity,
+    decimal? WasteRatioPercent,
     int DocumentCount,
     DateOnly LastWasteDate);
 
@@ -35,9 +37,43 @@ public static class SupplierWasteMemoryRules
         int maxSuppliers = 5,
         int maxWaste = 5)
     {
-        var suppliers = BuildSuppliers(purchases, windowStart, windowEnd, maxSuppliers);
-        var waste = BuildWaste(wasteDocuments, productNames, windowStart, windowEnd, maxWaste);
+        var purchaseList = purchases?.ToList();
+        var wasteList = wasteDocuments?.ToList();
+        var suppliers = BuildSuppliers(purchaseList, windowStart, windowEnd, maxSuppliers);
+        var purchasedQuantities = BuildPurchasedQuantities(purchaseList, windowStart, windowEnd);
+        var waste = BuildWaste(wasteList, productNames, purchasedQuantities, windowStart, windowEnd, maxWaste);
         return new SupplierWasteMemoryDto(suppliers, waste);
+    }
+
+    private static IReadOnlyDictionary<Guid, decimal> BuildPurchasedQuantities(
+        IEnumerable<StockDocument>? purchases,
+        DateOnly windowStart,
+        DateOnly windowEnd)
+    {
+        var quantities = new Dictionary<Guid, decimal>();
+        if (purchases is null)
+        {
+            return quantities;
+        }
+
+        foreach (var doc in purchases.Where(d => d.Type == StockDocumentType.Purchase
+                                                 && !d.IsVoided
+                                                 && d.DocumentDate >= windowStart
+                                                 && d.DocumentDate <= windowEnd))
+        {
+            foreach (var line in doc.Lines)
+            {
+                if (line.BaseQuantityDelta <= 0m)
+                {
+                    continue;
+                }
+
+                quantities[line.ProductId] = (quantities.TryGetValue(line.ProductId, out var current) ? current : 0m)
+                                             + line.BaseQuantityDelta;
+            }
+        }
+
+        return quantities;
     }
 
     private static IReadOnlyList<SupplierMemoryInsightDto> BuildSuppliers(
@@ -73,6 +109,7 @@ public static class SupplierWasteMemoryRules
     private static IReadOnlyList<WasteMemoryInsightDto> BuildWaste(
         IEnumerable<StockDocument>? wasteDocuments,
         IReadOnlyDictionary<Guid, string>? productNames,
+        IReadOnlyDictionary<Guid, decimal> purchasedQuantities,
         DateOnly windowStart,
         DateOnly windowEnd,
         int max)
@@ -114,7 +151,17 @@ public static class SupplierWasteMemoryRules
                 var name = names.TryGetValue(kv.Key, out var n) && !string.IsNullOrWhiteSpace(n)
                     ? n
                     : "منتج غير معروف";
-                return new WasteMemoryInsightDto(name, kv.Value.Qty, kv.Value.Docs, kv.Value.Last);
+                var purchased = purchasedQuantities.TryGetValue(kv.Key, out var q) ? q : 0m;
+                decimal? ratio = purchased > 0m
+                    ? Math.Round(kv.Value.Qty / purchased * 100m, 1, MidpointRounding.AwayFromZero)
+                    : null;
+                return new WasteMemoryInsightDto(
+                    name,
+                    kv.Value.Qty,
+                    purchased,
+                    ratio,
+                    kv.Value.Docs,
+                    kv.Value.Last);
             })
             .OrderByDescending(x => x.TotalQuantity)
             .ThenByDescending(x => x.LastWasteDate)

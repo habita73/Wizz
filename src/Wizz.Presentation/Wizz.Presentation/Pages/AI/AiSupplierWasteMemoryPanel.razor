@@ -48,7 +48,16 @@
                         <div class="border rounded p-2 small">
                             <div class="fw-bold">@item.ProductName</div>
                             <div class="mt-1">آخر إتلاف: @item.LastWasteDate.ToString("yyyy-MM-dd") • عدد المستندات: @item.DocumentCount</div>
-                            <div class="text-muted mt-1">إجمالي الكمية المتلفة: @item.TotalQuantity.ToString("N2") — محسوب من مستندات الإتلاف المحلية.</div>
+                            <div class="mt-1">المشتريات في الفترة: @item.PurchasedQuantity.ToString("N2")</div>
+                            @if (item.WasteRatioPercent.HasValue)
+                            {
+                                <div class="mt-1">نسبة الإتلاف إلى المشتريات في الفترة: @(item.WasteRatioPercent.Value.ToString("N1"))%</div>
+                            }
+                            else
+                            {
+                                <div class="mt-1 text-muted">نسبة الإتلاف غير متاحة: لا توجد مشتريات مسجلة لهذا الصنف في الفترة.</div>
+                            }
+                            <div class="text-muted mt-1">إجمالي الكمية المتلفة: @item.TotalQuantity.ToString("N2") — محسوب من مستندات الإتلاف والشراء المحلية.</div>
                         </div>
                     }
                 </div>

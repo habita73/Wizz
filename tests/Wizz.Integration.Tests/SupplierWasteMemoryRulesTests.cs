@@ -54,6 +54,43 @@ public sealed class SupplierWasteMemoryRulesTests
         Assert.Equal("لبن", result.Waste[1].ProductName);
         Assert.Equal(3m, result.Waste[1].TotalQuantity);
         Assert.Equal(2, result.Waste[1].DocumentCount);
+        Assert.Equal(0m, result.Waste[1].PurchasedQuantity);
+        Assert.Null(result.Waste[1].WasteRatioPercent);
+    }
+
+    [Fact]
+    public void BuildWaste_ComputesRatioFromNonVoidedPurchasesInWindow()
+    {
+        var storeId = Guid.NewGuid();
+        var p1 = Product("لبن");
+        var p2 = Product("خبز");
+        var purchases = new[]
+        {
+            Purchase(storeId, "مورد", Today.AddDays(-3), (p1, 10m, 10m)),
+            Purchase(storeId, "مورد", Today.AddDays(-1), (p1, 5m, 10m)),
+            Purchase(storeId, "مورد", Today.AddDays(-2), (p2, 3m, 5m)),
+            VoidedPurchase(storeId, "ملغى", Today.AddDays(-2), (p1, 100m, 10m)),
+            Purchase(storeId, "قديم", Today.AddDays(-120), (p1, 50m, 10m))
+        };
+        var waste = new[]
+        {
+            Waste(storeId, Today.AddDays(-2), (p1, 2m)),
+            Waste(storeId, Today.AddDays(-1), (p1, 1m)),
+            Waste(storeId, Today.AddDays(-1), (p2, 1m))
+        };
+
+        var result = SupplierWasteMemoryRules.Build(purchases, waste, Names(p1, p2), Start, Today);
+
+        Assert.Equal(2, result.Waste.Count);
+        var milk = Assert.Single(result.Waste, w => w.ProductName == "لبن");
+        Assert.Equal(3m, milk.TotalQuantity);
+        Assert.Equal(15m, milk.PurchasedQuantity);
+        Assert.Equal(20m, milk.WasteRatioPercent);
+
+        var bread = Assert.Single(result.Waste, w => w.ProductName == "خبز");
+        Assert.Equal(1m, bread.TotalQuantity);
+        Assert.Equal(3m, bread.PurchasedQuantity);
+        Assert.Equal(33.3m, bread.WasteRatioPercent);
     }
 
     [Fact]

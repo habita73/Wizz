@@ -23,6 +23,7 @@
   "mvp_status": "APPROVED",
   "mvp_baseline": "Owner-approved local-first Windows sales core P0; P1 modules optional; execution authorization remains limited to D-21, D-22, D-30, D-31, D-32 and D-34 (full Phase 3), plus the D-33 presentation-only UI scope. D-36 roadmap Phase 1 (embedded strengthening) was authorized and executed on 2026-11-18; roadmap phases 2 to 5 were additionally authorized and executed on 2026-11-18 with a single consolidated authorization and the recommended choices, with cloud sharing built but both toggles disabled and no transmission. Phase 6 remains deferred. General execution authorization stays NOT AUTHORIZED beyond these documented limited scopes. Document-capture text-input layer (option A) was authorized and executed on 2026-11-18 under a scoped grant; no library, no framework change, no database write, and no gate elevated. Built-in Windows OCR capture was authorized and executed on 2026-11-19 under a scoped grant (choice 1): Windows-only server target, phone kept monitoring-only, OCR produces raw text only under sole embedded adjudication, no library or model file added, no database write, no gate elevated.",
   "change_summary": [
+    "2026-12-20 adds a read-only waste-to-purchase ratio to the local supplier/waste memory card: WasteMemoryInsightDto gains PurchasedQuantity and WasteRatioPercent, purchased quantities are summed per product from non-voided SHR purchase documents inside the same 90-day window (positive BaseQuantityDelta), and the ratio is rounded to one decimal or null when no purchase exists in the window. Display-only; no table, schema, write, learning, sync or external transmission. Added 1 synthetic test in SupplierWasteMemoryRulesTests. Verification: dotnet build Wizz.sln --no-restore --nologo -v q = 0 errors; dotnet test Wizz.sln --no-build --nologo -v q = 40 domain + 638 integration + 5 presentation = 683/683 passed, 0 failed (previous 682); version remains v0.6.49. Browser/device rendering and real-data ratio behaviour remain NEEDS-VALIDATION.",
     "2026-12-20 adds a read-only proactive guardian alert for debts due today or within the next 3 days (GuardianAlertKind.UpcomingDebt, UpcomingDebtSample, GuardianAlertRules.UpcomingDebts; GuardianAlertService reuses GetOutstandingAsync(overdueOnly:false) and feeds both overdue and upcoming rules under the same ManageCashDrawer permission). Display-only in the existing AiGuardianPanel; no notification, background service, collection, database write, schema change, new table or package; no acceptance gate elevated. Added 2 synthetic tests in GuardianAlertRulesTests and extended the empty-data test. Verification: dotnet build Wizz.sln --no-restore --nologo -v q = 0 errors; dotnet test Wizz.sln --no-build --nologo -v q = 40 domain + 637 integration + 5 presentation = 682/682 passed, 0 failed (previous 680); version remains v0.6.49. Browser/device rendering remains NEEDS-VALIDATION.",
     "2026-12-20 closes MVP-AT-08 with explicit full Farid authorization: in an isolated Hyper-V Generation 2 VM (unattended Windows 11 Pro, 4 GB RAM, 4 vCPU, Secure Boot off, separate synthetic SQLite databases), a test harness built from the product's own CreateSaleUseCase, UnitOfWork, WizzDbContext and SQLite schema seeded stock 10, committed a sale of 150 (stock 9) and opened a second sale inside an uncommitted transaction; both processes stayed alive until the host forced power-off with Stop-VM -WizzTest -TurnOff -Force. After Windows reboot the guest script verified: commit.db integrity_check ok, foreign_key_check ok, journal_mode wal, salesCount 1, saleItemsCount 1, shiftsCount 1, stock 9, saleId 28643B80-61E7-4543-B7E2-87C121BC64A4, and retry with the same OperationId returned the same sale (salesCount unchanged); uncommitted.db integrity_check ok, foreign_key_check ok, salesCount 0, stock 10 (full rollback), and retry with the same OperationId created exactly one sale f8c6ad5a-9de0-4720-aa6b-4a3204ddab06 with stock 9. No product code, schema, migrations, money or stock logic changed; dotnet test remains 680/680 passed (40 domain + 635 integration + 5 presentation), 0 failed. docs/MVP_ACCEPTANCE_EVIDENCE.md, docs/DECISIONS_AND_OPEN_GATES.md and docs/TEST_RESULTS_LOG.md updated; version remains v0.6.49. Limits: VM-level power cut (not a physical plug or UPS), no published Wizz.Presentation UI run inside the guest after the cut, and no printer/scanner trial.",
     "2026-12-20 closes MVP-AT-01 and MVP-AT-13 with explicit Farid authorization: added tests/Wizz.Presentation.Tests (bUnit 2.15.2, Microsoft.AspNetCore.Mvc.Testing 10.0.14, temporary SQLite) to Wizz.sln with five tests covering /setup over real HTTP (first admin, cookie, hashed password, audit, redirect, second setup blocked), SettingsDashboard store save and cashier creation/permission denial with audits, and NewSale completing a cash sale while IModelRouter/IAiSettingsProvider/ILlmProviderFactory/IQuotaTracker throw on any call (CallCount 0). Fixed Setup.razor swallowing NavigationException during Static SSR redirect. No schema/migration/money/stock change. Verification: dotnet build Wizz.sln --no-restore --nologo -v q = 0 errors; dotnet test Wizz.sln --no-build --nologo -v q = 40 domain + 635 integration + 5 presentation = 680/680 passed, 0 failed. docs/MVP_ACCEPTANCE_EVIDENCE.md, docs/DECISIONS_AND_OPEN_GATES.md, docs/TEST_RESULTS_LOG.md and README updated; version remains v0.6.49.",
@@ -126,6 +127,7 @@
     "Excluded from scope: sync, cloud, phone/multi-device, supplier ledger, debt collection, cash refund for MRB, inventory valuation/profit, and editing documents after creation."
   ],
   "review_findings": [
+    "2026-12-20 adds a waste-to-purchase ratio to the existing read-only supplier/waste memory. It uses non-voided SHR purchase lines in the same 90-day window as the waste documents, shows null when no purchase is recorded, and never writes, learns, syncs or sends data. Browser/device rendering and real-data ratio behaviour remain NEEDS-VALIDATION.",
     "2026-12-20 adds an upcoming-debt guardian alert using existing outstanding credit sales. It is display-only, gated by ManageCashDrawer like overdue debt, and shows debts due today or within 3 days; no notification, background run, collection action, schema change or gate elevation. Browser/device behavior remains NEEDS-VALIDATION.",
     "2026-12-20 records real VM-level forced power-off evidence closing MVP-AT-08: after Stop-VM -TurnOff -Force, the committed sale persisted once with stock 9 while the uncommitted transaction fully rolled back (0 sales, stock 10), both databases reported integrity_check ok and foreign_key_check ok, and OperationId retry created no duplicate. All acceptance criteria in docs/MVP_ACCEPTANCE_EVIDENCE.md are now AUTOMATED (20), with only MVP-AT-02 manual and MVP-AT-07 deferred; no partial criteria remain. Limits: Hyper-V power cut rather than a physical power cord or UPS, published UI not launched in the guest after the cut; no gate elevated.",
     "2026-12-20 records automated UI-level evidence closing MVP-AT-01 and MVP-AT-13 (bUnit components plus real HTTP /setup and temporary SQLite; no real browser or JS engine). Fixed Setup.razor NavigationException propagation. Only MVP-AT-08 remains partial (forced device shutdown/power loss); MVP-AT-02 remains manual; real network loss stays DEFERRED; no acceptance gate elevated.",
@@ -196,7 +198,7 @@
     },
     {
       "path": "MANIFEST.json",
-      "size_bytes": 94113,
+      "size_bytes": 95319,
       "sha256": "bb4f60fa89bb4c9a842c217a7e727668378d3238ed5e6ff8f4c1d4a7659dc836"
     },
     {
@@ -431,8 +433,8 @@
     },
     {
       "path": "PACK_MANIFEST_v0.6.49.json",
-      "size_bytes": 67160,
-      "sha256": "d0da851df0a67c6cf9ac569fa39d00603c36c52ec64687ae07f0b1d3eab6ca94"
+      "size_bytes": 68366,
+      "sha256": "dc8bf8b1d8e2d57d2b07cea3e669d617bdf0cfda5955ccf10cc700de1e6b03e8"
     },
     {
       "path": "PACK_MANIFEST_v0.6.5.json",
@@ -467,7 +469,7 @@
     {
       "path": "README.md",
       "size_bytes": 15402,
-      "sha256": "f6f595c31e2fe8625622adb3856900d01f89c99e98e85ae85523cbf54b2bc741"
+      "sha256": "31460d1fbc7aea49e4d8938f94739d4fbc722aa1f1244f8c900bd3caee0c5f03"
     },
     {
       "path": "archive/PACK_MANIFEST_v0.3.9.json",
@@ -761,8 +763,8 @@
     },
     {
       "path": "docs/DECISIONS_AND_OPEN_GATES.md",
-      "size_bytes": 199924,
-      "sha256": "94b55a34d2799c44eefd825e1ea444344d06edaca4c1df3ad743824e7b3cb972"
+      "size_bytes": 201902,
+      "sha256": "6b6357f6574523f647b7099a6f651b75998067ecce6e23860a596c64f0710cf4"
     },
     {
       "path": "docs/FINAL_HANDOFF_AND_CLOSEOUT_v0.5.4.md",
@@ -786,8 +788,8 @@
     },
     {
       "path": "docs/TEST_RESULTS_LOG.md",
-      "size_bytes": 10962,
-      "sha256": "0f20f5ef72f9d7ed24ec0027e194f9bd33bc7b685770031d0601019b1b1d5777"
+      "size_bytes": 12812,
+      "sha256": "022cb540af2d205ed7530f09d4cf5f9e184394dc95a19d777d50ce852953b593"
     },
     {
       "path": "docs/STOCK_AND_DOCUMENTS_MODEL_AR.md",
@@ -831,8 +833,8 @@
     },
     {
       "path": "docs/proposals/LEAP_GOALS_NEAR_TERM_ROADMAP_PROPOSED_AR.md",
-      "size_bytes": 22369,
-      "sha256": "dcd0b2eec52920f9bd8c16b18e8502cbf1eaf7f664a74e3ab40796ebc1dc7790"
+      "size_bytes": 22948,
+      "sha256": "e46803b404b28e9b2e7f4021a147daaf128f2a8e8d0cc911e5cd3c794e44f14d"
     },
     {
       "path": "docs/proposals/OCR_REAL_PHOTO_GATE_PROTOCOL_PROPOSED_AR.md",
@@ -871,8 +873,8 @@
     },
     {
       "path": "src/Wizz.Application/AI/SupplierWasteMemoryRules.cs",
-      "size_bytes": 4930,
-      "sha256": "d9d4ebd4ae6c74d46c55a7421bdbc5b843bb7ffcf6e475676980fb2c6aee3a4e"
+      "size_bytes": 6774,
+      "sha256": "fa05b7321916a7dcd8cdd23fa65e4d7d00312da808ca446cbdd6e99b1802e5d4"
     },
     {
       "path": "src/Wizz.Application/AI/SupplierWasteMemoryService.cs",
@@ -881,13 +883,13 @@
     },
     {
       "path": "src/Wizz.Presentation/Wizz.Presentation/Pages/AI/AiSupplierWasteMemoryPanel.razor",
-      "size_bytes": 3790,
-      "sha256": "1b3c78aecfae9ff67d7b30c0f4650306b9b2fa7681158f6954eb74e06eca25cb"
+      "size_bytes": 4515,
+      "sha256": "4c271fe96cefe3b063335e7f75ea85fb1748b0a86daffb123f52a10def53690d"
     },
     {
       "path": "tests/Wizz.Integration.Tests/SupplierWasteMemoryRulesTests.cs",
-      "size_bytes": 4834,
-      "sha256": "12e7112a6bf9eae6c0a0f61c116492691d078d6ec4993176855237440fa96b05"
+      "size_bytes": 6430,
+      "sha256": "cc457f2e51936bc6541dfa62e7c931798e9343e28c8237c0fbed6de84b1e7b02"
     },
     {
       "path": "tools/verify-docs-manifest.ps1",
