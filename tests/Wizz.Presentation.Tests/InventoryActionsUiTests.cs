@@ -1,0 +1,192 @@
+using Bunit;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.EntityFrameworkCore;
+using Wizz.Domain;
+using Wizz.Presentation.Components.Pages;
+using Wizz.Presentation.Pages.Products;
+using Wizz.Presentation.Pages.Sales;
+
+namespace Wizz.Presentation.Tests;
+
+/// <summary>
+/// واجهة المرتجع المخزني (MRB) والإتلاف (ITL) وصفحة الخطأ العربية:
+/// الأزرار تظهر لأصحاب الصلاحية فقط، والتنفيذ يحفظ مستندًا حقيقيًا ويعدّل الرصيد.
+/// </summary>
+public sealed class InventoryActionsUiTests
+{
+    [Fact]
+    public void ErrorPage_IsArabicAndDoesNotExposeDevelopmentDetails()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = context.Render<Error>();
+
+        Assert.Contains("حدث خطأ غير متوقع", cut.Markup);
+        Assert.Contains("العودة إلى الرئيسية", cut.Markup);
+        Assert.Contains("href=\"/\"", cut.Markup);
+        Assert.DoesNotContain("Development Mode", cut.Markup);
+        Assert.DoesNotContain("An error occurred", cut.Markup);
+        Assert.DoesNotContain("Request ID", cut.Markup);
+    }
+
+    [Fact]
+    public async Task SalesHistory_ManagerReturnsItems_CreatesMrbDocumentAndRestoresStock()
+    {
+        await using var host = await UiTestHost.CreateAsync();
+        var store = await host.SeedStoreAsync(inventoryEnabled: true);
+        var product = await host.SeedProductAsync(
+            name: "منتج مرتجع اصطناعي",
+            retailPrice: 150m,
+            wholesalePrice: 120m,
+            stockQuantity: 46m,
+            barcode: "UI-RET-001");
+        var manager = await host.SeedUserAsync(UserRole.Manager, "manager.returns");
+        host.SignIn(manager);
+
+        var saleId = await host.WithDbAsync(async db =>
+        {
+            var unitId = product.Units[0].Id;
+            var item = new SaleItem(product.Id, unitId, 4m, 150m, false);
+            var sale = new Sale(
+                store.Id,
+                manager.Id,
+                new[] { item },
+                0m,
+                600m,
+                PaymentMethod.Cash,
+                operationId: Guid.NewGuid());
+            db.Sales.Add(sale);
+            await db.SaveChangesAsync();
+            return sale.Id;
+        });
+
+        var cut = host.Context.Render<SalesHistory>();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[title^='مرتجع']")));
+        await cut.Find("button[title^='مرتجع']").ClickAsync(new MouseEventArgs());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("#return-qty-0"));
+            Assert.Contains("منتج مرتجع اصطناعي", cut.Markup);
+        });
+
+        cut.Find("#return-qty-0").Change("2");
+        cut.Find("#return-reason").Change("الزبون أرجع قطعتين");
+        await cut.Find("#submit-return").ClickAsync(new MouseEventArgs());
+
+        var document = await host.WithDbAsync(db => db.StockDocuments
+            .AsNoTracking()
+            .Include(d => d.Lines)
+            .SingleAsync(d => d.Type == StockDocumentType.SalesReturn));
+        Assert.StartsWith("MRB-", document.Number);
+        Assert.Equal(saleId, document.ReferenceSaleId);
+        Assert.Equal("الزبون أرجع قطعتين", document.Reason);
+        Assert.Equal(manager.Id, document.CreatedByUserId);
+        Assert.Equal(2m, document.Lines.Single().Quantity);
+
+        var updated = await host.WithDbAsync(db => db.Products.AsNoTracking().SingleAsync(p => p.Id == product.Id));
+        Assert.Equal(48m, updated.StockQuantity);
+
+        var audit = await host.WithDbAsync(db => db.AuditLogs
+            .SingleAsync(a => a.Action == AuditAction.SalesReturnCreated));
+        Assert.Equal(AuditOutcome.Success, audit.Outcome);
+        Assert.Equal(manager.Id, audit.UserId);
+        Assert.Contains(document.Number, audit.Details ?? string.Empty);
+
+        Assert.Contains(host.Context.JSInterop.Invocations["alert"],
+            call => call.Arguments.Count > 0 && (call.Arguments[0]?.ToString() ?? string.Empty).Contains(document.Number));
+    }
+
+    [Fact]
+    public async Task SalesHistory_CashierDoesNotSeeReturnAction()
+    {
+        await using var host = await UiTestHost.CreateAsync();
+        var store = await host.SeedStoreAsync(inventoryEnabled: true);
+        var product = await host.SeedProductAsync(stockQuantity: 46m, barcode: "UI-RET-002");
+        var cashier = await host.SeedUserAsync(UserRole.Cashier, "cashier.no.return");
+        host.SignIn(cashier);
+
+        await host.WithDbAsync(async db =>
+        {
+            var item = new SaleItem(product.Id, product.Units[0].Id, 4m, 150m, false);
+            var sale = new Sale(
+                store.Id,
+                cashier.Id,
+                new[] { item },
+                0m,
+                600m,
+                PaymentMethod.Cash,
+                operationId: Guid.NewGuid());
+            db.Sales.Add(sale);
+            await db.SaveChangesAsync();
+            return 0;
+        });
+
+        var cut = host.Context.Render<SalesHistory>();
+        cut.WaitForAssertion(() => Assert.Contains("600.00", cut.Markup)); // يضمن تحميل الجدول
+        Assert.Empty(cut.FindAll("button[title^='مرتجع']"));
+    }
+
+    [Fact]
+    public async Task ProductsList_ManagerRecordsWaste_CreatesItlDocumentAndDecreasesStock()
+    {
+        await using var host = await UiTestHost.CreateAsync();
+        await host.SeedStoreAsync(inventoryEnabled: true);
+        var product = await host.SeedProductAsync(
+            name: "منتج إتلاف اصطناعي",
+            retailPrice: 200m,
+            wholesalePrice: 170m,
+            stockQuantity: 10m,
+            barcode: "UI-ITL-001");
+        var manager = await host.SeedUserAsync(UserRole.Manager, "manager.waste");
+        host.SignIn(manager);
+
+        var cut = host.Context.Render<ProductsList>();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[title='تسجيل إتلاف']")));
+        await cut.Find("button[title='تسجيل إتلاف']").ClickAsync(new MouseEventArgs());
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("#waste-qty")));
+        cut.Find("#waste-qty").Change("3");
+        cut.Find("#waste-reason").Change("كسر أثناء الترتيب");
+        await cut.Find("#submit-waste").ClickAsync(new MouseEventArgs());
+
+        var document = await host.WithDbAsync(db => db.StockDocuments
+            .AsNoTracking()
+            .Include(d => d.Lines)
+            .SingleAsync(d => d.Type == StockDocumentType.Waste));
+        Assert.StartsWith("ITL-", document.Number);
+        Assert.Equal("كسر أثناء الترتيب", document.Reason);
+        Assert.Equal(manager.Id, document.CreatedByUserId);
+        var line = document.Lines.Single();
+        Assert.Equal(3m, line.Quantity);
+        Assert.Equal(-3m, line.BaseQuantityDelta);
+
+        var updated = await host.WithDbAsync(db => db.Products.AsNoTracking().SingleAsync(p => p.Id == product.Id));
+        Assert.Equal(7m, updated.StockQuantity);
+
+        var audit = await host.WithDbAsync(db => db.AuditLogs
+            .SingleAsync(a => a.Action == AuditAction.WasteRecorded));
+        Assert.Equal(AuditOutcome.Success, audit.Outcome);
+        Assert.Equal(manager.Id, audit.UserId);
+        Assert.Contains(document.Number, audit.Details ?? string.Empty);
+
+        Assert.Contains(host.Context.JSInterop.Invocations["alert"],
+            call => call.Arguments.Count > 0 && (call.Arguments[0]?.ToString() ?? string.Empty).Contains(document.Number));
+    }
+
+    [Fact]
+    public async Task ProductsList_CashierDoesNotSeeWasteOrAdjustActions()
+    {
+        await using var host = await UiTestHost.CreateAsync();
+        await host.SeedStoreAsync(inventoryEnabled: true);
+        await host.SeedProductAsync(name: "منتج بلا صلاحية إتلاف", barcode: "UI-ITL-002");
+        var cashier = await host.SeedUserAsync(UserRole.Cashier, "cashier.no.waste");
+        host.SignIn(cashier);
+
+        var cut = host.Context.Render<ProductsList>();
+        cut.WaitForAssertion(() => Assert.Contains("منتج بلا صلاحية إتلاف", cut.Markup));
+        Assert.Empty(cut.FindAll("button[title='تسجيل إتلاف']"));
+        Assert.Empty(cut.FindAll("button[title='جرد المخزون']"));
+    }
+}

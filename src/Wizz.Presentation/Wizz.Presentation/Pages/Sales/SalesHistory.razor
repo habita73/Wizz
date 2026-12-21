@@ -9,6 +9,7 @@
 @inject Wizz.Application.Receipts.ThermalReceiptService ReceiptPrinter
 @inject Wizz.Application.UseCases.Sales.ModifySaleUseCase ModifySaleUseCase
 @inject Wizz.Application.UseCases.Sales.CancelSaleUseCase CancelSaleUseCase
+@inject Wizz.Application.UseCases.StockDocuments.CreateSalesReturnUseCase CreateSalesReturnUseCase
 @inject Wizz.Application.UseCases.Receipt.GenerateReceiptUseCase GenerateReceiptUseCase
 @inject Wizz.Presentation.Services.DirectReceiptPrinter DirectReceiptPrinter
 @inject IJSRuntime JS
@@ -130,6 +131,13 @@ else
                                         <Authorized>
                                             <button class="btn btn-outline-danger" @onclick="() => OpenCancelSale(sale.Id)" title="إلغاء">
                                                 <WizzIcon Icon="ban" Size="16" Title="إلغاء" />
+                                            </button>
+                                        </Authorized>
+                                    </AuthorizeView>
+                                    <AuthorizeView Policy="@PermissionPolicy.ModifySale">
+                                        <Authorized>
+                                            <button class="btn btn-outline-info" @onclick="() => OpenSalesReturn(sale)" title="مرتجع (إرجاع أصناف إلى المخزون)">
+                                                <WizzIcon Icon="undo" Size="16" Title="مرتجع" />
                                             </button>
                                         </Authorized>
                                     </AuthorizeView>
@@ -281,6 +289,72 @@ else
     </div>
 }
 
+@if (returningSaleId.HasValue && saleBeingReturned != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">مرتجع البيع — @returningSaleId.Value.ToString("N")[..8].ToUpperInvariant()</h5>
+                    <button type="button" class="btn-close" @onclick="CloseSalesReturn"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info small mb-3">
+                        <strong>ماذا سيحدث:</strong> تُعاد الكميات المحددة إلى المخزون بمستند مرتجع موثّق (MRB) مع ذكر السبب، بلا ردّ نقدي.
+                        لا يمكن أن يتجاوز المجموع الكمية المباعة ناقص المرتجعات السابقة، ويُقبل فقط للبيع المكتمل الذي خُصم مخزونه وخارج نافذة تعديل الوردية.
+                    </div>
+                    @if (returnLines.Count == 0)
+                    {
+                        <div class="alert alert-warning small mb-0">لا توجد أصناف مخزنية في هذا البيع يمكن ارتجاعها.</div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive mb-3">
+                            <table class="table table-sm table-bordered align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>المنتج</th>
+                                        <th class="text-center">الوحدة</th>
+                                        <th class="text-center">الكمية المباعة</th>
+                                        <th class="text-center">الكمية المرتجعة</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < returnLines.Count; i++)
+                                    {
+                                        var returnLine = returnLines[i];
+                                        <tr>
+                                            <td>@returnLine.ProductName</td>
+                                            <td class="text-center">@returnLine.UnitSymbol</td>
+                                            <td class="text-center">@returnLine.SoldQuantity.ToString("0.###")</td>
+                                            <td class="text-center" style="max-width: 9rem;">
+                                                <input id="return-qty-@i" type="number" step="0.001" min="0" max="@returnLine.SoldQuantity"
+                                                       class="form-control form-control-sm text-center" @bind="returnLine.Quantity" />
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">سبب المرتجع <span class="text-danger">*</span></label>
+                            <input id="return-reason" type="text" class="form-control" placeholder="مثال: الزبون أرجع المنتج" @bind="returnReason" />
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseSalesReturn">إلغاء</button>
+                    <button id="submit-return" type="button" class="btn btn-warning" @onclick="SubmitSalesReturn"
+                            disabled="@(savingReturn || returnLines.Count == 0)">
+                        @if (savingReturn) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                        تسجيل المرتجع
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @if (receipt != null)
 {
     <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
@@ -379,6 +453,22 @@ else
     private string cancellationReason = "";
     private string modificationReason = "";
     private bool savingCancellation;
+
+    private Guid? returningSaleId;
+    private Sale? saleBeingReturned;
+    private List<ReturnLineInput> returnLines = new();
+    private string returnReason = "";
+    private bool savingReturn;
+
+    private sealed class ReturnLineInput
+    {
+        public Guid ProductId { get; set; }
+        public Guid UnitId { get; set; }
+        public string ProductName { get; set; } = "";
+        public string UnitSymbol { get; set; } = "";
+        public decimal SoldQuantity { get; set; }
+        public decimal Quantity { get; set; }
+    }
 
     private sealed class EditLineInput
     {
@@ -770,6 +860,115 @@ else
     private async Task CancelSale(Guid saleId)
     {
         await OpenCancelSale(saleId);
+    }
+
+    private async Task OpenSalesReturn(Sale sale)
+    {
+        if (!await CurrentUser.HasPermissionAsync(Permission.ModifySale))
+        {
+            await DenyAsync("محاولة فتح مرتجع بيع دون صلاحية", "Sale", sale.Id);
+            return;
+        }
+
+        var lines = sale.Items
+            .Where(i => !(i.Product?.IsService ?? false))
+            .GroupBy(i => new { i.ProductId, i.UnitId })
+            .Select(g => new ReturnLineInput
+            {
+                ProductId = g.Key.ProductId,
+                UnitId = g.Key.UnitId,
+                ProductName = g.First().Product?.Name ?? "منتج غير معروف",
+                UnitSymbol = g.First().Unit?.Symbol ?? "وحدة",
+                SoldQuantity = g.Sum(x => x.Quantity),
+                Quantity = 0m,
+            })
+            .ToList();
+
+        if (lines.Count == 0)
+        {
+            await JS.InvokeVoidAsync("alert", "لا توجد أصناف مخزنية في هذا البيع يمكن ارتجاعها.");
+            return;
+        }
+
+        returningSaleId = sale.Id;
+        saleBeingReturned = sale;
+        returnLines = lines;
+        returnReason = "";
+        savingReturn = false;
+    }
+
+    private void CloseSalesReturn()
+    {
+        returningSaleId = null;
+        saleBeingReturned = null;
+        returnLines = new();
+        returnReason = "";
+        savingReturn = false;
+    }
+
+    private async Task SubmitSalesReturn()
+    {
+        if (returningSaleId is null || saleBeingReturned is null) return;
+
+        if (!await CurrentUser.HasPermissionAsync(Permission.ModifySale))
+        {
+            await DenyAsync("محاولة تسجيل مرتجع بيع دون صلاحية", "Sale", returningSaleId.Value);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(returnReason))
+        {
+            await JS.InvokeVoidAsync("alert", "سبب المرتجع مطلوب");
+            return;
+        }
+
+        var lines = returnLines
+            .Where(l => l.Quantity > 0)
+            .Select(l => new Wizz.Application.DTOs.SalesReturnLineInputDto(l.ProductId, l.UnitId, l.Quantity))
+            .ToList();
+        if (lines.Count == 0)
+        {
+            await JS.InvokeVoidAsync("alert", "أدخل كمية أكبر من صفر لصنف واحد على الأقل");
+            return;
+        }
+
+        savingReturn = true;
+        try
+        {
+            var actorId = await CurrentUser.IdAsync();
+            var reason = returnReason.Trim();
+            var result = await CreateSalesReturnUseCase.ExecuteAsync(
+                returningSaleId.Value, lines, reason, actorId);
+
+            if (!result.IsSuccess)
+            {
+                await JS.InvokeVoidAsync("alert", $"تعذر تسجيل المرتجع: {string.Join(" | ", result.Errors)}");
+                return;
+            }
+
+            var document = result.Value;
+            await Audit.LogAsync(new AuditEntry(
+                AuditAction.SalesReturnCreated,
+                AuditOutcome.Success,
+                actorId,
+                await CurrentUser.UsernameAsync(),
+                "Sale",
+                returningSaleId.Value.ToString(),
+                $"مستند المرتجع {document.Number} — السبب: {reason}"));
+
+            await JS.InvokeVoidAsync("alert",
+                $"تم تسجيل المرتجع {document.Number} وإعادة الكميات إلى المخزون.");
+            CloseSalesReturn();
+            await LoadSales();
+        }
+        catch (Exception ex)
+        {
+            await JS.InvokeVoidAsync("alert", $"خطأ غير متوقع: {ex.Message}");
+        }
+        finally
+        {
+            savingReturn = false;
+        }
     }
 
     private async Task DenyAsync(string details, string entityType, Guid entityId)

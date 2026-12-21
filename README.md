@@ -6,7 +6,7 @@
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/habita73/wizz/ci.yml?branch=main&logo=github-actions&logoColor=white)](https://github.com/habita73/wizz/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-703%2F703%20passing-brightgreen?logo=xunit&logoColor=white)](https://github.com/habita73/wizz/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-708%2F708%20passing-brightgreen?logo=xunit&logoColor=white)](https://github.com/habita73/wizz/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-coming%20soon-yellow)](https://github.com/habita73/wizz/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?logo=opensourceinitiative&logoColor=white)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/habita73/wizz?style=social)](https://github.com/habita73/wizz/stargazers)
@@ -94,7 +94,7 @@ Wizz.sln
 └── tests/
     ├── Wizz.Domain.Tests/        ✅ 40 اختبار للنواة المالية
     ├── Wizz.Integration.Tests/   ✅ 654 اختبار تكامل (بيع، آجل، إيصال، SQLite، نسخ احتياطي، مستندات مخزون، وردية كاشير ومرتجع، صندوق ومشتريات، تقرير أرباح وخسائر تقديري، تنبيهات ومذكرات محلية للعرض، منع تكرار الباركود، منع تكرار البيع عند إعادة المحاولة (مفتاح العملية محفوظ في المتصفح أيضًا)، بقاء البيع النقدي والآجل بعد إغلاق الاتصال وإعادة فتحه، وتحقق ميداني من إيقاف الخادم المحلي وإعادة تشغيله)
-    └── Wizz.Presentation.Tests/  ✅ 9 اختبارات واجهة (مسار /setup عبر HTTP حقيقي، إعدادات المتجر والمستخدمين والصلاحيات، ومسار البيع أثناء تعطل خدمات AI، وعرض تقرير الأرباح والخسائر التقديري وحجبه عن غير المصرح لهم)
+    └── Wizz.Presentation.Tests/  ✅ 14 اختبار واجهة (مسار /setup عبر HTTP حقيقي، إعدادات المتجر والمستخدمين والصلاحيات، ومسار البيع أثناء تعطل خدمات AI، وعرض تقرير الأرباح والخسائر التقديري وحجبه عن غير المصرح لهم، وإظهار المرتجع والإتلاف وإخفاؤهما عن الكاشير، وصفحة الخطأ العربية)
 ```
 
 ### التحقق من التوثيق

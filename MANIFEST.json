@@ -1,8 +1,8 @@
 {
   "package": "Vent au comptoir Documentation Pack",
-  "version": "0.6.49",
-  "date": "2026-12-16",
-  "status": "SALE_OPERATION_KEY_RESTORE_FIELD_VERIFIED",
+  "version": "0.6.50",
+  "date": "2026-12-21",
+  "status": "RETURN_WASTE_UI_AND_ARABIC_ERROR_PAGE_ADDED",
   "execution_authorized": false,
   "active_files": [
     "README.md",
@@ -23,6 +23,7 @@
   "mvp_status": "APPROVED",
   "mvp_baseline": "Owner-approved local-first Windows sales core P0; P1 modules optional; execution authorization remains limited to D-21, D-22, D-30, D-31, D-32 and D-34 (full Phase 3), plus the D-33 presentation-only UI scope. D-36 roadmap Phase 1 (embedded strengthening) was authorized and executed on 2026-11-18; roadmap phases 2 to 5 were additionally authorized and executed on 2026-11-18 with a single consolidated authorization and the recommended choices, with cloud sharing built but both toggles disabled and no transmission. Phase 6 remains deferred. General execution authorization stays NOT AUTHORIZED beyond these documented limited scopes. Document-capture text-input layer (option A) was authorized and executed on 2026-11-18 under a scoped grant; no library, no framework change, no database write, and no gate elevated. Built-in Windows OCR capture was authorized and executed on 2026-11-19 under a scoped grant (choice 1): Windows-only server target, phone kept monitoring-only, OCR produces raw text only under sole embedded adjudication, no library or model file added, no database write, no gate elevated.",
   "change_summary": [
+    "2026-12-21 adds the missing interface for sales returns and waste plus an Arabic error page with explicit Farid authorization (the three-point order): SalesHistory.razor now shows a return action for completed sales under ModifySale with stock line items (product, unit, sold quantity) and required return quantity and reason, a note that MRB is stock-only with no cash refund, calls CreateSalesReturnUseCase, logs SalesReturnCreated=32 and shows the document number; ProductsList.razor shows a record-waste action under ManageProducts with unit, quantity, required reason, current stock and a note that ITL decreases stock, calls RecordWasteUseCase, logs WasteRecorded=33 and shows the document number; both re-check permission inside handlers and reject services and non-stock products; AuditAction gains int values SalesReturnCreated=32 and WasteRecorded=33 with no migration; SaleRepository.GetByDateRangeAsync includes Product and Unit for sale lines; Components/Pages/Error.razor is rewritten in Arabic with AuthLayout and AllowAnonymous, a reassurance that data is intact, links to home and new sale, an optional support reference, and no exception details or Development Mode. Added 5 bUnit tests in InventoryActionsUiTests.cs and registered the use cases in PresentationTestSupport.cs. Verification: dotnet build Wizz.sln -c Release --no-restore = 0 errors; dotnet test Wizz.sln -c Release --no-build = 40 domain + 654 integration + 14 presentation = 708/708 passed, 0 failed (previous 703); republished publish/wizz-win-x64-v0.6.50-trial.zip (146.2 MB, 333 files, sha256 0f05503783121239b36484f7b0c06f2f25440332a3aa40075b3cce05a44b5d92) and smoke-tested /Error 200 in Arabic without Development Mode, /setup 200 and site.css 76,548 bytes. No schema, migration, money or stock logic change; no gate or acceptance status elevated; version v0.6.50. Limits: UI tests run under bUnit without a real browser; in-VM browser verification of the new buttons and dialogs and the error page remains NEEDS-VALIDATION.",
     "2026-12-20 verifies the published v0.6.49 trial package on the existing Hyper-V test VM WizzTest (Windows 11 Pro 10.0.26300, 4 vCPU, 4 GB RAM, no .NET installed): attached the NIC to Default Switch, copied publish/wizz-win-x64-v0.6.49-trial.zip (sha256 8f00c951c0c33cb1cd1550fc7416571f57462bf05bab52db8a07f0a3fd4d0b8a confirmed inside guest), extracted 333 files to C:\\WizzTrial\\app, started via Start-Wizz-Trial.cmd and on 0.0.0.0:5183, created synthetic admin vmadmin via /setup (200), verified dashboard, static assets (site.css 76,548 bytes; blazor.web.js 200,648 bytes) and /reports profit-loss view rendered all zero values without errors, verified /setup redirects after initialization and logout/login works after app restart (data persisted), and verified the app stays alive serving /login 200 and site.css with the guest NIC disabled (offline), then restored the NIC and stopped the app and VM. Browser interaction was driven from the host browser over Default Switch, not inside guest Edge; physical printer/scanner, signed installer, and full UI sale/purchase/shift flow in the VM remain unverified. Updated docs/TEST_RESULTS_LOG.md (section 16) and docs/FIELD_TRIAL_CHECKLIST.md; no acceptance/gate status change; version remains v0.6.49; not pushed (GitHub is repository/versioning only).",
     "2026-12-20 repairs the local CI gate and prepares a trial package and field checklist: diagnosed GitHub Actions failures as an account billing lock on the GitHub side (outside the repository, requires Farid; all last 100 runs failed with no steps, annotation says the job was not started because the account is locked due to a billing issue), moved build-and-test and code-analysis to windows-latest with bash defaults, removed setup-dotnet cache (no packages.lock.json), upgraded ASP.NET Core/Blazor and Mvc.Testing packages 10.0.14 to 10.0.16 to clear high-severity GHSA-rqwp-67g9-2w53 (NU1903), fixed 5 CS8602 warnings in AIChat.razor and FreeModelCatalogTests.cs without behavior change, added EnableWindowsTargeting to Wizz.Presentation and GlobalPropertiesToRemove for the Blazor client reference so PublishSingleFile succeeds. Local CI-equivalent verification: Release build 0 errors, 0 CS/NU warnings, 630 unique SA diagnostics vs baseline 4919, 0 vulnerable packages, Release tests 703/703. Published local trial zip publish/wizz-win-x64-v0.6.49-trial.zip (146.2 MB, 333 files, sha256 8f00c951c0c33cb1cd1550fc7416571f57462bf05bab52db8a07f0a3fd4d0b8a) with Start-Wizz-Trial.cmd and TRIAL-README.txt, extracted and smoke-tested (setup 200, static assets served, browser login and D-44 profit-loss values verified) and documented the working-directory requirement. Added docs/FIELD_TRIAL_CHECKLIST.md (PROPOSED field trial aid). No acceptance or gate status change; version remains v0.6.49. Limits: clean Windows machine, installer, printer/scanner, legal/tax review and live GitHub runner execution remain unverified.",
     "2026-12-20 verifies the D-44 estimated Profit and Loss report in a real browser session (embedded Chromium in the OpenCode desktop app) against an isolated synthetic SQLite database seeded through real use cases (purchase 25 kg at 100.00, sale 10 kg at 150.00, waste 2 kg): /reports showed net sales 1,500.00, estimated COGS 1,000.00, estimated gross profit 500.00, estimated waste loss 200.00 and estimated net result 300.00 with RTL Arabic rendering. Discovered and fixed low contrast on the emphasized result row: table-primary was not themed for dark mode in site.css, so it is now added to the themed table classes (background var(--wizz-primary-light), text var(--wizz-text)). Also corrected README test counts (654 integration, 9 presentation) and synced docs/MVP_ACCEPTANCE_EVIDENCE.md (section 10.4) and docs/TEST_RESULTS_LOG.md (section 14). No schema, migration, money or stock logic change; no gate or acceptance status change. Verification: dotnet build 0 errors; dotnet test = 40 domain + 654 integration + 9 presentation = 703/703 passed, 0 failed; version remains v0.6.49. Limits: embedded Chromium with synthetic data on port 5199, not merchant hardware, Edge, printer or scanner.",
@@ -208,7 +209,7 @@
     },
     {
       "path": "MANIFEST.json",
-      "size_bytes": 107163,
+      "size_bytes": 111049,
       "sha256": "ac6b6832a428eb41cdbc0293612e3bb0837269173567513bb7851ad3051d4582"
     },
     {
@@ -478,8 +479,8 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 15788,
-      "sha256": "f6053aa8fcfd01e27984a55bded5823f6f7c5d30ead5143abd71de7e9b370fab"
+      "size_bytes": 15910,
+      "sha256": "d8c2e46cf5365f81bb0d034a0c81adad7b5f5325573b9e8865588604ab636372"
     },
     {
       "path": "archive/PACK_MANIFEST_v0.3.9.json",
@@ -773,8 +774,8 @@
     },
     {
       "path": "docs/DECISIONS_AND_OPEN_GATES.md",
-      "size_bytes": 215913,
-      "sha256": "e3ec6320fe192cbcdc5364e81ce7eb132f335f0fea14b381cc8e68afe598e302"
+      "size_bytes": 220299,
+      "sha256": "98a899799c809b14752efd9a1d2603d5864f3f6d29b6986d7c33ff438b5b5356"
     },
     {
       "path": "docs/FINAL_HANDOFF_AND_CLOSEOUT_v0.5.4.md",
@@ -783,8 +784,8 @@
     },
     {
       "path": "docs/MVP_ACCEPTANCE_EVIDENCE.md",
-      "size_bytes": 54490,
-      "sha256": "e33732ae9ef63c1e3d77374afa0a85d32af6ec6a01060a98bc5c14cd8f8bfd5f"
+      "size_bytes": 54177,
+      "sha256": "669c96eda03819f4509fec41005c082ea7470b55478062279251a2d8226f934f"
     },
     {
       "path": "docs/MVP_AND_ACCEPTANCE.md",
@@ -798,13 +799,13 @@
     },
     {
       "path": "docs/TEST_RESULTS_LOG.md",
-      "size_bytes": 34927,
-      "sha256": "0b635c519b66639b9921c17c3ae5c4a15e31680a983ee0f17c3c2a26c83a5c83"
+      "size_bytes": 40270,
+      "sha256": "560ce88e6037d07730e4c015533e2a05354b40933fa1cd4b0cc959306230e192"
     },
     {
       "path": "docs/FIELD_TRIAL_CHECKLIST.md",
-      "size_bytes": 12716,
-      "sha256": "af35adc54813f9ce6deb37ad59b2b54e405f9c981d6456ec1d75a50467f05111"
+      "size_bytes": 13571,
+      "sha256": "fd7a86f6484451c82a31753f6e9a0e4dbffa37080c759e607d5ec32cd858f4db"
     },
     {
       "path": "docs/STOCK_AND_DOCUMENTS_MODEL_AR.md",
@@ -940,6 +941,46 @@
       "path": "tests/Wizz.Integration.Tests/ProfitLossRulesTests.cs",
       "size_bytes": 11905,
       "sha256": "1b4ec33d7656c242db8c60b86f8c5e318dfc22d9273cc38200418efa168a0f61"
+    },
+    {
+      "path": "src/Wizz.Domain/AuditLog.cs",
+      "size_bytes": 3102,
+      "sha256": "86c1b7bf5027f2024dbe24aff0d5dfb43fc10b5c2ec5657cafb60a19e2b0ea2f"
+    },
+    {
+      "path": "src/Wizz.Infrastructure/Repositories/SaleRepository.cs",
+      "size_bytes": 7811,
+      "sha256": "1fb2d8b59ac33a1c46d43ad76001e38f846e4b4b93d543b262a92b86f1208670"
+    },
+    {
+      "path": "src/Wizz.Presentation/Wizz.Presentation/Components/Pages/Error.razor",
+      "size_bytes": 1613,
+      "sha256": "c44b8254214148cd4b07afd560dd27aac05b943986ab2fd33c917e7da541d729"
+    },
+    {
+      "path": "src/Wizz.Presentation/Wizz.Presentation/Pages/Products/ProductsList.razor",
+      "size_bytes": 39962,
+      "sha256": "85b66b7e85a519dcb6e2fb713ddbd39011a8c56663e89a8c4710bae8f3043cb3"
+    },
+    {
+      "path": "src/Wizz.Presentation/Wizz.Presentation/Pages/Sales/SalesHistory.razor",
+      "size_bytes": 47291,
+      "sha256": "c730e28691b073842b1c33b95b7b9d9dfe98e7d6e324fcdcb6d018aabc466fb6"
+    },
+    {
+      "path": "tests/Wizz.Presentation.Tests/PresentationTestSupport.cs",
+      "size_bytes": 17575,
+      "sha256": "3f8322fbe3bdfbd1913ebb77d5360e87a20889588c2867efacc6494b507ab73f"
+    },
+    {
+      "path": "tests/Wizz.Presentation.Tests/InventoryActionsUiTests.cs",
+      "size_bytes": 8449,
+      "sha256": "df371b1d9d7a73c008636b10f1f39f99871fb6ed9ec3f75f16e008bd76c4a009"
+    },
+    {
+      "path": "PACK_MANIFEST_v0.6.50.json",
+      "size_bytes": 83116,
+      "sha256": "eb9142738b51d2ace6d3edb58a69af8d311b9ee8bb1f6f148a6c927ea586107b"
     }
   ],
   "limited_execution_authorizations": [
@@ -961,5 +1002,5 @@
     "v0.6.18 owner-authorized enablement of the local document-text input layer over the existing perception core (option A of DOCUMENT_CAPTURE_ENABLEMENT_AUTHORIZATION_REQUEST_AR.md): standard .NET only, no target-framework change, no database writes, no external transmission, and no elevation of any NEEDS-VALIDATION gate. Camera/OCR capture, external libraries and phase 6 remain out of scope.",
     "v0.6.19 owner-authorized use of the built-in Windows OCR reader (choice 1 of WINDOWS_OCR_AUTHORIZATION_REQUEST_AR.md): server target framework net10.0-windows10.0.19041.0, phone kept monitoring-only with manual text input as its only capture path; OCR yields raw text only and the embedded adjudicator stays the sole authority for every final number, with no database write and no external transmission; NEEDS-VALIDATION gates remain open and phase 6 deferred."
   ],
-  "preservation_note": "v0.5.4 retained as prior baseline; v0.6.0 adds the documents-as-truth model and design; v0.6.1 records the Phase 1 implementation and corrects the README test claims; v0.6.2 records the Phase 2 implementation (cashier shift, close gate, MRB); v0.6.3 records the H-04 security implementation; v0.6.4 records the routing correction applied on top of H-04; v0.6.5 records the standing communication-style rule requested by the owner; v0.6.6 records the owner-authorized quick settings panel and the sale draft; v0.6.7 records the owner-ordered page-not-found screen and the removal of the dead stock-movements button; v0.6.8 records the owner-ordered expansion of the quick settings and the evenly distributed, collapsible settings groups; v0.6.9 records the owner-ordered close-on-outside-click and close-on-lost-focus behavior of the quick settings panel; v0.6.10 records the owner-ordered removal of the large blank gap inside the AI assistant settings card, the wrapping of the AI route badges, and the direct link to the assistant card; v0.6.11 records the owner-ordered theme persistence across page navigation and the removal of the wide sidebar band in a narrow window; v0.6.12 records the owner-ordered consistent stock action icons and the narrow-layout hamburger icon with a side drawer that does not move the content; v0.6.13 records the owner-ordered condensation of the overlapping narrow-layout top-bar labels into icon indicators with titles; v0.6.14 records the owner-authorized full Phase 3 (cash drawer and cash counting, SHR purchases, cash/purchases UI and reports, permissions, audit, migration and tests); v0.6.15 records the owner-approved next-generation AI assistant architecture (D-36) and its integration into PROJECT_RULES.md 0.3.1, with language priority and the approved privacy wording, as a documentation-only change with no implementation authorization; v0.6.16 records the owner-authorized execution of roadmap Phase 1 (embedded-assistant strengthening) with synthetic-data tests; v0.6.17 records the owner-authorized execution of roadmap phases 2 to 5 with a consolidated authorization and the recommended choices (cloud sharing built but off, no transmission); v0.6.18 records the owner-authorized document-text input layer (option A) with no library, no framework change, and no DB write; v0.6.19 records the owner-authorized Windows OCR capture (choice 1) with Windows-only server target and manual-only phone capture; v0.6.20-0.6.35 record the approved near-term leap-goal plan and its first executed steps through OCR gate closure; v0.6.36 records the owner-authorized full exceptions-only view and one-tap confirmation before sale save, plus repair of corrupted manifest files. v0.6.39 records owner-authorized local supplier/waste memory (read-only, from existing SHR/ITL documents, 90-day window) with synthetic tests and 637/637 verified total."
+  "preservation_note": "v0.5.4 retained as prior baseline; v0.6.0 adds the documents-as-truth model and design; v0.6.1 records the Phase 1 implementation and corrects the README test claims; v0.6.2 records the Phase 2 implementation (cashier shift, close gate, MRB); v0.6.3 records the H-04 security implementation; v0.6.4 records the routing correction applied on top of H-04; v0.6.5 records the standing communication-style rule requested by the owner; v0.6.6 records the owner-authorized quick settings panel and the sale draft; v0.6.7 records the owner-ordered page-not-found screen and the removal of the dead stock-movements button; v0.6.8 records the owner-ordered expansion of the quick settings and the evenly distributed, collapsible settings groups; v0.6.9 records the owner-ordered close-on-outside-click and close-on-lost-focus behavior of the quick settings panel; v0.6.10 records the owner-ordered removal of the large blank gap inside the AI assistant settings card, the wrapping of the AI route badges, and the direct link to the assistant card; v0.6.11 records the owner-ordered theme persistence across page navigation and the removal of the wide sidebar band in a narrow window; v0.6.12 records the owner-ordered consistent stock action icons and the narrow-layout hamburger icon with a side drawer that does not move the content; v0.6.13 records the owner-ordered condensation of the overlapping narrow-layout top-bar labels into icon indicators with titles; v0.6.14 records the owner-authorized full Phase 3 (cash drawer and cash counting, SHR purchases, cash/purchases UI and reports, permissions, audit, migration and tests); v0.6.15 records the owner-approved next-generation AI assistant architecture (D-36) and its integration into PROJECT_RULES.md 0.3.1, with language priority and the approved privacy wording, as a documentation-only change with no implementation authorization; v0.6.16 records the owner-authorized execution of roadmap Phase 1 (embedded-assistant strengthening) with synthetic-data tests; v0.6.17 records the owner-authorized execution of roadmap phases 2 to 5 with a consolidated authorization and the recommended choices (cloud sharing built but off, no transmission); v0.6.18 records the owner-authorized document-text input layer (option A) with no library, no framework change, and no DB write; v0.6.19 records the owner-authorized Windows OCR capture (choice 1) with Windows-only server target and manual-only phone capture; v0.6.20-0.6.35 record the approved near-term leap-goal plan and its first executed steps through OCR gate closure; v0.6.36 records the owner-authorized full exceptions-only view and one-tap confirmation before sale save, plus repair of corrupted manifest files. v0.6.39 records owner-authorized local supplier/waste memory (read-only, from existing SHR/ITL documents, 90-day window) with synthetic tests and 637/637 verified total. v0.6.50 records the owner-authorized presentation-only UI for MRB sales returns and ITL waste (permission-gated, re-checked in handlers), the Arabic /Error page with no Development Mode text, audit actions 32 and 33 without schema change, five new bUnit tests (708/708 total) and the v0.6.50 trial package."
 }

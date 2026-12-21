@@ -87,6 +87,8 @@ public enum AuditAction
     ModuleEnabled = 29,
     ModuleDisabled = 30,
     DebtPaymentRecorded = 31,
+    SalesReturnCreated = 32,
+    WasteRecorded = 33,
 }
 
 /// <summary>نتيجة الإجراء المسجل.</summary>

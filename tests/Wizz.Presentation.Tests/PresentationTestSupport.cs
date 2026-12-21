@@ -14,6 +14,7 @@ using Wizz.Application.DTOs;
 using Wizz.Application.Receipts;
 using Wizz.Application.Security;
 using Wizz.Application.Reports;
+using Wizz.Application.UseCases.Products;
 using Wizz.Application.UseCases.Receipt;
 using Wizz.Application.UseCases.Reports;
 using Wizz.Application.UseCases.Sales;
@@ -96,6 +97,13 @@ internal sealed class UiTestHost : IAsyncDisposable
         services.AddScoped<GetProfitLossReportUseCase>();
         services.AddScoped<ReportExportService>();
         services.AddScoped<GetStoreSettingsUseCase>();
+        services.AddScoped<ModifySaleUseCase>();
+        services.AddScoped<CancelSaleUseCase>();
+        services.AddScoped<CreateSalesReturnUseCase>();
+        services.AddScoped<RecordWasteUseCase>();
+        services.AddScoped<CreateProductUseCase>();
+        services.AddScoped<UpdateProductUseCase>();
+        services.AddScoped<AdjustStockUseCase>();
 
         Authorization = Context.AddAuthorization();
     }

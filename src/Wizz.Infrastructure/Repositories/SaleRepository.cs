@@ -33,6 +33,9 @@ public sealed class SaleRepository : ISaleRepository
     public async Task<IReadOnlyList<Sale>> GetByDateRangeAsync(DateTime from, DateTime to, CancellationToken ct = default)
         => await _db.Sales
             .Include(s => s.Items)
+                .ThenInclude(i => i.Product)
+            .Include(s => s.Items)
+                .ThenInclude(i => i.Unit)
             .Where(s => s.SaleDate >= from && s.SaleDate <= to)
             .OrderByDescending(s => s.SaleDate)
             .ToListAsync(ct);

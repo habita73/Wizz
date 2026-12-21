@@ -10,6 +10,7 @@
 @inject Wizz.Application.UseCases.Products.CreateProductUseCase CreateProductUseCase
 @inject Wizz.Application.UseCases.Products.UpdateProductUseCase UpdateProductUseCase
 @inject Wizz.Application.UseCases.Products.AdjustStockUseCase AdjustStockUseCase
+@inject Wizz.Application.UseCases.StockDocuments.RecordWasteUseCase RecordWasteUseCase
 @inject IJSRuntime JS
 <h2 class="d-flex align-items-center gap-2">
     <WizzIcon Icon="package" Size="24" />
@@ -155,6 +156,9 @@ else
                                         {
                                             <button class="btn btn-outline-secondary" @onclick="() => OpenAdjust(product)" title="جرد المخزون">
                                                 <WizzIcon Icon="clipboard-check" Size="16" Title="جرد المخزون" />
+                                            </button>
+                                            <button class="btn btn-outline-danger" @onclick="() => OpenWaste(product)" title="تسجيل إتلاف">
+                                                <WizzIcon Icon="trash" Size="16" Title="تسجيل إتلاف" />
                                             </button>
                                         }
                                     </Authorized>
@@ -334,6 +338,53 @@ else
     </div>
 }
 
+@if (wastingProduct != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">تسجيل إتلاف — @wastingProduct.Name</h5>
+                    <button type="button" class="btn-close" @onclick="CloseWaste"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted mb-3">
+                        الرصيد الحالي:
+                        <strong>@wastingProduct.StockQuantity.ToString("N2") @(wastingProduct.BaseUnit?.Symbol ?? "")</strong>
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label" for="waste-unit">وحدة الكمية <span class="text-danger">*</span></label>
+                        <select id="waste-unit" class="form-select" @bind="wasteUnitString">
+                            @foreach (var unit in wastingProduct.Units)
+                            {
+                                <option value="@unit.Id">@unit.Name (@unit.Symbol)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="waste-qty">كمية الإتلاف <span class="text-danger">*</span></label>
+                        <input id="waste-qty" type="number" step="0.001" min="0.001" class="form-control" @bind="wasteQuantity" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="waste-reason">سبب الإتلاف <span class="text-danger">*</span></label>
+                        <input id="waste-reason" type="text" class="form-control" placeholder="مثال: كسر، تلف، انتهاء صلاحية" @bind="wasteReason" />
+                    </div>
+                    <div class="alert alert-warning small mb-0">
+                        يُنقص المخزون بالكمية المدخلة ويُسجَّل بمستند إتلاف موثّق (ITL) برقم وسبب ومستخدم.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseWaste">إلغاء</button>
+                    <button id="submit-waste" type="button" class="btn btn-danger" @onclick="SaveWaste" disabled="@savingWaste">
+                        @if (savingWaste) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                        تسجيل الإتلاف
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     private List<Wizz.Application.DTOs.ProductDto> allProducts = new();
     private List<Wizz.Application.DTOs.ProductDto> products = new();
@@ -361,6 +412,12 @@ else
     private decimal adjustQuantity;
     private string adjustReason = "";
     private bool savingAdjust;
+
+    private Wizz.Application.DTOs.ProductDto? wastingProduct;
+    private string wasteUnitString = "";
+    private decimal wasteQuantity;
+    private string wasteReason = "";
+    private bool savingWaste;
 
     protected override async Task OnInitializedAsync()
     {
@@ -713,6 +770,110 @@ else
         adjustingProduct = null;
         adjustReason = "";
         adjustQuantity = 0m;
+    }
+
+    private async Task OpenWaste(Wizz.Application.DTOs.ProductDto product)
+    {
+        if (!await EnsureCanManageAsync("محاولة فتح إتلاف دون صلاحية", product.Id.ToString()))
+        {
+            return;
+        }
+
+        if (product.IsService)
+        {
+            await JS.InvokeVoidAsync("alert", "الخدمات لا تملك مخزوناً — لا يمكن تسجيل إتلاف لها.");
+            return;
+        }
+
+        if (!inventoryEnabled)
+        {
+            await JS.InvokeVoidAsync("alert", "تتبع المخزون معطّل في المتجر — لا تُسجَّل مستندات إتلاف.");
+            return;
+        }
+
+        wastingProduct = product;
+        wasteUnitString = (product.BaseUnit?.Id ?? product.Units.FirstOrDefault()?.Id ?? Guid.Empty).ToString();
+        wasteQuantity = 0m;
+        wasteReason = "";
+        savingWaste = false;
+    }
+
+    private void CloseWaste()
+    {
+        wastingProduct = null;
+        wasteUnitString = "";
+        wasteQuantity = 0m;
+        wasteReason = "";
+        savingWaste = false;
+    }
+
+    private async Task SaveWaste()
+    {
+        if (wastingProduct == null) return;
+
+        if (!await EnsureCanManageAsync("محاولة تسجيل إتلاف دون صلاحية", wastingProduct.Id.ToString()))
+        {
+            return;
+        }
+
+        if (wasteQuantity <= 0)
+        {
+            await JS.InvokeVoidAsync("alert", "كمية الإتلاف يجب أن تكون أكبر من صفر");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(wasteReason))
+        {
+            await JS.InvokeVoidAsync("alert", "سبب الإتلاف مطلوب");
+            return;
+        }
+
+        if (!Guid.TryParse(wasteUnitString, out var unitId) || unitId == Guid.Empty)
+        {
+            await JS.InvokeVoidAsync("alert", "اختر وحدة الكمية");
+            return;
+        }
+
+        savingWaste = true;
+        try
+        {
+            var reason = wasteReason.Trim();
+            var productName = wastingProduct.Name;
+            var productId = wastingProduct.Id;
+            var quantity = wasteQuantity;
+
+            var result = await RecordWasteUseCase.ExecuteAsync(
+                productId, unitId, quantity, reason, currentUserId);
+
+            if (!result.IsSuccess)
+            {
+                await JS.InvokeVoidAsync("alert", $"تعذر تسجيل الإتلاف: {string.Join(" | ", result.Errors)}");
+                return;
+            }
+
+            var document = result.Value;
+            await Audit.LogAsync(new AuditEntry(
+                AuditAction.WasteRecorded,
+                AuditOutcome.Success,
+                currentUserId,
+                await CurrentUser.UsernameAsync(),
+                "Product",
+                productId.ToString(),
+                $"مستند الإتلاف {document.Number}: {quantity:N2} — السبب: {reason}"));
+
+            CloseWaste();
+            await LoadProducts();
+            await JS.InvokeVoidAsync("alert",
+                $"تم تسجيل الإتلاف {document.Number} للمنتج {productName} وتحديث المخزون.");
+        }
+        catch (Exception ex)
+        {
+            await JS.InvokeVoidAsync("alert", $"خطأ غير متوقع: {ex.Message}");
+        }
+        finally
+        {
+            savingWaste = false;
+        }
     }
 
     private class ProductForm
