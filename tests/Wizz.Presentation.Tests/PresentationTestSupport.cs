@@ -79,6 +79,7 @@ internal sealed class UiTestHost : IAsyncDisposable
         services.AddScoped<ThermalReceiptService>();
         services.AddScoped<DirectReceiptPrinter>();
         services.AddScoped<ReceiptBrowserPrinter>();
+        services.AddScoped<ReportPdfService>();
         services.AddSingleton(BarcodeReaderSettingsStore.CreateInMemory());
         services.AddSingleton<SerialBarcodeScanner>();
         services.AddSingleton<ISerialBarcodeScanner>(sp => sp.GetRequiredService<SerialBarcodeScanner>());

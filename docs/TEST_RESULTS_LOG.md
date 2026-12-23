@@ -1,6 +1,6 @@
 # سجل نتائج التشغيلات الآلية — لقطة أدلة
 
-- **التاريخ:** 2026-12-21
+- **التاريخ:** 2026-12-21 (آخر تشغيل مسجل: 2026-12-23)
 - **الحزمة المرجعية:** v0.6.50
 - **حالة الوثيقة:** `PROPOSED — EVIDENCE LOG` (سجل تنفيذ موثّق؛ لا قرار اعتماد جديد)
 - **المرجع الأعلى:** `docs/MVP_ACCEPTANCE_EVIDENCE.md` (جدول الأدلة) و`docs/DECISIONS_AND_OPEN_GATES.md` (سجل التنفيذ)
@@ -166,3 +166,15 @@
 - **فحص قاعدة البيانات بعد إيقاف التطبيق (نسخة SQLite مأخوذة من الجهاز للقراءة فقط):** مستندات المخزون: `JRD-2026-0001` (أرز 0←20)، `ITL-2026-0001` (أرز 20←17)، `MRB-2026-0001` (أرز 16←17، مرتبط بالبيع `D923C453` وبسببه)، `SHR-2026-0001` (شاي 0←5، والمورد ورقم الفاتورة محفوظان)؛ مخزون المنتجين: أرز 17 وشاي 5؛ البيع `D923C453` مكتمل (Status 1) بإجمالي 180 ومدفوع 180 وبلا تغيير، ومرتبط بوردية مُغلقة؛ سجل التدقيق تضمّن Action 32 («مستند المرتجع MRB-2026-0001 — السبب: الزبون أرجع كيس أرز تجريبي») و33 («مستند الإتلاف ITL-2026-0001: 3,00 — السبب: كسر تجريبي اصطناعي») و26 (شراء `SHR-2026-0001` بإجمالي 1.000,00) و17 (جرد) و14 (بيع) و18 (إنشاء منتج)؛ المستخدمون: `vmadmin2` بدور Admin و`vmseller2` بدور Cashier.
 - **التنظيف:** أُوقف التطبيق، وحُذفت قاعدة جدار الحماية المؤقتة ومجلد `C:\WizzTrial` من الجهاز، ثم أُغلق الجهاز (State=Off) وفُصل محوّله (`SwitchName` فارغ)، وحُذفت نسخ قاعدة البيانات والملفات المؤقتة من المضيف.
 - **حدود:** التحقق من المتصفح جرى من المضيف عبر الشبكة الداخلية لا من متصفح Edge داخل الجهاز؛ لم تُختبر الطباعة ولا القارئ ولا المثبّت الموقّع ولا فتح وردية يدويًا برصيد افتتاحي ولا المراجعة القانونية/الضريبية. لم تتغير حالة أي بوابة أو معيار قبول، ورقم الحزمة/الإصدار بقي v0.6.50؛ التفاصيل الميدانية في `docs/FIELD_TRIAL_CHECKLIST.md`.
+
+## 19. تشغيل 2026-12-23 — تصدير البيانات ZIP/CSV، تنزيل PDF عربي محلي، وعبارة الإيصال غير القانوني
+
+- **الأمر:** `dotnet test Wizz.sln -c Release --nologo -v minimal`.
+- **البيئة:** جهاز التطوير (Windows)، .NET 10 (SDK 10.0.405)، البناء `Release`، بيانات اصطناعية فقط وقاعدة SQLite في الذاكرة للاختبارات؛ اختبارات PDF استخدمت Microsoft Edge المثبت محليًا (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`) في وضع headless.
+- **النتيجة الحرفية:** `Wizz.Domain.Tests`: `Failed: 0, Passed: 40, Total: 40`؛ `Wizz.Presentation.Tests`: `Failed: 0, Passed: 49, Total: 49`؛ `Wizz.Integration.Tests`: `Failed: 0, Passed: 655, Total: 655`. المجموع **744/744 ناجحًا، 0 فاشل، 0 مخطوط** (كان 737/737: 40 + 45 + 652).
+- **التغييرات والاختبارات المضافة (7 اختبارات):**
+  - **تصدير البيانات الأساسية (MVP-AT-16):** `IDataExportService` و`DataExportResult` في `Wizz.Application.Abstractions`، و`DataExportService` في `Wizz.Infrastructure.Services` (ZIP فيه `manifest.json` و16 جدول CSV بترميز UTF-8 مع BOM، بلا كلمات مرور أو بصمات أمان أو مفاتيح أجهزة)، وتسجيله في DI، وإضافة `AuditAction.DataExported = 34`، وزر «تصدير البيانات» في بطاقة النسخ الاحتياطي في `SettingsDashboard.razor` بصلاحية `BackupRestore` مع تنزيل عبر `wizzDownloadBase64`. اختبارات: `DataExportServiceTests` (اختباران: سلامة الأرشيف والجداول العربية واستبعاد الأسرار، وتهريب الصيغ والجداول الفارغة)، و`SettingsDataExportUiTests.SettingsDashboard_ExportData_DownloadsReadableZipWithoutSecrets_AndAudits` (bUnit: التحقق من ZIP المنزّل ومن التدقيق).
+  - **تنزيل تقرير PDF:** `ReportPdfService` في طبقة العرض (Edge/Chrome headless، بلا اتصال خارجي، مهلة 45 ثانية وتنظيف الملفات المؤقتة)، وتسجيله في `Program.cs` و`PresentationTestSupport.cs`، وإضافة `BuildPdfFileName` في `ReportExportService`، وزر «تنزيل PDF» و`WizzIcon` أيقونة `download` في `ReportsDashboard.razor`. اختبارات: `ReportPdfServiceTests.RenderAsync_WithArabicReportHtml_ProducesRealPdf` و`RenderAsync_RejectsEmptyHtml`، و`ReportsPdfUiTests.ReportsDashboard_ExportPdf_DownloadsRealPdf`؛ تحققت الاختبارات من بايتات PDF فعلية تبدأ بـ`%PDF-` وتنتهي بـ`%%EOF`.
+  - **الإيصال غير القانوني (MVP-AT-06):** `ThermalReceiptService.LegalDisclaimer` = «مستند غير قانوني — غير معتمد كفاتورة» ظاهر في مخرجات HTML والنص وTSPL، واختبار `ThermalReceiptServiceTests.ReceiptOutputs_IncludeExplicitNonLegalDisclaimer`.
+  - **توثيق:** حُدّثت `README.md` و`docs/MVP_ACCEPTANCE_EVIDENCE.md` (القسم 11) و`docs/DECISIONS_AND_OPEN_GATES.md` (D-45) و`MVP_IMPLEMENTATION_STATUS.md`؛ بلا تغيير مخطط أو migrations أو حزم NuGet.
+- **الحدود:** اختبارات PDF تعتمد على وجود Edge/Chrome على جهاز التشغيل؛ اختبارات زر التصدير bUnit بلا متصفح حقيقي؛ التصدير يغطي جداول قاعدة البيانات الأساسية فقط. لم تُرفع أي بوابة: G-05 (المراجعة القانونية/الضريبية) مفتوحة، وانقطاع الإنترنت الحقيقي بقي `DEFERRED` بقرار Farid في 2026-12-17، والتحقق على طابعة حرارية حقيقية مُسقط بقرار Farid في 2026-12-23. رقم الحزمة بقي v0.6.50.

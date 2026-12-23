@@ -89,6 +89,7 @@ public enum AuditAction
     DebtPaymentRecorded = 31,
     SalesReturnCreated = 32,
     WasteRecorded = 33,
+    DataExported = 34,
 }
 
 /// <summary>نتيجة الإجراء المسجل.</summary>

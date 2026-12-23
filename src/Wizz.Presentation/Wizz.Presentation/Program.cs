@@ -149,6 +149,7 @@ builder.Services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(
 builder.Services.AddSingleton<WindowsPrinterEnumerator>();
 builder.Services.AddScoped<DirectReceiptPrinter>();
 builder.Services.AddScoped<ReceiptBrowserPrinter>();
+builder.Services.AddScoped<ReportPdfService>();
 builder.Services.AddScoped<BackupDatabaseUseCase>();
 builder.Services.AddScoped<RestoreDatabaseUseCase>();
 builder.Services.AddHttpClient<Wizz.Application.AI.Tools.IWebSearch, Wizz.Infrastructure.AI.WebSearchService>(client =>

@@ -123,6 +123,16 @@ public sealed class ThermalReceiptServiceTests
     }
 
     [Fact]
+    public void ReceiptOutputs_IncludeExplicitNonLegalDisclaimer()
+    {
+        var receipt = Receipt();
+
+        Assert.Contains(ThermalReceiptService.LegalDisclaimer, _sut.BuildHtml(receipt));
+        Assert.Contains(ThermalReceiptService.LegalDisclaimer, _sut.BuildText(receipt));
+        Assert.Contains(ThermalReceiptService.LegalDisclaimer, _sut.BuildTspl(receipt));
+    }
+
+    [Fact]
     public void BuildHtml_IncludesScannableQrAndOperationCode()
     {
         var receipt = Receipt();

@@ -137,6 +137,9 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IBackupService>(sp =>
             new BackupService(sp.GetRequiredService<WizzDbContext>()));
 
+        // تصدير البيانات الأساسية — ZIP يحوي CSV عربي وmanifest بلا أسرار.
+        services.AddScoped<IDataExportService, DataExportService>();
+
         return services;
     }
 }

@@ -9,6 +9,7 @@
 @inject Wizz.Application.UseCases.Reports.GetProfitLossReportUseCase GetProfitLossReport
 @inject Services.CurrentUser CurrentUser
 @inject Wizz.Application.Reports.ReportExportService Exporter
+@inject Wizz.Presentation.Services.ReportPdfService PdfService
 @inject GetStoreSettingsUseCase GetStoreSettings
 @inject IJSRuntime JS
 @using System.Globalization
@@ -58,6 +59,16 @@
         <button class="btn btn-outline-secondary" @onclick="PrintReport" disabled="@(!HasData)">
             <WizzIcon Icon="printer" Size="16" />
             <span>طباعة / حفظ PDF</span>
+        </button>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-outline-danger" @onclick="ExportPdf" disabled="@(!HasData || pdfInProgress)">
+            @if (pdfInProgress)
+            {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            <WizzIcon Icon="download" Size="16" />
+            <span>تنزيل PDF</span>
         </button>
     </div>
 </div>
@@ -457,6 +468,7 @@
     private string? storeCommercialRegister;
     private string? storeCurrency;
     private string? printedBy;
+    private bool pdfInProgress;
 
     private string ReportTitle => reportType switch
     {
@@ -711,6 +723,37 @@
         var tables = BuildTables();
         if (tables.Count == 0) return;
 
+        var html = BuildReportHtml(tables);
+        await JS.InvokeVoidAsync("wizzPrint", html);
+    }
+
+    private async Task ExportPdf()
+    {
+        var tables = BuildTables();
+        if (tables.Count == 0) return;
+
+        pdfInProgress = true;
+        try
+        {
+            var from = DateOnly.FromDateTime(fromDate.Date);
+            var to = DateOnly.FromDateTime(toDate.Date);
+            var html = BuildReportHtml(tables);
+            var bytes = await PdfService.RenderAsync(html);
+            var fileName = Exporter.BuildPdfFileName(reportType, from, to);
+            await JS.InvokeVoidAsync("wizzDownloadBase64", Convert.ToBase64String(bytes), fileName, "application/pdf");
+        }
+        catch (Exception ex)
+        {
+            await JS.InvokeVoidAsync("alert", $"تعذر توليد ملف PDF: {ex.Message}");
+        }
+        finally
+        {
+            pdfInProgress = false;
+        }
+    }
+
+    private string BuildReportHtml(IReadOnlyList<Wizz.Application.Reports.ReportTable> tables)
+    {
         var from = DateOnly.FromDateTime(fromDate.Date);
         var to = DateOnly.FromDateTime(toDate.Date);
         var info = new Wizz.Application.Reports.ReportPrintInfo(
@@ -721,7 +764,6 @@
             PrintedBy: printedBy,
             Currency: storeCurrency,
             Metrics: BuildMetrics());
-        var html = Exporter.BuildPrintHtml(storeName, ReportTitle, from, to, tables, info);
-        await JS.InvokeVoidAsync("wizzPrint", html);
+        return Exporter.BuildPrintHtml(storeName, ReportTitle, from, to, tables, info);
     }
 }

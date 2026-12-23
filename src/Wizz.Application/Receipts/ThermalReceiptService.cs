@@ -15,6 +15,9 @@ public sealed class ThermalReceiptService
     /// <summary>عرض الورقة الحرارية بالمليمتر.</summary>
     public const int PaperWidthMm = 80;
 
+    /// <summary>تنبيه صريح بأن الإيصال ليس وثيقة قانونية قبل المراجعة المختصة.</summary>
+    public const string LegalDisclaimer = "مستند غير قانوني — غير معتمد كفاتورة";
+
     /// <summary>عرض الإطار المطلوب لقياس الطباعة في المتصفح (96 بكسل/بوصة).</summary>
     public int PreviewWidthPx => (int)Math.Round(PaperWidthMm * 96.0 / 25.4);
 
@@ -112,6 +115,7 @@ public sealed class ThermalReceiptService
             sb.Append("<div class=\"note\">").Append(Encode(receipt.Notes)).Append("</div>");
         sb.Append("<div class=\"footer\">شكرًا لتعاملكم معنا</div>");
         sb.Append("<div class=\"footer note\">وصل بيع — احتفظ به للمراجعة</div>");
+        sb.Append("<div class=\"footer note\">").Append(Encode(LegalDisclaimer)).Append("</div>");
         AppendOperationCodeHtml(sb, receipt);
         sb.Append("</div></body></html>");
         return sb.ToString();
@@ -181,6 +185,7 @@ public sealed class ThermalReceiptService
             sb.Append(receipt.Notes).Append(nl);
         sb.Append("شكرًا لتعاملكم معنا").Append(nl);
         sb.Append("وصل بيع — احتفظ به للمراجعة").Append(nl);
+        sb.Append(LegalDisclaimer).Append(nl);
         sb.Append("رمز العملية: ").Append(DocumentCode.BuildSaleCode(receipt.SaleNumber, receipt.SaleId)).Append(nl);
         return sb.ToString();
     }
@@ -242,6 +247,7 @@ public sealed class ThermalReceiptService
             sb.Append(DocumentCode.BuildTsplQr(4, y, receipt.SaleNumber, receipt.SaleId));
         else
             sb.Append(DocumentCode.BuildTsplBarcode(4, y, receipt.SaleId));
+        sb.Append(Text(4, ref y, LegalDisclaimer, fontSize: 2));
         sb.Append("PRINT 1\r\n");
         return sb.ToString();
     }

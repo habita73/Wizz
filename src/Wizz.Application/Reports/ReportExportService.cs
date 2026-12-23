@@ -322,6 +322,15 @@ public sealed class ReportExportService
         return $"wizz-{safe}-{Date(from).Replace("-", "")}-{Date(to).Replace("-", "")}.csv";
     }
 
+    /// <summary>اسم ملف PDF آمن لنفس التقرير والفترة.</summary>
+    public string BuildPdfFileName(string slug, DateOnly from, DateOnly to)
+    {
+        var csvName = BuildFileName(slug, from, to);
+        return csvName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)
+            ? csvName[..^4] + ".pdf"
+            : csvName + ".pdf";
+    }
+
     /// <summary>CSV بترميز UTF-8 مع علامة BOM كي تُقرأ العربية سليمة في Excel.</summary>
     public byte[] BuildCsv(string storeName, string reportTitle, DateOnly from, DateOnly to, IReadOnlyList<ReportTable> tables)
     {

@@ -5,6 +5,7 @@
 @inject Wizz.Application.Abstractions.IStoreRepository StoreRepo
 @inject Wizz.Application.Abstractions.IUserRepository UserRepo
 @inject Wizz.Application.Abstractions.IBackupService BackupService
+@inject Wizz.Application.Abstractions.IDataExportService DataExport
 @inject Wizz.Application.Abstractions.IUnitOfWork UnitOfWork
 @inject Wizz.Application.Abstractions.IAiSettingsProvider AiSettings
 @using Wizz.Application.AI.Privacy
@@ -432,6 +433,13 @@
                         }
                         نسخة جديدة
                     </button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" @onclick="ExportData" disabled="@exportInProgress">
+                        @if (exportInProgress)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        تصدير البيانات
+                    </button>
                     <button type="button" class="wizz-settings-toggle"
                             @onclick="ToggleBackupCard"
                             aria-expanded="@(!IsCollapsed("backup") ? "true" : "false")"
@@ -442,6 +450,11 @@
                 </div>
             </div>
             <div id="settings-card-backup" class="@CardBodyClass("backup")">
+                <div class="small text-muted mb-2">تصدير البيانات الأساسية في ملف ZIP يضم جداول CSV عربية، دون كلمات المرور أو المفاتيح.</div>
+                @if (!string.IsNullOrWhiteSpace(exportMessage))
+                {
+                    <div class="alert alert-success py-2">@exportMessage</div>
+                }
                 @if (backups.Count == 0)
                 {
                     <div class="alert alert-info mb-0">لا توجد نسخ احتياطية.</div>
@@ -1103,6 +1116,8 @@
 
     private List<Wizz.Application.Abstractions.BackupInfo> backups = new();
     private bool backupInProgress;
+    private bool exportInProgress;
+    private string? exportMessage;
 
     // إعدادات الذكاء الاصطناعي
     private bool aiCloudEnabled = false;
@@ -1885,6 +1900,47 @@
         finally
         {
             backupInProgress = false;
+        }
+    }
+
+    private async Task ExportData()
+    {
+        if (!await EnsurePermissionAsync(Permission.BackupRestore, "محاولة تصدير البيانات دون صلاحية", "Backup"))
+        {
+            return;
+        }
+
+        exportInProgress = true;
+        exportMessage = null;
+        try
+        {
+            var result = await DataExport.ExportAsync();
+            await JS.InvokeVoidAsync("wizzDownloadBase64", Convert.ToBase64String(result.Content), result.FileName, result.ContentType);
+            await Audit.LogAsync(new AuditEntry(
+                AuditAction.DataExported,
+                AuditOutcome.Success,
+                await CurrentUser.IdAsync(),
+                await CurrentUser.UsernameAsync(),
+                "Backup",
+                null,
+                $"تصدير البيانات: {result.FileName}"));
+            exportMessage = $"تم تجهيز ملف التصدير: {result.FileName}";
+        }
+        catch (Exception ex)
+        {
+            await Audit.LogAsync(new AuditEntry(
+                AuditAction.DataExported,
+                AuditOutcome.Failure,
+                await CurrentUser.IdAsync(),
+                await CurrentUser.UsernameAsync(),
+                "Backup",
+                null,
+                $"فشل تصدير البيانات: {ex.Message}"));
+            await JS.InvokeVoidAsync("alert", $"تعذر تصدير البيانات: {ex.Message}");
+        }
+        finally
+        {
+            exportInProgress = false;
         }
     }
 
