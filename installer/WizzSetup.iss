@@ -1,0 +1,69 @@
+﻿; Wizz — Inno Setup 6 script
+; Build with: installer\build-installer.ps1
+; Requires: .NET 10 SDK (publish) + Inno Setup 6 (compile only). Result is self-contained.
+
+#ifndef MyAppVersion
+  #define MyAppVersion "0.6.50"
+#endif
+
+#define MyAppName "Wizz"
+#define MyAppFullName "Wizz — نقطة البيع"
+#define MyAppPublisher "Wizz"
+#define MyAppExeName "Wizz.Presentation.exe"
+#define MyAppURL "http://127.0.0.1:5183"
+#define PublishDir "..\publish\win-x64-full"
+
+[Setup]
+; AppId must stay fixed across versions so upgrades reuse the same installation.
+AppId={{E7C4B5A1-6D2F-4C8B-9F3A-2B6D8E1C4A77}
+AppName={#MyAppFullName}
+AppVersion={#MyAppVersion}
+AppVerName={#MyAppFullName} {#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+AppSupportURL=https://github.com/habita73/wizz
+AppUpdatesURL=https://github.com/habita73/wizz
+DefaultDirName={autopf}\Wizz
+DefaultGroupName={#MyAppName}
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+OutputDir=..\publish\installer
+OutputBaseFilename=Wizz-Setup-{#MyAppVersion}-win-x64
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.19041
+UninstallDisplayIcon={app}\{#MyAppExeName}
+UninstallDisplayName={#MyAppFullName} {#MyAppVersion}
+CloseApplications=yes
+RestartApplications=no
+VersionInfoVersion={#MyAppVersion}.0
+VersionInfoProductVersion={#MyAppVersion}
+VersionInfoCompany={#MyAppPublisher}
+VersionInfoProductName={#MyAppFullName}
+VersionInfoDescription=مثبت Wizz — نقطة البيع
+ShowLanguageDialog=auto
+
+[Languages]
+Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+; All application files: single-file self-contained .NET app, wwwroot, OCR models, appsettings, VC++ runtime DLLs.
+; Excludes dev-only settings and any user database/backups that must never be overwritten or bundled.
+Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "appsettings.Development.json,wizz.db,wizz.db-*,Backups\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "Start-Wizz.cmd"; DestDir: "{app}"; Flags: ignoreversion
+Source: "README-AR.txt"; DestDir: "{app}"; DestName: "README-AR.txt"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\Start-Wizz.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "تشغيل Wizz — نقطة البيع"
+Name: "{group}\إلغاء تثبيت {#MyAppName}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Start-Wizz.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "تشغيل Wizz — نقطة البيع"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\Start-Wizz.cmd"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: shellexec nowait postinstall skipifsilent
+Filename: "{app}\README-AR.txt"; Description: "{cm:LaunchProgram,README-AR.txt}"; Flags: shellexec nowait postinstall skipifsilent unchecked
