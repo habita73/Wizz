@@ -57,13 +57,21 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; Excludes dev-only settings and any user database/backups that must never be overwritten or bundled.
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "appsettings.Development.json,wizz.db,wizz.db-*,Backups\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "Start-Wizz.cmd"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Stop-Wizz.cmd"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Wizz.vbs"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Stop-Wizz.vbs"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README-AR.txt"; DestDir: "{app}"; DestName: "README-AR.txt"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\Start-Wizz.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "تشغيل Wizz — نقطة البيع"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\Wizz.vbs"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "تشغيل Wizz — نقطة البيع"
+Name: "{group}\إيقاف {#MyAppName}"; Filename: "{app}\Stop-Wizz.vbs"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "إيقاف خادم Wizz المحلي"
 Name: "{group}\إلغاء تثبيت {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Start-Wizz.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "تشغيل Wizz — نقطة البيع"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Wizz.vbs"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "تشغيل Wizz — نقطة البيع"; Tasks: desktopicon
+
+[UninstallRun]
+; إيقاف الخادم المحلي (المخفي) قبل حذف الملفات حتى لا يبقى ملف مقفل.
+Filename: "{cmd}"; Parameters: "/c """"{app}\Stop-Wizz.cmd"""""; RunOnceId: "StopWizz"; Flags: runhidden waituntilterminated
 
 [Run]
-Filename: "{app}\Start-Wizz.cmd"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: shellexec nowait postinstall skipifsilent
+Filename: "{app}\Wizz.vbs"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: shellexec nowait postinstall skipifsilent
 Filename: "{app}\README-AR.txt"; Description: "{cm:LaunchProgram,README-AR.txt}"; Flags: shellexec nowait postinstall skipifsilent unchecked

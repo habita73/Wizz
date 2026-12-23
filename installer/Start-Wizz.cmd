@@ -9,7 +9,12 @@ if not errorlevel 1 (
     start "" %URL%
     exit /b 0
 )
-start "Wizz Server" "%~dp0Wizz.Presentation.exe" --urls %URL%
-timeout /t 3 /nobreak >nul
+powershell.exe -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath 'Wizz.Presentation.exe' -WorkingDirectory $PWD.Path -ArgumentList '--urls','http://127.0.0.1:5183' -WindowStyle Hidden"
+for /l %%i in (1,1,30) do (
+    curl.exe -s -f -o nul --max-time 1 %URL%/login >nul 2>&1
+    if not errorlevel 1 goto ready
+    ping -n 2 127.0.0.1 >nul
+)
+:ready
 start "" %URL%
 endlocal
