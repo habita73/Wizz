@@ -2,6 +2,7 @@
 @layout MainLayout
 @attribute [Authorize(Policy = PermissionPolicy.ManageStoreSettings)]
 @rendermode InteractiveServer
+@implements IDisposable
 @inject Wizz.Application.Abstractions.IStoreRepository StoreRepo
 @inject Wizz.Application.Abstractions.IUserRepository UserRepo
 @inject Wizz.Application.Abstractions.IBackupService BackupService
@@ -23,6 +24,7 @@
 @inject Wizz.Presentation.Services.WindowsPrinterEnumerator Printers
 @inject Wizz.Presentation.Services.DirectReceiptPrinter ReceiptPrinter
 @inject Wizz.Presentation.Services.BarcodeReaderSettingsStore ReaderSettings
+@inject Wizz.Presentation.Services.ISerialBarcodeScanner SerialScanner
 
 <h2>
     <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -242,6 +244,28 @@
                 </button>
             </div>
             <div id="settings-card-barcode-reader" class="@CardBodyClass("barcode-reader")">
+                @* حالة القنوات الحيّة: يرى المستخدم فورًا إن كان المستمع فعليًا يعمل وبأي منفذ، وآخر رمز وصل. *@
+                <div class="alert alert-secondary py-2 small mb-3" role="status">
+                    <div class="d-flex flex-wrap gap-3">
+                        <span>@ReaderChannelSummary</span>
+                        @if (SerialScanner.ConnectedClients > 0)
+                        {
+                            <span>اتصالات مفتوحة: @SerialScanner.ConnectedClients</span>
+                        }
+                        @if (SerialScanner.LastScanCode is not null)
+                        {
+                            <span>
+                                آخر رمز مستقبَل: <code>@SerialScanner.LastScanCode</code>
+                                @(SerialScanner.LastScanAt?.ToLocalTime().ToString("HH:mm:ss"))
+                            </span>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(SerialScanner.LastError))
+                    {
+                        <div class="text-danger mt-1">خطأ: @SerialScanner.LastError</div>
+                    }
+                </div>
+
                 <div class="mb-3">
                     <label class="form-label" for="readerMode">مصدر قراءة الباركود</label>
                     <select id="readerMode" class="form-select" @bind="readerMode">
@@ -1176,6 +1200,80 @@
     private bool savingReader;
     private string readerMessage = string.Empty;
 
+    // تحديث حالة القنوات الحيّة في بطاقة قارئ الباركود.
+    private CancellationTokenSource? readerStatusCts;
+
+    /// <summary>ملخص حالة قناة القراءة الخارجية الحالي للعرض في الإعدادات.</summary>
+    private string ReaderChannelSummary
+    {
+        get
+        {
+            if (!SerialScanner.IsEnabled)
+            {
+                return "القراءة الخارجية غير مفعّلة — اختر مصدرًا خارجيًا ثم احفظ.";
+            }
+
+            var settings = ReaderSettings.Current;
+            var parts = new List<string>();
+
+            if (settings.TcpPort <= 0)
+            {
+                parts.Add("TCP: معطّل (المنفذ 0)");
+            }
+            else if (SerialScanner.IsTcpListening)
+            {
+                parts.Add($"TCP يستمع على {settings.TcpBind}:{settings.TcpPort}");
+            }
+            else
+            {
+                parts.Add($"TCP: لا يستمع على {settings.TcpBind}:{settings.TcpPort}");
+            }
+
+            if (settings.SerialPort.Length > 0)
+            {
+                parts.Add(SerialScanner.IsSerialOpen
+                    ? $"COM مفتوح: {settings.SerialPort}"
+                    : $"COM: مغلق ({settings.SerialPort})");
+            }
+
+            return string.Join(" · ", parts);
+        }
+    }
+
+    /// <summary>يحدّث عرض الحالة كل ثانيتين ما دامت الصفحة مفتوحة.</summary>
+    private async Task WatchReaderStatusAsync(CancellationToken token)
+    {
+        while (!token.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2), token);
+                await InvokeAsync(StateHasChanged);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (ObjectDisposedException)
+            {
+                break;
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            readerStatusCts?.Cancel();
+            readerStatusCts?.Dispose();
+        }
+        catch
+        {
+            // إغلاق الصفحة لا يجب أن يُسقط التطبيق.
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         canManageUsers = await CurrentUser.HasPermissionAsync(Permission.ManageUsers);
@@ -1186,6 +1284,8 @@
         printerNames = Printers.ListPrinters();
         defaultPrinterName = Printers.GetDefaultPrinterName();
         LoadBarcodeReaderSettings();
+        readerStatusCts = new CancellationTokenSource();
+        _ = WatchReaderStatusAsync(readerStatusCts.Token);
         await LoadStore();
         if (canManageUsers) await LoadUsers();
         if (canBackupRestore) await LoadBackups();

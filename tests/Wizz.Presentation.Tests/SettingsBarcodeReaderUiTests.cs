@@ -56,4 +56,31 @@ public sealed class SettingsBarcodeReaderUiTests
             host.Context.JSInterop.Invocations["wizzBarcodeCapture.configure"],
             call => call.Arguments.Count == 1);
     }
+
+    [Fact]
+    public async Task SettingsDashboard_ShowsLiveReaderChannelStatus()
+    {
+        await using var host = await UiTestHost.CreateAsync();
+        await host.SeedStoreAsync();
+        var admin = await host.SeedUserAsync(UserRole.Admin, "admin.readerstatus");
+        host.SignIn(admin);
+
+        var cut = host.Context.Render<SettingsDashboard>();
+
+        // سطر الحالة الحيّة في أعلى البطاقة: بدون منفذ خارجي مضبوط يُبلّغ المستخدم
+        // أن القراءة الخارجية غير مفعّلة بدل تركه دون تفسير.
+        var status = cut.Find("#settings-card-barcode-reader [role=\"status\"]");
+        Assert.Contains("القراءة الخارجية غير مفعّلة", status.TextContent);
+
+        // بعد تفعيل منفذ TCP تتحول الحالة إلى وصف المنفذ الفعلي المطلوب.
+        cut.Find("#readerMode").Change("external");
+        cut.Find("#readerTcpPort").Change("52345");
+        cut.Find("#settings-card-barcode-reader button.btn-primary").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("TCP", cut.Find("#settings-card-barcode-reader [role=\"status\"]").TextContent);
+            Assert.Contains("52345", cut.Find("#settings-card-barcode-reader [role=\"status\"]").TextContent);
+        });
+    }
 }
