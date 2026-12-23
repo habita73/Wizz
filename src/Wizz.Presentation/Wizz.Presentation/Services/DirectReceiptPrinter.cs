@@ -7,7 +7,6 @@ using Microsoft.Extensions.Configuration;
 using Wizz.Application.Abstractions;
 using Wizz.Application.DTOs;
 using Wizz.Application.Receipts;
-using Wizz.Infrastructure.Printing;
 
 /// <summary>
 /// يرسل إيصال بيع إلى طابور Windows أو إلى الوجهة المضبوطة في إعدادات المتجر،
@@ -17,28 +16,21 @@ using Wizz.Infrastructure.Printing;
 public sealed class DirectReceiptPrinter
 {
     private readonly ThermalReceiptService _receiptService;
-    private readonly ThermalNetworkSender _network;
     private readonly IStoreRepository _stores;
     private readonly string _archiveDirectory;
-    private readonly string _legacyMode;
 
     public DirectReceiptPrinter(
         IConfiguration configuration,
         ThermalReceiptService receiptService,
-        ThermalNetworkSender network,
         IStoreRepository stores)
     {
         _receiptService = receiptService;
-        _network = network;
         _stores = stores;
 
         var configuredDirectory = configuration["ReceiptPrinter:ArchiveDirectory"];
         _archiveDirectory = string.IsNullOrWhiteSpace(configuredDirectory)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Wizz", "PrintedReceipts")
             : configuredDirectory.Trim();
-
-        // وضع TCP وجهة قديمة للاختبار فقط، ولا يُعرَض في واجهة الإعدادات.
-        _legacyMode = configuration["ReceiptPrinter:Mode"] ?? "Spooler";
     }
 
     /// <summary>وجهة الطباعة كما تظهر للمستخدم (القيمة الاحتياطية من الإعدادات).</summary>
@@ -48,7 +40,7 @@ public sealed class DirectReceiptPrinter
     public async Task<string> GetDestinationAsync(CancellationToken ct = default)
     {
         var options = await GetOptionsAsync(ct);
-        Destination = options.UseNetwork ? _network.Endpoint : PrinterLabel(options.PrinterName);
+        Destination = PrinterLabel(options.PrinterName);
         return Destination;
     }
 
@@ -61,7 +53,7 @@ public sealed class DirectReceiptPrinter
         ArgumentNullException.ThrowIfNull(receipt);
 
         var options = await GetOptionsAsync(ct);
-        Destination = options.UseNetwork ? _network.Endpoint : PrinterLabel(options.PrinterName);
+        Destination = PrinterLabel(options.PrinterName);
 
         var useTspl = string.Equals(options.Protocol, "Tspl", StringComparison.OrdinalIgnoreCase);
         var payload = useTspl
@@ -83,23 +75,13 @@ public sealed class DirectReceiptPrinter
             return new DirectPrintResult(false, $"تعذّر حفظ نسخة الإيصال: {ex.Message}", null, payload);
         }
 
-        bool sent;
-        string target;
         string? error = null;
+        bool sent;
+        if (!OperatingSystem.IsWindows())
+            return new DirectPrintResult(false, "طباعة طابور Windows متاحة على Windows فقط.", archivePath, payload);
 
-        if (options.UseNetwork)
-        {
-            target = _network.Endpoint;
-            sent = await _network.SendAsync(bytes, ct);
-        }
-        else
-        {
-            if (!OperatingSystem.IsWindows())
-                return new DirectPrintResult(false, "طباعة طابور Windows متاحة على Windows فقط.", archivePath, payload);
-
-            target = PrinterLabel(options.PrinterName);
-            sent = TrySendRaw(options.PrinterName, bytes, out error);
-        }
+        var target = PrinterLabel(options.PrinterName);
+        sent = TrySendRaw(options.PrinterName, bytes, out error);
 
         var detail = string.IsNullOrEmpty(error) ? string.Empty : $": {error}";
         var warning = useTspl
@@ -119,8 +101,7 @@ public sealed class DirectReceiptPrinter
             printer,
             protocol,
             store?.PaperWidthMm ?? 80,
-            store?.CutLengthMm ?? 30,
-            string.Equals(_legacyMode, "Tcp", StringComparison.OrdinalIgnoreCase));
+            store?.CutLengthMm ?? 30);
     }
 
     private static string PrinterLabel(string printerName)
@@ -219,8 +200,7 @@ public sealed class DirectReceiptPrinter
         string PrinterName,
         string Protocol,
         int PaperWidthMm,
-        int CutLengthMm,
-        bool UseNetwork);
+        int CutLengthMm);
 }
 
 /// <summary>نتيجة طباعة إيصال مباشرةً.</summary>

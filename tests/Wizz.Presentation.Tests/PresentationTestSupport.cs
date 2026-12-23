@@ -25,7 +25,6 @@ using Wizz.Infrastructure.AI.Perception;
 using Wizz.Infrastructure.Data;
 using Wizz.Infrastructure.Extensions;
 using Wizz.Infrastructure.Modules;
-using Wizz.Infrastructure.Printing;
 using Wizz.Presentation.Pages.AI;
 using Wizz.Presentation.Security;
 using Wizz.Presentation.Services;
@@ -52,7 +51,6 @@ internal sealed class UiTestHost : IAsyncDisposable
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ReceiptPrinter:ArchiveDirectory"] = Path.Combine(RootDir, "receipts"),
-                ["ReceiptPrinter:Mode"] = "Spooler",
             })
             .Build();
 
@@ -79,7 +77,6 @@ internal sealed class UiTestHost : IAsyncDisposable
         services.AddScoped<CurrentUser>();
         services.AddScoped<SafeAudit>();
         services.AddScoped<ThermalReceiptService>();
-        services.AddSingleton(new ThermalNetworkSender("127.0.0.1", 9100, 3000));
         services.AddScoped<DirectReceiptPrinter>();
         services.AddScoped<ReceiptBrowserPrinter>();
         services.AddSingleton(BarcodeReaderSettingsStore.CreateInMemory());

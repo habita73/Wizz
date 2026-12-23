@@ -292,7 +292,6 @@ public sealed class MvpAt01UiTests
             fixture.SetEnvironment("WIZZ_MODULE_SETTINGS_PATH", Path.Combine(root, "modules.json"));
             fixture.SetEnvironment("WIZZ_OCR_ALIAS_PATH", Path.Combine(root, "ocr-aliases.json"));
             fixture.SetEnvironment("ReceiptPrinter__ArchiveDirectory", Path.Combine(root, "receipts"));
-            fixture.SetEnvironment("VirtualPrinter__CaptureDirectory", Path.Combine(root, "virtual-printer"));
 
             fixture.Client = fixture._factory.CreateClient(new WebApplicationFactoryClientOptions
             {
