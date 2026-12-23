@@ -160,9 +160,19 @@ if (builder.Configuration.GetValue("VirtualPrinter:Enabled", false))
     builder.Services.AddHostedService<VirtualPrinterHostedService>();
 }
 
+// إعدادات قارئ الباركود المحلية (ملف JSON بجانب إعدادات المستخدم) ثم قارئ COM/TCP.
+// القارئ لا يفتح قناة إلا إذا سمحت الإعدادات بذلك وكان هناك منفذ COM أو TCP مضبوط.
+builder.Services.AddSingleton<Wizz.Presentation.Services.BarcodeReaderSettingsStore>();
+builder.Services.AddSingleton<Wizz.Presentation.Services.SerialBarcodeScanner>();
+builder.Services.AddSingleton<Wizz.Presentation.Services.ISerialBarcodeScanner>(
+    sp => sp.GetRequiredService<Wizz.Presentation.Services.SerialBarcodeScanner>());
+builder.Services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(
+    sp => sp.GetRequiredService<Wizz.Presentation.Services.SerialBarcodeScanner>());
+
 // الطباعة المباشرة: طابور Windows أو اتصال TCP بالطابعة الافتراضية (RAW UTF-8)، مع أرشفة النسخ.
 builder.Services.AddSingleton<WindowsPrinterEnumerator>();
 builder.Services.AddScoped<DirectReceiptPrinter>();
+builder.Services.AddScoped<ReceiptBrowserPrinter>();
 builder.Services.AddScoped<BackupDatabaseUseCase>();
 builder.Services.AddScoped<RestoreDatabaseUseCase>();
 builder.Services.AddHttpClient<Wizz.Application.AI.Tools.IWebSearch, Wizz.Infrastructure.AI.WebSearchService>(client =>

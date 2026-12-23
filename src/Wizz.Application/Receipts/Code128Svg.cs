@@ -53,7 +53,7 @@ public static class Code128Svg
             modules.Append(Patterns[value]);
 
         var pattern = modules.ToString();
-        var moduleCount = pattern.Length + (QuietZoneModules * 2);
+        var moduleCount = (QuietZoneModules * 2) + pattern.Sum(digit => digit - '0');
         var svg = new StringBuilder();
         svg.Append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"")
            .Append(widthMm.ToString(CultureInfo.InvariantCulture)).Append("mm\" height=\"")

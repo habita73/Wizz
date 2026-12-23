@@ -123,13 +123,14 @@ public sealed class ThermalReceiptServiceTests
     }
 
     [Fact]
-    public void BuildHtml_IncludesScannableBarcodeAndOperationCode()
+    public void BuildHtml_IncludesScannableQrAndOperationCode()
     {
         var receipt = Receipt();
         var html = _sut.BuildHtml(receipt);
 
         Assert.Contains("class=\"code\"", html);
         Assert.Contains("<svg", html);
+        Assert.Contains("<path", html); // QR يُرسم بمسار واحد وليس أعمدة CODE128
         Assert.Contains(DocumentCode.BuildSaleCode(receipt.SaleNumber, receipt.SaleId), html);
     }
 
@@ -143,7 +144,7 @@ public sealed class ThermalReceiptServiceTests
     }
 
     [Fact]
-    public void BuildTspl_UsesConfiguredPaperAndNativeBarcodeCommand()
+    public void BuildTspl_UsesConfiguredPaperAndNativeQrCommand()
     {
         var receipt = Receipt();
         var tspl = _sut.BuildTspl(receipt, paperWidthMm: 58, cutLengthMm: 25);
@@ -151,8 +152,9 @@ public sealed class ThermalReceiptServiceTests
         Assert.Contains("SIZE 58 mm,25 mm\r\n", tspl);
         Assert.Contains("GAP 0 mm,0 mm\r\n", tspl);
         Assert.Contains("CLS\r\n", tspl);
-        Assert.Contains("BARCODE ", tspl);
-        Assert.Contains(DocumentCode.BuildBarcodePayload(receipt.SaleId), tspl);
+        Assert.Contains("QRCODE ", tspl);
+        Assert.Contains(DocumentCode.BuildSaleCode(receipt.SaleNumber, receipt.SaleId), tspl);
+        Assert.DoesNotContain("BARCODE ", tspl);
         Assert.Contains("PRINT 1\r\n", tspl);
     }
 

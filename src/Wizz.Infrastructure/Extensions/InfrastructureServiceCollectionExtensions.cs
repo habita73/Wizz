@@ -61,7 +61,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IImageCaptureSettingsStore>(_ => new ImageCaptureSettingsStore());
 
         // Devices (Mock for MVP)
-        services.AddSingleton<IBarcodeReader, MockScanner>();
         services.AddSingleton<IPrinter, MockPrinter>();
 
         // AI - Local Ollama (Singleton واحد للمحلي)

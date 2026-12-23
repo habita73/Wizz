@@ -59,13 +59,30 @@
     <script src="@Assets["js/quick-settings.js"]"></script>
     <script src="@Assets["js/anchors.js"]"></script>
     <script src="@Assets["js/keyboard.js"]"></script>
-    <script src="@Assets["js/virtual-scanner.js"]"></script>
+@{
+    var barcodeSettings = BarcodeSettings.Current;
+}
+<script>
+    window.wizzBarcodeReaderSettings = @((MarkupString)System.Text.Json.JsonSerializer.Serialize(
+        new
+        {
+            mode = barcodeSettings.Mode,
+            otherPage = barcodeSettings.OtherPageBehavior,
+            duplicateWindowMs = barcodeSettings.DuplicateWindowMs,
+        },
+        new System.Text.Json.JsonSerializerOptions
+        {
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default,
+        }));
+</script>
+<script src="@Assets["js/barcode-capture.js"]"></script>
 </body>
 
 </html>
 
 @using Microsoft.AspNetCore.Http
 @inject IHttpContextAccessor HttpContextAccessor
+@inject Wizz.Presentation.Services.BarcodeReaderSettingsStore BarcodeSettings
 
 @code {
     // المظهر يُقرأ من كوكي محلي كتبه السكربت؛ الخادم يرسله مع أول قطرة HTML قبل أي تنسيق،

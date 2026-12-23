@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Wizz.Application.Receipts;
 
 namespace Wizz.Integration.Tests;
@@ -8,9 +9,9 @@ public sealed class DocumentCodeTests
     private static readonly Guid SaleId = Guid.Parse("9f8e7d6c-5b4a-3928-8776-655443322110");
 
     [Fact]
-    public void KindFor_SaleReceiptUsesBarcodeAndLargeDocumentUsesQr()
+    public void KindFor_UsesQrForSaleReceiptAndLargeDocument()
     {
-        Assert.Equal(PrintCodeKind.Barcode, DocumentCode.KindFor(PrintableDocumentKind.SaleReceipt));
+        Assert.Equal(PrintCodeKind.Qr, DocumentCode.KindFor(PrintableDocumentKind.SaleReceipt));
         Assert.Equal(PrintCodeKind.Qr, DocumentCode.KindFor(PrintableDocumentKind.LargeDocument));
     }
 
@@ -68,6 +69,23 @@ public sealed class DocumentCodeTests
         Assert.Contains("fill=\"#000\"", barcode);
         Assert.Contains("fill=\"#000\"", qr);
         Assert.NotEqual(barcode, qr);
+    }
+
+    [Fact]
+    public void BuildSvg_Code128ViewBoxCoversAllBarsAndQuietZones()
+    {
+        var barcode = Code128Svg.Build("WIZZ|SALE|9f8e7d6c5b4a39288776655443322110");
+
+        var viewBox = Regex.Match(barcode, "viewBox=\"0 0 (\\d+) 40\"");
+        Assert.True(viewBox.Success);
+        var width = int.Parse(viewBox.Groups[1].Value);
+        var rightEdges = Regex.Matches(barcode, "<rect x=\"(\\d+)\"[^>]*width=\"(\\d+)\"")
+            .Select(m => int.Parse(m.Groups[1].Value) + int.Parse(m.Groups[2].Value))
+            .ToArray();
+
+        Assert.NotEmpty(rightEdges);
+        // آخر شريط يجب أن يتوقف قبل منطقة الهدوء اليمنى بعشر وحدات، لا أن يُقطع عند حافة الـviewBox.
+        Assert.Equal(width - 10, rightEdges.Max());
     }
 
     [Fact]

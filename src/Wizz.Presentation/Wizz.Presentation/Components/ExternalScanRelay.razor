@@ -1,0 +1,92 @@
+@* جسر تفاعلي للقراءات الخارجية (TCP / COM / Bluetooth SPP) داخل التخطيط الثابت.
+   الصفحات نفسها مرسومة بأوضاع تفاعلية منفصلة، والتخطيط يبقى ثابتًا؛ لذا نضع هذا
+   المكوّن جزيرة تفاعلية مستقلة تسمع حدث القراءة وتسلّمه إلى سكربت الالتقاط العام.
+   كذلك يمرّر إعدادات قارئ الباركود المحفوظة إلى السكربت ويحدّثها عند حفظها. *@
+@using Wizz.Presentation.Services
+@implements IDisposable
+@inject ISerialBarcodeScanner SerialScanner
+@inject BarcodeReaderSettingsStore ReaderSettings
+@inject IJSRuntime JS
+
+<div hidden aria-hidden="true" data-wizz-external-scan-relay></div>
+
+@code {
+    private bool subscribed;
+    private bool settingsSubscribed;
+
+    protected override void OnInitialized()
+    {
+        if (!subscribed)
+        {
+            SerialScanner.BarcodeScanned += OnBarcodeScanned;
+            subscribed = true;
+        }
+
+        if (!settingsSubscribed)
+        {
+            ReaderSettings.Changed += OnSettingsChanged;
+            settingsSubscribed = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await ConfigureScriptAsync();
+        }
+    }
+
+    private void OnSettingsChanged(object? sender, BarcodeReaderSettings settings)
+    {
+        _ = InvokeAsync(ConfigureScriptAsync);
+    }
+
+    private async Task ConfigureScriptAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("wizzBarcodeCapture.configure", ReaderSettings.Current.ToScriptPayload());
+        }
+        catch
+        {
+            // السكربت غير محمّل بعد أو انقطعت الدائرة؛ تبقى القيم الابتدائية المرسلة من الصفحة.
+        }
+    }
+
+    private void OnBarcodeScanned(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                // يتحقق السكربت من المسار الحالي والنافذة النشطة، ثم يطبّق سلوك الإعدادات.
+                await JS.InvokeAsync<string>("wizzBarcodeCapture.handleExternalScan", code.Trim());
+            }
+            catch
+            {
+                // قراءة جهاز خارجية لا يجب أن تُسقط الصفحة.
+            }
+        });
+    }
+
+    public void Dispose()
+    {
+        if (subscribed)
+        {
+            SerialScanner.BarcodeScanned -= OnBarcodeScanned;
+            subscribed = false;
+        }
+
+        if (settingsSubscribed)
+        {
+            ReaderSettings.Changed -= OnSettingsChanged;
+            settingsSubscribed = false;
+        }
+    }
+}

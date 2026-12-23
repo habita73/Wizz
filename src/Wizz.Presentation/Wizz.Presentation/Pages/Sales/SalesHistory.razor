@@ -12,6 +12,7 @@
 @inject Wizz.Application.UseCases.StockDocuments.CreateSalesReturnUseCase CreateSalesReturnUseCase
 @inject Wizz.Application.UseCases.Receipt.GenerateReceiptUseCase GenerateReceiptUseCase
 @inject Wizz.Presentation.Services.DirectReceiptPrinter DirectReceiptPrinter
+@inject Wizz.Presentation.Services.ReceiptBrowserPrinter BrowserReceiptPrinter
 @inject IJSRuntime JS
 @using System.Globalization
 
@@ -408,6 +409,27 @@ else
                     {
                         <div class="d-flex justify-content-between text-danger fw-bold"><span>المتبقي</span><span>@receipt.Remaining.ToString("N2") د.ج</span></div>
                     }
+                    @if (receiptPrintMessage is not null)
+                    {
+                        <div class="alert @(receiptPrintIsError ? "alert-danger" : "alert-success") py-2 mt-3 mb-0 small" aria-live="polite">
+                            @receiptPrintMessage
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(receiptPrintPayload))
+                    {
+                        <div class="border rounded p-2 bg-light mt-2">
+                            <div class="small fw-semibold mb-1">معاينة الإيصال المُرسل إلى الطابعة:</div>
+                            @if (!string.IsNullOrWhiteSpace(receiptPrintHtml))
+                            {
+                                <iframe class="bg-white border rounded w-100" style="height: 380px; max-width: 340px;" srcdoc="@receiptPrintHtml" title="معاينة الإيصال"></iframe>
+                            }
+                            <details class="mt-2">
+                                <summary class="small">النص الخام المُرسل إلى الطابعة</summary>
+                                <pre class="small mb-2" dir="ltr" style="white-space: pre-wrap; max-height: 220px; overflow: auto;">@receiptPrintPayload</pre>
+                            </details>
+                            <a class="btn btn-sm btn-outline-secondary" href="/virtual-printer" target="_blank" rel="noopener">عرض سجل الطابعة الافتراضية</a>
+                        </div>
+                    }
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-secondary" @onclick="() => receipt = null">إغلاق</button>
@@ -433,6 +455,10 @@ else
     private List<Sale> sales = new();
     private Dictionary<Guid, string> cashierNames = new();
     private Wizz.Application.DTOs.ReceiptDto? receipt;
+    private string? receiptPrintMessage;
+    private bool receiptPrintIsError;
+    private string? receiptPrintPayload;
+    private string? receiptPrintHtml;
     private string printDestination = "";
     private int currentPage = 1;
     private int pageSize = 20;
@@ -584,6 +610,10 @@ else
         }
 
         receipt = result.Value;
+        receiptPrintMessage = null;
+        receiptPrintIsError = false;
+        receiptPrintPayload = null;
+        receiptPrintHtml = null;
     }
 
     private async Task PrintReceipt(Guid saleId)
@@ -596,13 +626,14 @@ else
         }
 
         var html = ReceiptPrinter.BuildHtml(result.Value);
-        try
+        var opened = BrowserReceiptPrinter.OpenInBrowser(html);
+        receiptPrintIsError = !opened.Success;
+        receiptPrintMessage = opened.Message;
+        receiptPrintPayload = null;
+        receiptPrintHtml = null;
+        if (!opened.Success)
         {
-            await JS.InvokeVoidAsync("wizzPrint", html);
-        }
-        catch (Exception ex)
-        {
-            await JS.InvokeVoidAsync("alert", $"تعذّر فتح نافذة الطباعة: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", receiptPrintMessage);
         }
     }
 
@@ -618,13 +649,17 @@ else
         try
         {
             var print = await DirectReceiptPrinter.PrintReceiptAsync(result.Value);
-            await JS.InvokeVoidAsync("alert", print.Success
-                ? $"تمت الطباعة مباشرةً على {printDestination}."
-                : $"تعذّرت الطباعة المباشرة: {print.Message}");
+            receiptPrintIsError = !print.Success;
+            receiptPrintMessage = print.Message;
+            receiptPrintPayload = print.Payload;
+            receiptPrintHtml = print.Payload is null ? null : ReceiptPrinter.BuildHtml(result.Value);
         }
         catch (Exception ex)
         {
-            await JS.InvokeVoidAsync("alert", $"تعذّرت الطباعة المباشرة: {ex.Message}");
+            receiptPrintIsError = true;
+            receiptPrintMessage = $"تعذّرت الطباعة المباشرة: {ex.Message}";
+            receiptPrintPayload = null;
+            receiptPrintHtml = null;
         }
     }
 

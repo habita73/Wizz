@@ -80,7 +80,7 @@ public sealed class DirectReceiptPrinter
         }
         catch (Exception ex)
         {
-            return new DirectPrintResult(false, $"تعذّر حفظ نسخة الإيصال: {ex.Message}", null);
+            return new DirectPrintResult(false, $"تعذّر حفظ نسخة الإيصال: {ex.Message}", null, payload);
         }
 
         bool sent;
@@ -95,7 +95,7 @@ public sealed class DirectReceiptPrinter
         else
         {
             if (!OperatingSystem.IsWindows())
-                return new DirectPrintResult(false, "طباعة طابور Windows متاحة على Windows فقط.", archivePath);
+                return new DirectPrintResult(false, "طباعة طابور Windows متاحة على Windows فقط.", archivePath, payload);
 
             target = PrinterLabel(options.PrinterName);
             sent = TrySendRaw(options.PrinterName, bytes, out error);
@@ -106,8 +106,8 @@ public sealed class DirectReceiptPrinter
             ? string.Empty
             : " تنبيه: وضع النص لا يطبع رمزًا قابلًا للمسح؛ استخدم TSPL أو معاينة المتصفح.";
         return sent
-            ? new DirectPrintResult(true, $"تمت الطباعة على {target}. النسخة المحفوظة: {archivePath}.{warning}", archivePath)
-            : new DirectPrintResult(false, $"تعذّر الإرسال إلى {target}{detail}. النسخة المحفوظة: {archivePath}.{warning}", archivePath);
+            ? new DirectPrintResult(true, $"تمت الطباعة على {target}. النسخة المحفوظة: {archivePath}.{warning}", archivePath, payload)
+            : new DirectPrintResult(false, $"تعذّر الإرسال إلى {target}{detail}. النسخة المحفوظة: {archivePath}.{warning}", archivePath, payload);
     }
 
     private async Task<PrintOptions> GetOptionsAsync(CancellationToken ct)
@@ -224,4 +224,4 @@ public sealed class DirectReceiptPrinter
 }
 
 /// <summary>نتيجة طباعة إيصال مباشرةً.</summary>
-public sealed record DirectPrintResult(bool Success, string Message, string? ArchivePath);
+public sealed record DirectPrintResult(bool Success, string Message, string? ArchivePath, string? Payload = null);

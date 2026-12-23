@@ -16,6 +16,8 @@
     <!-- تحسين اختياري للصورة داخل الجهاز قبل القراءة؛ لا نماذج ولا اتصال -->
     <PackageReference Include="OpenCvSharp4" />
     <PackageReference Include="OpenCvSharp4.runtime.win" />
+    <!-- قارئ الباركود التسلسلي (COM / Bluetooth SPP) — اختياري ولا يعمل إلا بضبط منفذ -->
+    <PackageReference Include="System.IO.Ports" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

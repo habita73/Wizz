@@ -81,6 +81,10 @@ internal sealed class UiTestHost : IAsyncDisposable
         services.AddScoped<ThermalReceiptService>();
         services.AddSingleton(new ThermalNetworkSender("127.0.0.1", 9100, 3000));
         services.AddScoped<DirectReceiptPrinter>();
+        services.AddScoped<ReceiptBrowserPrinter>();
+        services.AddSingleton(BarcodeReaderSettingsStore.CreateInMemory());
+        services.AddSingleton<SerialBarcodeScanner>();
+        services.AddSingleton<ISerialBarcodeScanner>(sp => sp.GetRequiredService<SerialBarcodeScanner>());
         services.AddSingleton<WindowsPrinterEnumerator>();
         services.AddScoped<CreateSaleUseCase>();
         services.AddScoped<GenerateReceiptUseCase>();

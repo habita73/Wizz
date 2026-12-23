@@ -16,10 +16,12 @@
 @inject SafeAudit Audit
 @inject IJSRuntime JS
 @using Wizz.Application.Modules
+@using Wizz.Presentation.Services
 @inject Wizz.Application.UseCases.Modules.GetModulesUseCase GetModules
 @inject Wizz.Application.UseCases.Modules.SetModuleEnabledUseCase SetModuleEnabled
 @inject Wizz.Presentation.Services.WindowsPrinterEnumerator Printers
 @inject Wizz.Presentation.Services.DirectReceiptPrinter ReceiptPrinter
+@inject Wizz.Presentation.Services.BarcodeReaderSettingsStore ReaderSettings
 
 <h2>
     <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -216,6 +218,115 @@
                         حفظ إعدادات الطباعة
                     </button>
                 }
+            </div>
+        </div>
+    </div>
+
+    <!-- قارئ الباركود -->
+    <div class="col-12 col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 d-flex align-items-center gap-2">
+                    <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 5v14"/><path d="M6 5v14"/><path d="M9 5v14"/><path d="M12 5v14"/><path d="M15 5v14"/><path d="M18 5v14"/><path d="M21 5v14"/>
+                    </svg>
+                    <span>قارئ الباركود</span>
+                </h5>
+                <button type="button" class="wizz-settings-toggle"
+                        @onclick="ToggleBarcodeReaderCard"
+                        aria-expanded="@(!IsCollapsed("barcode-reader") ? "true" : "false")"
+                        aria-controls="settings-card-barcode-reader"
+                        title="@(IsCollapsed("barcode-reader") ? "توسيع إعدادات قارئ الباركود" : "طي إعدادات قارئ الباركود")">
+                    <WizzIcon Icon="@(IsCollapsed("barcode-reader") ? "chevron-down" : "chevron-up")" Size="16" />
+                </button>
+            </div>
+            <div id="settings-card-barcode-reader" class="@CardBodyClass("barcode-reader")">
+                <div class="mb-3">
+                    <label class="form-label" for="readerMode">مصدر قراءة الباركود</label>
+                    <select id="readerMode" class="form-select" @bind="readerMode">
+                        <option value="both">قارئ USB/Bluetooth (HID) + قارئ خارجي (TCP/COM)</option>
+                        <option value="hid">قارئ USB/Bluetooth (HID) فقط</option>
+                        <option value="external">قارئ خارجي فقط (هاتف عبر TCP أو منفذ COM)</option>
+                    </select>
+                    <div class="form-text">
+                        قارئ HID يكتب الرمز كأنه لوحة مفاتيح. القارئ الخارجي يرسل الرمز نصًا عبر الشبكة أو منفذ COM.
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label" for="readerTcpPort">منفذ TCP للاستقبال</label>
+                        <input id="readerTcpPort" type="number" class="form-control" min="0" max="65535" @bind="readerTcpPort" />
+                        <div class="form-text">0 = معطّل.</div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="readerTcpBind">عنوان الاستماع</label>
+                        <select id="readerTcpBind" class="form-select" @bind="readerTcpBind">
+                            <option value="127.0.0.1">هذا الجهاز فقط (127.0.0.1)</option>
+                            <option value="0.0.0.0">كل أجهزة الشبكة المحلية (0.0.0.0)</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="readerSerialPort">منفذ COM / Bluetooth</label>
+                        <input id="readerSerialPort" type="text" class="form-control" dir="ltr" placeholder="COM3" @bind="readerSerialPort" />
+                        <div class="form-text">اتركه فارغًا للتعطيل.</div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="readerSerialBaud">سرعة المنفذ (baud)</label>
+                        <input id="readerSerialBaud" type="number" class="form-control" min="300" max="921600" @bind="readerSerialBaud" />
+                    </div>
+                </div>
+                <div class="form-text mb-3">
+                    منفذ 51000 محجوز غالبًا في Windows؛ استخدم منفذًا آخر مثل 52345.
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="readerOtherPage">عند المسح من صفحة غير شاشة البيع</label>
+                    <select id="readerOtherPage" class="form-select" @bind="readerOtherPage">
+                        <option value="confirm">طلب تأكيد قبل الانتقال إلى شاشة البيع</option>
+                        <option value="navigate">الانتقال التلقائي إلى شاشة البيع</option>
+                        <option value="ignore">تجاهل القراءة والبقاء في الصفحة</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="readerDuplicateWindow">تجاهل تكرار نفس الرمز (مللي ثانية)</label>
+                    <input id="readerDuplicateWindow" type="number" class="form-control" min="0" max="10000" step="100" @bind="readerDuplicateWindowMs" />
+                    <div class="form-text">
+                        يمنع إضافة الكمية مرتين عندما يرسل القارئ الرمز نفسه أكثر من مرة أثناء ثباته أمام الكاميرا. 0 = بلا تجاهل.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="readerPartialMatch">المطابقة الجزئية للباركود</label>
+                    <select id="readerPartialMatch" class="form-select" @bind="readerPartialMatchBehavior">
+                        <option value="exception">عرض استثناء وطلب اختيار المنتج (الافتراضي)</option>
+                        <option value="autoadd">إضافة المنتج تلقائيًا إذا كان المرشح وحيدًا</option>
+                        <option value="ignore">تجاهل القراءة</option>
+                    </select>
+                    @if (readerPartialMatchBehavior == Wizz.Presentation.Services.BarcodeReaderPartialMatchBehaviors.AutoAddSingle)
+                    {
+                        <div class="alert alert-warning small mt-2 mb-0">
+                            تنبيه: الإضافة التلقائية بالتطابق الجزئي قد تضيف منتجًا غير مقصود إذا تشابهت أكواد المنتجات. الافتراضي هو عرض الاستثناء.
+                        </div>
+                    }
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(readerMessage))
+                {
+                    <div class="alert alert-info py-2 small">@readerMessage</div>
+                }
+
+                <button type="button" class="btn btn-primary" @onclick="SaveBarcodeReaderSettings" disabled="@savingReader">
+                    @if (savingReader)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2"></span>
+                    }
+                    حفظ إعدادات قارئ الباركود
+                </button>
+                <div class="form-text mt-2">
+                    تُحفظ هذه الإعدادات في ملف محلي على هذا الجهاز ولا تغيّر قاعدة البيانات.
+                </div>
             </div>
         </div>
     </div>
@@ -1038,6 +1149,18 @@
     private string? defaultPrinterName;
     private bool savingPrinter;
 
+    // إعدادات قارئ الباركود — تُحفظ في ملف JSON محلي ولا تغيّر قاعدة البيانات.
+    private string readerMode = BarcodeReaderModes.Both;
+    private string readerSerialPort = string.Empty;
+    private int readerSerialBaud = 9600;
+    private int readerTcpPort;
+    private string readerTcpBind = "127.0.0.1";
+    private string readerOtherPage = BarcodeReaderOtherPageBehaviors.Confirm;
+    private int readerDuplicateWindowMs = 1000;
+    private string readerPartialMatchBehavior = BarcodeReaderPartialMatchBehaviors.Exception;
+    private bool savingReader;
+    private string readerMessage = string.Empty;
+
     protected override async Task OnInitializedAsync()
     {
         canManageUsers = await CurrentUser.HasPermissionAsync(Permission.ManageUsers);
@@ -1047,11 +1170,96 @@
 
         printerNames = Printers.ListPrinters();
         defaultPrinterName = Printers.GetDefaultPrinterName();
+        LoadBarcodeReaderSettings();
         await LoadStore();
         if (canManageUsers) await LoadUsers();
         if (canBackupRestore) await LoadBackups();
         await LoadAiSettings();
         await LoadAiPreferences();
+    }
+
+    private void LoadBarcodeReaderSettings()
+    {
+        var settings = ReaderSettings.Current;
+        readerMode = settings.Mode;
+        readerSerialPort = settings.SerialPort;
+        readerSerialBaud = settings.SerialBaudRate;
+        readerTcpPort = settings.TcpPort;
+        readerTcpBind = settings.TcpBind;
+        readerOtherPage = settings.OtherPageBehavior;
+        readerDuplicateWindowMs = settings.DuplicateWindowMs;
+        readerPartialMatchBehavior = settings.PartialMatchBehavior;
+    }
+
+    /// <summary>يحفظ إعدادات قارئ الباركود في الملف المحلي ويطبّقها فورًا على القارئ والسكربت.</summary>
+    private async Task SaveBarcodeReaderSettings()
+    {
+        if (!await EnsurePermissionAsync(
+                Permission.ManageStoreSettings,
+                "محاولة حفظ إعدادات قارئ الباركود دون صلاحية",
+                "BarcodeReader"))
+        {
+            return;
+        }
+
+        if (readerTcpPort is < 0 or > 65535)
+        {
+            await JS.InvokeVoidAsync("alert", "منفذ TCP يجب أن يكون بين 0 و65535.");
+            return;
+        }
+
+        if (readerSerialBaud is < 300 or > 921600)
+        {
+            await JS.InvokeVoidAsync("alert", "سرعة المنفذ التسلسلي يجب أن تكون بين 300 و921600.");
+            return;
+        }
+
+        savingReader = true;
+        try
+        {
+            var saved = ReaderSettings.Save(new Wizz.Presentation.Services.BarcodeReaderSettings
+            {
+                Mode = readerMode,
+                SerialPort = readerSerialPort,
+                SerialBaudRate = readerSerialBaud,
+                TcpPort = readerTcpPort,
+                TcpBind = readerTcpBind,
+                OtherPageBehavior = readerOtherPage,
+                DuplicateWindowMs = readerDuplicateWindowMs,
+                PartialMatchBehavior = readerPartialMatchBehavior,
+            });
+
+            LoadBarcodeReaderSettings();
+            readerMessage = "تم حفظ إعدادات قارئ الباركود وتطبيقها.";
+
+            await Audit.LogAsync(new AuditEntry(
+                AuditAction.StoreSettingsUpdated,
+                AuditOutcome.Success,
+                await CurrentUser.IdAsync(),
+                await CurrentUser.UsernameAsync(),
+                "BarcodeReader",
+                null,
+                $"إعدادات قارئ الباركود — المصدر: {saved.Mode} — TCP: {(saved.TcpPort > 0 ? $"{saved.TcpBind}:{saved.TcpPort}" : "معطّل")} — COM: {(saved.SerialPort.Length > 0 ? $"{saved.SerialPort}@{saved.SerialBaudRate}" : "معطّل")} — الصفحات الأخرى: {saved.OtherPageBehavior} — تجاهل التكرار: {saved.DuplicateWindowMs}ms — المطابقة الجزئية: {saved.PartialMatchBehavior}"));
+
+            try
+            {
+                await JS.InvokeVoidAsync("wizzBarcodeCapture.configure", saved.ToScriptPayload());
+            }
+            catch
+            {
+                // السكربت قد لا يكون محمّلًا بعد؛ الجسر التفاعلي سيطبّق الإعدادات عند توفرها.
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            readerMessage = $"تعذّر حفظ إعدادات قارئ الباركود: {ex.Message}";
+        }
+        finally
+        {
+            savingReader = false;
+        }
     }
 
     private bool canManageUsers;
@@ -1088,6 +1296,7 @@
     {
         yield return "store";
         yield return "printer";
+        yield return "barcode-reader";
         if (canManageUsers) yield return "users";
         if (canBackupRestore) yield return "backup";
         yield return "system";
@@ -1111,6 +1320,8 @@
     private void ToggleStoreCard() => ToggleCard("store");
 
     private void TogglePrinterCard() => ToggleCard("printer");
+
+    private void ToggleBarcodeReaderCard() => ToggleCard("barcode-reader");
 
     private void ToggleUsersCard() => ToggleCard("users");
 

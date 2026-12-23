@@ -25,13 +25,15 @@ public sealed class BarcodeScanMatcherTests
     }
 
     [Fact]
-    public void UniquePartialBarcode_IsMatched()
+    public void UniquePartialBarcode_IsException_AndNeverAddedAutomatically()
     {
         var result = BarcodeScanMatcher.Match("9900", new[] { Apple, Tomato, Bread });
 
-        Assert.Equal(BarcodeScanMatchStatus.Matched, result.Status);
-        Assert.Equal("خبز", result.Product!.Name);
-        Assert.False(result.IsException);
+        Assert.Equal(BarcodeScanMatchStatus.Partial, result.Status);
+        Assert.True(result.IsException);
+        Assert.Null(result.Product);
+        Assert.Single(result.Candidates);
+        Assert.Equal("خبز", result.Candidates[0].Name);
     }
 
     [Fact]
@@ -75,22 +77,6 @@ public sealed class BarcodeScanMatcherTests
         Assert.Equal(BarcodeScanMatchStatus.Unknown, result.Status);
         Assert.Equal(string.Empty, result.Code);
         Assert.Null(result.Product);
-    }
-
-    [Fact]
-    public void ScanAckMessage_CarriesExceptionStatusToSimulator()
-    {
-        var json = """
-                   {"type":"scan-ack","code":"6111","ok":false,"status":"ambiguous","reason":"awaiting-human-choice"}
-                   """;
-
-        var message = VirtualScanMessage.Parse(json);
-
-        Assert.NotNull(message);
-        Assert.Equal("scan-ack", message.Type);
-        Assert.Equal("ambiguous", message.Status);
-        Assert.Equal("awaiting-human-choice", message.Reason);
-        Assert.False(message.Ok);
     }
 
     private static ProductDto Product(string name, string? barcode) => new(

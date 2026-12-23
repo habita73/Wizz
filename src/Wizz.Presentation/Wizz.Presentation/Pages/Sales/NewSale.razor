@@ -1,5 +1,7 @@
 @page "/sales/new"
+@implements IAsyncDisposable
 @using Wizz.Application.AI.Perception
+@using Microsoft.AspNetCore.WebUtilities
 @using Wizz.Application.Devices
 @using Wizz.Application.Receipts
 @layout MainLayout
@@ -14,11 +16,13 @@
 @inject Wizz.Application.UseCases.Sales.CreateSaleUseCase CreateSaleUseCase
 @inject Wizz.Application.UseCases.Receipt.GenerateReceiptUseCase GenerateReceiptUseCase
 @inject Wizz.Application.Receipts.ThermalReceiptService ReceiptPrinter
-@inject Wizz.Application.Abstractions.IBarcodeReader BarcodeReader
 @inject Microsoft.AspNetCore.Components.NavigationManager Nav
 @inject Wizz.Application.AI.Perception.OcrDraftHandoff DraftHandoff
 @inject Wizz.Application.AI.Perception.IOcrAliasStore OcrAliases
 @inject Wizz.Presentation.Services.DirectReceiptPrinter DirectReceiptPrinter
+@inject Wizz.Presentation.Services.ReceiptBrowserPrinter BrowserReceiptPrinter
+@inject Wizz.Presentation.Services.ISerialBarcodeScanner SerialScanner
+@inject Wizz.Presentation.Services.BarcodeReaderSettingsStore ReaderSettings
 
 <h2 class="d-flex align-items-center gap-2">
     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
@@ -26,9 +30,6 @@
     </svg>
     بيع جديد
 </h2>
-
-@* يستقبل قراءات نافذة المحاكاة في نفس المتصفح؛ المحاكي أداة اختيارية لا تؤثر على البيع. *@
-<VirtualScannerBridge Role="pos" OnMessage="OnBridgeMessage" />
 
 @if (draftRestored)
 {
@@ -78,7 +79,22 @@
         }
         @if (recallMessage is not null)
         {
-            <div class="small text-danger">@recallMessage</div>
+            <div class="small @(recallPrintIsError ? "text-danger" : "text-success")">@recallMessage</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(recallPrintPayload))
+        {
+            <div class="border rounded p-2 bg-light">
+                <div class="small fw-semibold mb-1">معاينة الإيصال المُرسل إلى الطابعة:</div>
+                @if (!string.IsNullOrWhiteSpace(recallPrintHtml))
+                {
+                    <iframe class="bg-white border rounded w-100" style="height: 380px; max-width: 340px;" srcdoc="@recallPrintHtml" title="معاينة الإيصال"></iframe>
+                }
+                <details class="mt-2">
+                    <summary class="small">النص الخام المُرسل إلى الطابعة</summary>
+                    <pre class="small mb-2" dir="ltr" style="white-space: pre-wrap; max-height: 220px; overflow: auto;">@recallPrintPayload</pre>
+                </details>
+                <a class="btn btn-sm btn-outline-secondary" href="/virtual-printer" target="_blank" rel="noopener">عرض سجل الطابعة الافتراضية</a>
+            </div>
         }
     </div>
 }
@@ -163,23 +179,19 @@
                         aria-pressed="@exceptionsOnly">
                     الاستثناءات (@scanExceptions.Items.Count)
                 </button>
-                <div class="input-group" style="max-width: 360px;">
+                <div style="max-width: 360px;">
                     <input type="text" @bind="searchQuery" @bind:event="oninput" @bind:after="ApplyFilter"
                            @ref="searchInput"
-                           placeholder="بحث بالاسم أو الباركود… (Enter إضافة · F2 مسح)"
+                           placeholder="بحث بالاسم أو الباركود… (Enter إضافة)"
                            class="form-control" @onkeydown="OnSearchKeyDown" />
-                    <button class="btn btn-outline-secondary" @onclick="ScanBarcode" title="مسح باركود (F2)" aria-label="مسح باركود">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                            <path d="M1 1.5A.5.5 0 0 1 1.5 1H3a.5.5 0 0 1 0 1H2v1a.5.5 0 0 1-1 0zm14 0a.5.5 0 0 0-.5-.5H13a.5.5 0 0 0 0 1h1v1a.5.5 0 0 0 1 0zM1 13.5a.5.5 0 0 0 .5.5H3a.5.5 0 0 0 0-1H2v-1a.5.5 0 0 0-1 0zm14 0a.5.5 0 0 1-.5.5H13a.5.5 0 0 1 0-1h1v-1a.5.5 0 0 1 1 0zM3 4h10v8H3z" />
-                            <path d="M4 8V5h1v3zm2-3v3h1V5zm2 0v3h1V5zm2 0v3h1V5zm2 3V5h1v3z" />
-                        </svg>
-                    </button>
-                    <a href="/virtual-scanner" target="wizz-simulator-tab" rel="noopener"
-                       class="btn btn-outline-primary" title="فتح نافذة محاكاة القراءة في تبويب منفصل">
-                        محاكي القراءة
-                    </a>
                 </div>
             </div>
+            @if (globalCaptureReady && !string.IsNullOrWhiteSpace(CaptureStatusText))
+            {
+                <div class="px-3 pt-2 small text-success" aria-live="polite">
+                    @CaptureStatusText
+                </div>
+            }
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <span class="small text-muted">
@@ -228,9 +240,13 @@
                             <div class="alert alert-warning py-2 px-2 small mb-2" role="alert" aria-live="polite">
                                 <div class="fw-bold mb-1">المسح يحتاج قرارك</div>
                                 <div>الرمز المقروء: <span dir="ltr">@ex.Code</span></div>
-                                @if (ex.Status == BarcodeScanMatchStatus.Ambiguous)
+                                @if (ex.Status == BarcodeScanMatchStatus.Ambiguous || ex.Status == BarcodeScanMatchStatus.Partial)
                                 {
-                                    <div class="mt-1">وجد أكثر من منتج يطابق هذا الرمز. اختر المنتج المطلوب:</div>
+                                    <div class="mt-1">
+                                        @(ex.Status == BarcodeScanMatchStatus.Partial
+                                            ? "يوجد منتج يطابق جزءًا من الرمز. اختر المنتج المطلوب:"
+                                            : "وجد أكثر من منتج يطابق هذا الرمز. اختر المنتج المطلوب:")
+                                    </div>
                                     <div class="d-flex flex-wrap gap-1 mt-2">
                                         @foreach (var candidate in ex.Candidates)
                                         {
@@ -498,7 +514,7 @@
                 }
 
                 <div class="small text-muted mb-2">
-                    <kbd>Enter</kbd> لإتمام البيع · <kbd>Esc</kbd> لمسح البحث · <kbd>F2</kbd> لمسح الباركود
+                    <kbd>Enter</kbd> لإتمام البيع · <kbd>Esc</kbd> لمسح البحث
                 </div>
 
                 @if (saleConfirmationPending)
@@ -550,6 +566,27 @@
                             طباعة مباشرة (@printDestination)
                         </button>
                     }
+                    @if (lastPrintMessage is not null)
+                    {
+                        <div class="small mt-2 @(lastPrintIsError ? "text-danger" : "text-success")" aria-live="polite">
+                            @lastPrintMessage
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(lastPrintPayload))
+                    {
+                        <div class="border rounded p-2 bg-light mt-2">
+                            <div class="small fw-semibold mb-1">معاينة الإيصال المُرسل إلى الطابعة:</div>
+                            @if (!string.IsNullOrWhiteSpace(lastPrintHtml))
+                            {
+                                <iframe class="bg-white border rounded w-100" style="height: 380px; max-width: 340px;" srcdoc="@lastPrintHtml" title="معاينة الإيصال"></iframe>
+                            }
+                            <details class="mt-2">
+                                <summary class="small">النص الخام المُرسل إلى الطابعة</summary>
+                                <pre class="small mb-2" dir="ltr" style="white-space: pre-wrap; max-height: 220px; overflow: auto;">@lastPrintPayload</pre>
+                            </details>
+                            <a class="btn btn-sm btn-outline-secondary" href="/virtual-printer" target="_blank" rel="noopener">عرض سجل الطابعة الافتراضية</a>
+                        </div>
+                    }
                 </div>
             </div>
         </div>
@@ -559,6 +596,8 @@
 @code {
     private string searchQuery = "";
     private ElementReference searchInput;
+    private DotNetObjectReference<NewSale>? _barcodeRef;
+    private bool serialSubscribed;
     private List<Wizz.Application.DTOs.ProductDto> allProducts = new();
     private List<Wizz.Application.DTOs.ProductDto> filteredProducts = new();
     private string? justAdded;
@@ -600,10 +639,18 @@
     private const string LastSaleKey = "wizz.receipt.lastsale";
     private bool autoPrintReceipt;
     private string printDestination = "";
+    private string? lastPrintMessage;
+    private bool lastPrintIsError;
+    private string? lastPrintPayload;
+    private string? lastPrintHtml;
+    private bool globalCaptureReady;
 
     // استدعاء العملية عند مسح رمزها التعريفي؛ يظهر في شاشة البيع فقط.
     private ReceiptDto? recalledReceipt;
     private string? recallMessage;
+    private bool recallPrintIsError;
+    private string? recallPrintPayload;
+    private string? recallPrintHtml;
 
     // مسودة السلة: تُحفظ في متصفح الكاشير بعد كل تعديل وتُسترجع عند العودة.
     private const string DraftKey = "wizz.cart.draft.v1";
@@ -612,6 +659,8 @@
     private bool jsReady;
     private bool draftRestored;
     private int draftSkippedCount;
+    // رمز باركود قادم من صفحة أخرى بعد تأكيد المستخدم الانتقال إلى «بيع جديد».
+    private string? pendingGlobalScanCode;
     // نتيجة قراءة المستندات: النص للمراجعة، والأصناف المقبولة للتطبيق بقرار المستخدم.
     private string? ocrDraftText;
     private IReadOnlyList<OcrDraftLine>? ocrDraftLines;
@@ -659,6 +708,7 @@
 
         await ResolveCashierAsync();
         await LoadInitialProducts();
+        pendingGlobalScanCode = ReadGlobalScanQuery();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -673,7 +723,29 @@
         await RestoreDraftAsync();
         await RestorePendingOperationAsync();
         await RestorePrintPreferencesAsync();
+        await ConsumePendingGlobalScanAsync();
         await FocusSearchAsync();
+
+        _barcodeRef = DotNetObjectReference.Create(this);
+        try
+        {
+            await JS.InvokeVoidAsync("wizzBarcodeCapture.start", _barcodeRef);
+            globalCaptureReady = true;
+            StateHasChanged();
+        }
+        catch
+        {
+            // السكربت غير محمّل أو المتصفح لا يدعمه: يبقى المسح من خانة البحث متاحًا.
+            globalCaptureReady = false;
+            _barcodeRef.Dispose();
+            _barcodeRef = null;
+        }
+
+        if (!serialSubscribed)
+        {
+            SerialScanner.BarcodeScanned += OnSerialBarcodeScanned;
+            serialSubscribed = true;
+        }
     }
 
     /// <summary>يعيد المؤشر إلى حقل البحث — أساس العمل بالباركود ولوحة المفاتيح.</summary>
@@ -859,38 +931,6 @@
             ClearFilter();
             await FocusSearchAsync();
         }
-        else if (e.Key == "F2")
-        {
-            await ScanBarcode();
-        }
-    }
-
-    private async Task ScanBarcode()
-    {
-        var code = await BarcodeReader.ReadAsync();
-        if (string.IsNullOrWhiteSpace(code))
-        {
-            return;
-        }
-
-        if (await TryHandleOperationCodeAsync(code))
-        {
-            scanExceptions.Clear();
-            exceptionsOnly = false;
-            StateHasChanged();
-            return;
-        }
-
-        var result = BarcodeScanMatcher.Match(code, allProducts);
-        if (result.IsException)
-        {
-            ShowScanException(result);
-            StateHasChanged();
-            return;
-        }
-
-        // تطابق ناجح لا يمسّ الاستثناءات المعلّقة الأخرى؛ كل استثناء يُحلّ من لوحته.
-        await AddToCart(result.Product!);
     }
 
     /// <summary>يضيف الاستثناء إلى ذاكرة محدودة وينتقل تلقائيًا إلى عرض الاستثناءات فقط.</summary>
@@ -907,20 +947,11 @@
         StateHasChanged();
     }
 
-    private static string AckStatusFor(BarcodeScanMatchStatus status) => status switch
-    {
-        BarcodeScanMatchStatus.Ambiguous => "ambiguous",
-        BarcodeScanMatchStatus.Unknown => "unknown",
-        _ => "matched"
-    };
-
     /// <summary>اختيار الكاشير لأحد المرشحين: إضافة واحدة للسلة، بلا كتابة مستند.</summary>
     private async Task ResolveScanException(BarcodeScanMatchResult exception, Wizz.Application.DTOs.ProductDto product)
     {
-        var code = exception.Code;
-        scanExceptions.Remove(code);
+        scanExceptions.Remove(exception.Code);
         await AddToCart(product);
-        await PublishScanAckAsync(code, product.Name, true, "matched", "human-selected");
     }
 
     /// <summary>يفتح حقل البحث بالرمز كما قُرئ ويزيل هذا الاستثناء من اللوحة.</summary>
@@ -940,24 +971,133 @@
         StateHasChanged();
     }
 
-    /// <summary>قراءة قادمة من نافذة المحاكاة: تمرّ عبر نفس مسار إضافة المنتج الممسوح.</summary>
-    private async Task OnBridgeMessage(string json)
+    /// <summary>قراءة قادمة من المسح العالمي (ماسح الباركود من أي مكان): تمرّ عبر نفس مسار إضافة المنتج.</summary>
+    [JSInvokable]
+    public Task OnGlobalScan(string code)
     {
-        var message = VirtualScanMessage.Parse(json);
-        if (message is null || message.Type != "scan")
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return Task.CompletedTask;
+        }
+
+        return ApplyScanAsync(code);
+    }
+
+    /// <summary>يقرأ رمز الباركود الذي نُقل من صفحة أخرى عبر العنوان (?scan=...).</summary>
+    private string? ReadGlobalScanQuery()
+    {
+        try
+        {
+            var uri = Nav.ToAbsoluteUri(Nav.Uri);
+            if (QueryHelpers.ParseQuery(uri.Query).TryGetValue("scan", out var values))
+            {
+                var code = values.ToString().Trim();
+                return code.Length > 0 ? code : null;
+            }
+        }
+        catch
+        {
+            // عنوان غير صالح لا يمنع فتح شاشة البيع.
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// يضيف المنتج الممسوح من صفحة أخرى إلى السلة بعد اكتمال استرجاع المسودة،
+    /// ثم ينظّف العنوان كي لا تتكرر الإضافة عند تحديث الصفحة.
+    /// </summary>
+    private async Task ConsumePendingGlobalScanAsync()
+    {
+        var code = pendingGlobalScanCode;
+        pendingGlobalScanCode = null;
+        if (string.IsNullOrWhiteSpace(code))
         {
             return;
         }
 
-        await ApplyVirtualScanAsync(message);
+        try
+        {
+            await ApplyScanAsync(code);
+        }
+        finally
+        {
+            try
+            {
+                Nav.NavigateTo("/sales/new", replace: true);
+            }
+            catch
+            {
+                // فشل تنظيف العنوان لا يلغي إضافة المنتج.
+            }
+        }
     }
 
-    private async Task ApplyVirtualScanAsync(VirtualScanMessage message)
+    /// <summary>قراءة قادمة من قارئ خارجي (COM / Bluetooth SPP / TCP): تُنفَّذ على سياق الصفحة النشطة.</summary>
+    private void OnSerialBarcodeScanned(string code)
     {
-        var code = message.Code.Trim();
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                if (!await IsActiveDocumentAsync())
+                {
+                    return;
+                }
+
+                await ApplyScanAsync(code);
+            }
+            catch
+            {
+                // قراءة جهاز خارجية لا يجب أن تُسقط شاشة البيع.
+            }
+        });
+    }
+
+    private async Task<bool> IsActiveDocumentAsync()
+    {
+        try
+        {
+            return await JS.InvokeAsync<bool>("wizzBarcodeCapture.isDocumentActive");
+        }
+        catch
+        {
+            // عند تعذر الفحص (أو في الاختبارات) نكمل المعالجة.
+            return true;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (serialSubscribed)
+        {
+            SerialScanner.BarcodeScanned -= OnSerialBarcodeScanned;
+            serialSubscribed = false;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("wizzBarcodeCapture.stop");
+        }
+        catch
+        {
+            // إغلاق الصفحة لا يجب أن يفشل بسبب انقطاع اتصال JS.
+        }
+
+        _barcodeRef?.Dispose();
+        _barcodeRef = null;
+    }
+
+    private async Task ApplyScanAsync(string code)
+    {
+        code = code.Trim();
         if (code.Length == 0)
         {
-            await PublishScanAckAsync(code, null, false, "unknown", "empty-code");
             return;
         }
 
@@ -965,22 +1105,44 @@
         {
             scanExceptions.Clear();
             exceptionsOnly = false;
-            await PublishScanAckAsync(code, null, true, "operation");
+            StateHasChanged();
             return;
         }
 
         var result = BarcodeScanMatcher.Match(code, allProducts);
         if (result.IsException)
         {
+            var partialBehavior = ReaderSettings.Current.PartialMatchBehavior;
+            if (result.Status == BarcodeScanMatchStatus.Partial)
+            {
+                if (partialBehavior == BarcodeReaderPartialMatchBehaviors.Ignore)
+                {
+                    return;
+                }
+
+                if (partialBehavior == BarcodeReaderPartialMatchBehaviors.AutoAddSingle
+                    && result.Candidates.Count == 1)
+                {
+                    var candidate = result.Candidates[0];
+                    AppendToCart(cartItems, candidate, 1m);
+                    justAdded = candidate.Name;
+                    searchQuery = "";
+                    ApplyFilter();
+                    StateHasChanged();
+                    await SaveDraftAsync();
+                    await FocusSearchAsync();
+                    return;
+                }
+            }
+
             ShowScanException(result);
             StateHasChanged();
-            await PublishScanAckAsync(code, null, false, AckStatusFor(result.Status), "awaiting-human-choice");
             return;
         }
 
         // تطابق ناجح لا يمسّ الاستثناءات المعلّقة الأخرى؛ كل استثناء يُحلّ من لوحته.
         var product = result.Product!;
-        AppendToCart(cartItems, product, message.Quantity > 0 ? message.Quantity : 1m);
+        AppendToCart(cartItems, product, 1m);
         justAdded = product.Name;
         searchQuery = "";
         ApplyFilter();
@@ -988,28 +1150,20 @@
 
         await SaveDraftAsync();
         await FocusSearchAsync();
-        await PublishScanAckAsync(code, product.Name, true, "matched");
     }
 
-    private async Task PublishScanAckAsync(string code, string? productName, bool ok, string? status = null, string? reason = null)
+    /// <summary>نص حالة القارئ الخارجي المعروض فوق شبكة المنتجات.</summary>
+    private string CaptureStatusText
     {
-        try
+        get
         {
-            await JS.InvokeVoidAsync("wizzScanner.publish", new
+            var settings = ReaderSettings.Current;
+            if (settings.ExternalEnabled)
             {
-                target = "simulator",
-                source = "pos",
-                type = "scan-ack",
-                code,
-                productName,
-                ok,
-                status,
-                reason
-            });
-        }
-        catch
-        {
-            // نافذة المحاكاة اختيارية؛ فشل الإشعار لا يؤثر على السلة.
+                return $"القارئ الخارجي: {SerialScanner.DeviceName}";
+            }
+
+            return settings.HidEnabled ? string.Empty : "قارئ الباركود معطّل من الإعدادات";
         }
     }
 
@@ -1554,12 +1708,16 @@
         if (!result.IsSuccess)
         {
             recalledReceipt = null;
+            recallPrintPayload = null;
+            recallPrintHtml = null;
             recallMessage = string.Join(" | ", result.Errors);
             return true;
         }
 
         recalledReceipt = result.Value;
         recallMessage = null;
+        recallPrintPayload = null;
+        recallPrintHtml = null;
         lastSaleId = saleId;
         return true;
     }
@@ -1568,18 +1726,22 @@
     {
         recalledReceipt = null;
         recallMessage = null;
+        recallPrintIsError = false;
+        recallPrintPayload = null;
+        recallPrintHtml = null;
     }
 
     private async Task PrintRecalledReceipt()
     {
         if (recalledReceipt is null) return;
-        try
+        var opened = BrowserReceiptPrinter.OpenInBrowser(ReceiptPrinter.BuildHtml(recalledReceipt));
+        recallPrintIsError = !opened.Success;
+        recallMessage = opened.Message;
+        recallPrintPayload = null;
+        recallPrintHtml = null;
+        if (!opened.Success)
         {
-            await JS.InvokeVoidAsync("wizzPrint", ReceiptPrinter.BuildHtml(recalledReceipt));
-        }
-        catch (Exception ex)
-        {
-            recallMessage = $"تعذّر فتح نافذة الطباعة: {ex.Message}";
+            await JS.InvokeVoidAsync("alert", opened.Message);
         }
     }
 
@@ -1587,9 +1749,10 @@
     {
         if (recalledReceipt is null) return;
         var print = await DirectReceiptPrinter.PrintReceiptAsync(recalledReceipt);
-        recallMessage = print.Success
-            ? $"تمت الطباعة مباشرةً على {printDestination}."
-            : $"تعذّرت الطباعة المباشرة: {print.Message}";
+        recallPrintIsError = !print.Success;
+        recallMessage = print.Message;
+        recallPrintPayload = print.Payload;
+        recallPrintHtml = print.Payload is null ? null : ReceiptPrinter.BuildHtml(recalledReceipt);
     }
 
     /// <summary>
@@ -1622,10 +1785,21 @@
             return;
         }
 
-        var error = await PrintReceiptDirectlyAsync(lastSaleId.Value);
-        await JS.InvokeVoidAsync("alert", error is null
-            ? $"تمت طباعة الإيصال مباشرةً على {printDestination}."
-            : $"تعذّرت الطباعة المباشرة: {error}");
+        var result = await GenerateReceiptUseCase.ExecuteAsync(lastSaleId.Value);
+        if (!result.IsSuccess)
+        {
+            lastPrintIsError = true;
+            lastPrintMessage = $"تعذّر توليد الإيصال: {string.Join(" | ", result.Errors)}";
+            lastPrintPayload = null;
+            lastPrintHtml = null;
+            return;
+        }
+
+        var print = await DirectReceiptPrinter.PrintReceiptAsync(result.Value);
+        lastPrintIsError = !print.Success;
+        lastPrintMessage = print.Message;
+        lastPrintPayload = print.Payload;
+        lastPrintHtml = print.Payload is null ? null : ReceiptPrinter.BuildHtml(result.Value);
     }
 
     private async Task CompleteSale()
@@ -1778,13 +1952,14 @@
         }
 
         var html = ReceiptPrinter.BuildHtml(result.Value);
-        try
+        var opened = BrowserReceiptPrinter.OpenInBrowser(html);
+        lastPrintIsError = !opened.Success;
+        lastPrintMessage = opened.Message;
+        lastPrintPayload = null;
+        lastPrintHtml = null;
+        if (!opened.Success)
         {
-            await JS.InvokeVoidAsync("wizzPrint", html);
-        }
-        catch (Exception ex)
-        {
-            await JS.InvokeVoidAsync("alert", $"تعذّر فتح نافذة الطباعة: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", lastPrintMessage);
         }
     }
 

@@ -5,11 +5,14 @@ namespace Wizz.Application.Devices;
 /// <summary>حالة مطابقة الرمز المقروء مقابل منتجات المتجر.</summary>
 public enum BarcodeScanMatchStatus
 {
-    /// <summary>تطابق تام أو جزئي وحيد — تُضاف المادة بلا سؤال.</summary>
+    /// <summary>تطابق تام للباركود — تُضاف المادة بلا سؤال.</summary>
     Matched,
 
     /// <summary>لا يوجد أي تطابق — استثناء يحتاج قرار الكاشير.</summary>
     Unknown,
+
+    /// <summary>تطابق جزئي وحيد — استثناء يحتاج اختيار الكاشير ولا يُضاف تلقائيًا.</summary>
+    Partial,
 
     /// <summary>أكثر من تطابق جزئي — استثناء يحتاج اختيار الكاشير.</summary>
     Ambiguous
@@ -27,12 +30,13 @@ public sealed record BarcodeScanMatchResult(
 }
 
 /// <summary>
-/// تصنيف حتمي لقراءة الباركود: مطابق، غير معروف، أو متعدد.
+/// تصنيف حتمي لقراءة الباركود: مطابق، غير معروف، أو تطابق جزئي يحتاج اختيار الكاشير.
+/// الإضافة التلقائية تكون بالرمز الكامل فقط؛ التطابق الجزئي لا يُضاف تلقائيًا.
 /// بلا قاعدة بيانات جديدة وبلا كتابة؛ يستقبل قائمة المنتجات الحالية فقط.
 /// </summary>
 public static class BarcodeScanMatcher
 {
-    /// <summary>يطابق الرمز أولًا حرفيًا، ثم جزئيًا؛ الجزئي المتعدد يُعدّ استثناءً لا يُضاف تلقائيًا.</summary>
+    /// <summary>يطابق الرمز حرفيًا أولًا؛ أي تطابق جزئي (وحيد أو متعدد) يُعدّ استثناءً لا يُضاف تلقائيًا.</summary>
     public static BarcodeScanMatchResult Match(string? code, IEnumerable<ProductDto>? products)
     {
         var normalized = (code ?? string.Empty).Trim();
@@ -60,7 +64,7 @@ public static class BarcodeScanMatcher
         return partial.Count switch
         {
             0 => new(BarcodeScanMatchStatus.Unknown, normalized, null, Array.Empty<ProductDto>()),
-            1 => new(BarcodeScanMatchStatus.Matched, normalized, partial[0], Array.Empty<ProductDto>()),
+            1 => new(BarcodeScanMatchStatus.Partial, normalized, null, partial),
             _ => new(BarcodeScanMatchStatus.Ambiguous, normalized, null, partial)
         };
     }

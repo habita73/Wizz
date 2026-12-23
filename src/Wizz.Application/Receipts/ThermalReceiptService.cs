@@ -187,7 +187,7 @@ public sealed class ThermalReceiptService
 
     /// <summary>
     /// يبني إيصال TSPL-EZ للطباعة المباشرة على طابعات الباركود.
-    /// يُولَّد الباركود بأمر BARCODE الأصلي، ويُولَّد QR بأمر QRCODE للمستندات الأكبر.
+    /// رمز العملية يُطبع QR بأمر QRCODE الأصلي لأن طوله لا يتسع في CODE128 على الورق الحراري.
     /// عرض النص العربي في TSPL يعتمد على خط الطابعة ولم يُتحقق منه على جهاز حقيقي بعد.
     /// </summary>
     public string BuildTspl(ReceiptDto receipt, int paperWidthMm = 80, int cutLengthMm = 30)
@@ -237,7 +237,11 @@ public sealed class ThermalReceiptService
         }
 
         y += 8;
-        sb.Append(DocumentCode.BuildTsplBarcode(4, y, receipt.SaleId));
+        var codeKind = DocumentCode.KindFor(PrintableDocumentKind.SaleReceipt);
+        if (codeKind == PrintCodeKind.Qr)
+            sb.Append(DocumentCode.BuildTsplQr(4, y, receipt.SaleNumber, receipt.SaleId));
+        else
+            sb.Append(DocumentCode.BuildTsplBarcode(4, y, receipt.SaleId));
         sb.Append("PRINT 1\r\n");
         return sb.ToString();
     }

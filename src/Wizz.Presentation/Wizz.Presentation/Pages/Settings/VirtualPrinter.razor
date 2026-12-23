@@ -117,6 +117,7 @@ else
 @code {
     private IReadOnlyList<CapturedPrintJob> jobs = Array.Empty<CapturedPrintJob>();
     private readonly HashSet<Guid> expanded = new();
+    private Guid? latestJobId;
     private Timer? _timer;
     private bool _sending;
     private bool _lastSendOk;
@@ -125,6 +126,7 @@ else
     protected override void OnInitialized()
     {
         jobs = Store.Snapshot();
+        ExpandLatest();
         Store.Changed += OnStoreChanged;
         _timer = new Timer(_ => InvokeAsync(Refresh), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
     }
@@ -134,7 +136,24 @@ else
     private void Refresh()
     {
         jobs = Store.Snapshot();
+        ExpandLatest();
         StateHasChanged();
+    }
+
+    private void ExpandLatest()
+    {
+        if (jobs.Count == 0)
+        {
+            latestJobId = null;
+            return;
+        }
+
+        var newest = jobs[0].Id;
+        if (latestJobId != newest)
+        {
+            latestJobId = newest;
+            expanded.Add(newest);
+        }
     }
 
     private void Toggle(Guid id)

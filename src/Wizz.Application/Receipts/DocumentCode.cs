@@ -31,12 +31,16 @@ public static class DocumentCode
 
     private const string SaleType = "SALE";
 
-    /// <summary>قاعدة اختيار شكل الرمز بحسب نوع المستند.</summary>
+    /// <summary>
+    /// قاعدة اختيار شكل الرمز بحسب نوع المستند.
+    /// رمز إيصال البيع طويل (~51 خانة) فلا يتسع في CODE128 على ورق حراري 55/80 ملم؛
+    /// لذا يُستخدم QR في كلا النوعين، ويبقى CODE128 متاحًا للرموز القصيرة.
+    /// </summary>
     public static PrintCodeKind KindFor(PrintableDocumentKind document) => document switch
     {
-        PrintableDocumentKind.SaleReceipt => PrintCodeKind.Barcode,
+        PrintableDocumentKind.SaleReceipt => PrintCodeKind.Qr,
         PrintableDocumentKind.LargeDocument => PrintCodeKind.Qr,
-        _ => PrintCodeKind.Barcode
+        _ => PrintCodeKind.Qr
     };
 
     /// <summary>النص الكامل للرمز الذي يحمله مستند البيع.</summary>
