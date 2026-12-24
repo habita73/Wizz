@@ -3,7 +3,7 @@
 ; Requires: .NET 10 SDK (publish) + Inno Setup 6 (compile only). Result is self-contained.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.6.53"
+  #define MyAppVersion "0.6.54"
 #endif
 
 #define MyAppName "Wizz"
@@ -33,7 +33,7 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-MinVersion=10.0.19041
+MinVersion=10.0.17763
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppFullName} {#MyAppVersion}
 CloseApplications=yes

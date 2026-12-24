@@ -24,7 +24,8 @@ main {
 }
 
 .sidebar {
-    background: var(--wizz-sidebar-bg, var(--wizz-primary));
+    background-color: var(--wizz-sidebar-bg, var(--wizz-primary));
+    background-image: var(--wizz-sidebar-sheen);
     color: var(--wizz-text-on-primary);
     border-inline-end: 1px solid var(--wizz-sidebar-border, transparent);
     /* انتقال محدود: تغيّر خلفية الشريط مع المظهر يجب أن يظهر فوراً لا بعد تأخير. */
@@ -34,6 +35,7 @@ main {
 .top-row {
     background-color: var(--wizz-surface);
     border-bottom: 1px solid var(--wizz-border);
+    box-shadow: var(--wizz-topbar-shadow);
     justify-content: space-between;
     height: 3.5rem;
     display: flex;
@@ -68,6 +70,8 @@ main {
     padding-top: 1.5rem;
     padding-bottom: 2rem;
     background-color: var(--wizz-bg);
+    background-image: var(--wizz-page-gradient);
+    background-attachment: fixed;
     min-height: calc(100vh - 3.5rem);
 }
 
