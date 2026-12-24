@@ -4,6 +4,7 @@ cd /d "%~dp0"
 set ASPNETCORE_ENVIRONMENT=Production
 if not defined DOTNET_BUNDLE_EXTRACT_BASE_DIR set "DOTNET_BUNDLE_EXTRACT_BASE_DIR=%LOCALAPPDATA%\Wizz\runtime"
 set "URL=http://127.0.0.1:5183"
+if exist "%~dp0Wizz-PhoneUSB.ps1" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0Wizz-PhoneUSB.ps1" -Quiet >nul 2>&1
 curl.exe -s -f -o nul --max-time 2 %URL%/login >nul 2>&1
 if not errorlevel 1 (
     start "" %URL%

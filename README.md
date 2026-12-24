@@ -6,7 +6,7 @@
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/habita73/wizz/ci.yml?branch=main&logo=github-actions&logoColor=white)](https://github.com/habita73/wizz/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-744%2F744%20passing-brightgreen?logo=xunit&logoColor=white)](https://github.com/habita73/wizz/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-746%2F746%20passing-brightgreen?logo=xunit&logoColor=white)](https://github.com/habita73/wizz/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-coming%20soon-yellow)](https://github.com/habita73/wizz/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?logo=opensourceinitiative&logoColor=white)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/habita73/wizz?style=social)](https://github.com/habita73/wizz/stargazers)
@@ -157,6 +157,7 @@ Wizz.sln
 **أين أجد المطبوعات؟**
 - نسخة مؤرشفة لكل إيصال مطبوع مباشرةً: `%LOCALAPPDATA%\Wizz\PrintedReceipts\` أي `C:\Users\habit\AppData\Local\Wizz\PrintedReceipts\`، باسم `receipt-YYYYMMDD-HHmmss-<رقم البيع>.prn`. يمكن تغيير المجلد بالإعداد `ReceiptPrinter:ArchiveDirectory`.
 - **التحقق المنفذ فعليًا (2026-12-23):** البناء صفر أخطاء و**744/744 اختبارًا ناجحًا** (40 نواة + 49 واجهة + 655 تكامل)، منها اختبارات توليد PDF عربي فعلي عبر Edge headless (`%PDF-`)، واختبارات تصدير البيانات ZIP/CSV بلا أسرار، واختبارات عبارة «مستند غير قانوني» في مخرجات الإيصال. جُرّب مسح رمز QR من صفحة معروضة بهاتف Farid. لم تُختبر الطباعة على طابعة حرارية حقيقية، وأسقط Farid هذا التحقق نهائيًا بقراره في 2026-12-23؛ تبقى نقاط توافق TSPL والعربية `NEEDS-VALIDATION` عند الرغبة في استخدام طابعة حقيقية (انظر D-39 في سجل القرارات).
+- **التحقق المنفذ فعليًا (2026-12-24):** حزمة التثبيت v0.6.51 (`Wizz-Setup-0.6.51-win-x64.exe`) و**746/746 اختبارًا ناجحًا** (40 نواة + 51 واجهة + 655 تكامل). تشمل الحزمة تشغيل الخادم مخفيًا مع اختصار إيقاف، تعطيل قائمة الزر الأيمن داخل التطبيق، سطر حالة حيّ لقارئ الباركود، استماعًا افتراضيًا على `127.0.0.1:52000` لجهاز جديد، ومساعدَي ربط ماسح الهاتف عبر USB والسماح للمنفذ 52000 في جدار الحماية. التحقق التفصيلي في `docs/TEST_RESULTS_LOG.md` (القسم 20).
 
 ---
 

@@ -378,6 +378,9 @@ public sealed class MvpAt01UiTests
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
+
+            // لا تفتح مستمع باركود حقيقيًا على منفذ ثابت أثناء الاختبار.
+            builder.UseSetting("Scanner:TcpPort", "0");
         }
     }
 }

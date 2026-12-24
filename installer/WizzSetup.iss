@@ -3,7 +3,7 @@
 ; Requires: .NET 10 SDK (publish) + Inno Setup 6 (compile only). Result is self-contained.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.6.50"
+  #define MyAppVersion "0.6.51"
 #endif
 
 #define MyAppName "Wizz"
@@ -60,11 +60,17 @@ Source: "Start-Wizz.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Stop-Wizz.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Wizz.vbs"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Stop-Wizz.vbs"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Wizz-PhoneUSB.cmd"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Wizz-PhoneUSB.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Wizz-Allow-Firewall.cmd"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Wizz-Allow-Firewall.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README-AR.txt"; DestDir: "{app}"; DestName: "README-AR.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\Wizz.vbs"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "تشغيل Wizz — نقطة البيع"
 Name: "{group}\إيقاف {#MyAppName}"; Filename: "{app}\Stop-Wizz.vbs"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "إيقاف خادم Wizz المحلي"
+Name: "{group}\ربط ماسح الهاتف (USB)"; Filename: "{app}\Wizz-PhoneUSB.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "إنشاء نفق USB لتطبيق ماسح الهاتف"
+Name: "{group}\السماح لقارئ الباركود عبر الشبكة"; Filename: "{app}\Wizz-Allow-Firewall.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "السماح بالاتصال الوارد على المنفذ 52000 في جدار الحماية"
 Name: "{group}\إلغاء تثبيت {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Wizz.vbs"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "تشغيل Wizz — نقطة البيع"; Tasks: desktopicon
 

@@ -25,6 +25,28 @@ public sealed class BarcodeReaderSettingsTests
     }
 
     [Fact]
+    public void ShippedAppSettings_EnableLocalTcpListenerOn52000()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Wizz.sln")))
+        {
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(dir);
+        var path = Path.Combine(dir!.FullName, "src", "Wizz.Presentation", "Wizz.Presentation", "appsettings.json");
+        var configuration = new ConfigurationBuilder().AddJsonFile(path, optional: false).Build();
+
+        var settings = BarcodeReaderSettings.FromConfiguration(configuration);
+
+        Assert.Equal(BarcodeReaderModes.Both, settings.Mode);
+        Assert.Equal(52000, settings.TcpPort);
+        Assert.Equal("127.0.0.1", settings.TcpBind);
+        Assert.True(settings.ExternalEnabled);
+        Assert.True(settings.HidEnabled);
+    }
+
+    [Fact]
     public void Normalize_ClampsInvalidValuesToSupportedDefaults()
     {
         var settings = new BarcodeReaderSettings
