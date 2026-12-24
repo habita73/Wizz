@@ -1,6 +1,6 @@
 ﻿param(
     [string]$Configuration = "Release",
-    [string]$Version = "0.6.51",
+    [string]$Version = "0.6.52",
     [string]$IsccPath = "",
     [switch]$SkipPublish
 )

@@ -3,7 +3,7 @@
 ; Requires: .NET 10 SDK (publish) + Inno Setup 6 (compile only). Result is self-contained.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.6.51"
+  #define MyAppVersion "0.6.52"
 #endif
 
 #define MyAppName "Wizz"
@@ -57,9 +57,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; Excludes dev-only settings and any user database/backups that must never be overwritten or bundled.
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "appsettings.Development.json,wizz.db,wizz.db-*,Backups\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "Start-Wizz.cmd"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Start-Wizz.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Stop-Wizz.cmd"; DestDir: "{app}"; Flags: ignoreversion
-Source: "Wizz.vbs"; DestDir: "{app}"; Flags: ignoreversion
-Source: "Stop-Wizz.vbs"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Stop-Wizz.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Wizz-PhoneUSB.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Wizz-PhoneUSB.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Wizz-Allow-Firewall.cmd"; DestDir: "{app}"; Flags: ignoreversion
@@ -67,17 +67,22 @@ Source: "Wizz-Allow-Firewall.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README-AR.txt"; DestDir: "{app}"; DestName: "README-AR.txt"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\Wizz.vbs"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "تشغيل Wizz — نقطة البيع"
-Name: "{group}\إيقاف {#MyAppName}"; Filename: "{app}\Stop-Wizz.vbs"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "إيقاف خادم Wizz المحلي"
+Name: "{group}\{#MyAppName}"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\Start-Wizz.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "تشغيل Wizz — نقطة البيع"
+Name: "{group}\إيقاف {#MyAppName}"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\Stop-Wizz.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "إيقاف خادم Wizz المحلي"
 Name: "{group}\ربط ماسح الهاتف (USB)"; Filename: "{app}\Wizz-PhoneUSB.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "إنشاء نفق USB لتطبيق ماسح الهاتف"
 Name: "{group}\السماح لقارئ الباركود عبر الشبكة"; Filename: "{app}\Wizz-Allow-Firewall.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "السماح بالاتصال الوارد على المنفذ 52000 في جدار الحماية"
 Name: "{group}\إلغاء تثبيت {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Wizz.vbs"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "تشغيل Wizz — نقطة البيع"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\Start-Wizz.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Comment: "تشغيل Wizz — نقطة البيع"; Tasks: desktopicon
+
+[InstallDelete]
+; إزالة مشغّلات VBS القديمة عند الترقية من إصدار سابق.
+Type: files; Name: "{app}\Wizz.vbs"
+Type: files; Name: "{app}\Stop-Wizz.vbs"
 
 [UninstallRun]
 ; إيقاف الخادم المحلي (المخفي) قبل حذف الملفات حتى لا يبقى ملف مقفل.
-Filename: "{cmd}"; Parameters: "/c """"{app}\Stop-Wizz.cmd"""""; RunOnceId: "StopWizz"; Flags: runhidden waituntilterminated
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\Stop-Wizz.ps1"""; RunOnceId: "StopWizz"; Flags: runhidden waituntilterminated
 
 [Run]
-Filename: "{app}\Wizz.vbs"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: shellexec nowait postinstall skipifsilent
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\Start-Wizz.ps1"""; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: shellexec nowait postinstall skipifsilent
 Filename: "{app}\README-AR.txt"; Description: "{cm:LaunchProgram,README-AR.txt}"; Flags: shellexec nowait postinstall skipifsilent unchecked
