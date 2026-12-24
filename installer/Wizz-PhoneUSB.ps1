@@ -49,19 +49,30 @@ try {
         exit 1
     }
 
+    # رسائل adb على stderr (مثل بدء الخدمة) ليست أخطاءً قاتلة؛ نتحقق من رمز الخروج والنتائج بأنفسنا.
+    $ErrorActionPreference = 'Continue'
     & $adb start-server *> $null
-    $lines = @(& $adb devices 2>$null)
+    $lines = @()
     $devices = @()
     $unauthorized = $false
     $offline = $false
-    foreach ($line in $lines) {
-        if ($line -match '^\s*(\S+)\s+device\s*$') {
-            $devices += $Matches[1]
-        } elseif ($line -match '\sunauthorized\s*$') {
-            $unauthorized = $true
-        } elseif ($line -match '\soffline\s*$') {
-            $offline = $true
+    # خدمة adb قد تحتاج لحظة بعد الإقلاع للتعرف على الهاتف؛ نعيد القراءة بضع مرات قصيرة قبل إعلان عدم وجود جهاز.
+    for ($attempt = 0; $attempt -lt 5; $attempt++) {
+        $lines = @(& $adb devices 2>$null)
+        $devices = @()
+        $unauthorized = $false
+        $offline = $false
+        foreach ($line in $lines) {
+            if ($line -match '^\s*(\S+)\s+device\s*$') {
+                $devices += $Matches[1]
+            } elseif ($line -match '\sunauthorized\s*$') {
+                $unauthorized = $true
+            } elseif ($line -match '\soffline\s*$') {
+                $offline = $true
+            }
         }
+        if ($devices.Count -gt 0) { break }
+        Start-Sleep -Milliseconds 600
     }
 
     if ($devices.Count -eq 0) {

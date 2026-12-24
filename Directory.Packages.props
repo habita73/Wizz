@@ -72,5 +72,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
+
+    <!-- إطار نافذة التطبيق على الكمبيوتر: يستعمل محرك Edge WebView2 المثبت في النظام بدل تضمين متصفح -->
+    <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.3405.78" />
   </ItemGroup>
 </Project>

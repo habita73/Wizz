@@ -6,6 +6,8 @@ if (-not $dir) { $dir = (Get-Location).Path }
 Set-Location -LiteralPath $dir
 
 $url = 'http://127.0.0.1:5183'
+$exe = Join-Path $dir 'Wizz.Presentation.exe'
+$dirFull = [System.IO.Path]::GetFullPath($dir).TrimEnd('\')
 
 function Test-WizzReady {
     try {
@@ -16,15 +18,52 @@ function Test-WizzReady {
     }
 }
 
+function Test-WebView2Runtime {
+    $clients = @(
+        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}',
+        'HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}',
+        'HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+    )
+    foreach ($client in $clients) {
+        $pv = (Get-ItemProperty -LiteralPath $client -ErrorAction SilentlyContinue).pv
+        if ($pv -and $pv -ne '0.0.0.0') { return $true }
+    }
+    return $false
+}
+
+function Show-ExistingWizzWindow {
+    $proc = Get-Process -Name 'Wizz.Presentation' -ErrorAction SilentlyContinue | Where-Object {
+        $_.Path -and ([System.IO.Path]::GetDirectoryName($_.Path).TrimEnd('\')).Equals($dirFull, [System.StringComparison]::OrdinalIgnoreCase) -and $_.MainWindowHandle -ne 0
+    } | Select-Object -First 1
+    if (-not $proc) { return $false }
+    try {
+        if (-not ('WizzNative.Window' -as [type])) {
+            Add-Type -Namespace WizzNative -Name Window -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindowAsync(System.IntPtr hWnd, int nCmdShow);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr hWnd);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void SwitchToThisWindow(System.IntPtr hWnd, bool fAltTab);
+'@
+        }
+        [WizzNative.Window]::ShowWindowAsync($proc.MainWindowHandle, 9) | Out-Null
+        [WizzNative.Window]::SwitchToThisWindow($proc.MainWindowHandle, $true)
+        [WizzNative.Window]::SetForegroundWindow($proc.MainWindowHandle) | Out-Null
+        return $true
+    } catch {
+        return $false
+    }
+}
+
 if (Test-WizzReady) {
-    Start-Process $url
+    # الخادم يعمل: أعِد نافذة التطبيق إلى المقدمة إن كانت مفتوحة، وإلا فافتح الواجهة في المتصفح.
+    if (-not (Show-ExistingWizzWindow)) { Start-Process $url }
     exit 0
 }
 
 $phoneHelper = Join-Path $dir 'Wizz-PhoneUSB.ps1'
 if (Test-Path -LiteralPath $phoneHelper) {
     try {
-        & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File $phoneHelper -Quiet | Out-Null
+        # تشغيل مستقل بلا انتظار ولا أنبوب إخراج: خدمة adb التي يبدأها المساعد قد تحتفظ بمقبض الإخراج فلا نعلّق التشغيل.
+        Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$phoneHelper`" -Quiet" -WindowStyle Hidden
     } catch { }
 }
 
@@ -33,17 +72,23 @@ if (-not $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR) {
     $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = Join-Path $env:LOCALAPPDATA 'Wizz\runtime'
 }
 
-$exe = Join-Path $dir 'Wizz.Presentation.exe'
 if (-not (Test-Path -LiteralPath $exe)) {
     exit 1
 }
 
-Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList '--urls', $url -WindowStyle Hidden
+$useWindow = Test-WebView2Runtime
+if ($useWindow) {
+    Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList '--window', '--urls', $url -WindowStyle Hidden
+} else {
+    Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList '--urls', $url -WindowStyle Hidden
+}
 
 for ($i = 0; $i -lt 30; $i++) {
     Start-Sleep -Milliseconds 700
     if (Test-WizzReady) { break }
 }
 
-Start-Process $url
+if (-not $useWindow) {
+    Start-Process $url
+}
 exit 0

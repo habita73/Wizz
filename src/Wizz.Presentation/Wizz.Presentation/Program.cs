@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -21,7 +22,11 @@ using Wizz.Presentation.Components;
 using Wizz.Presentation.Security;
 using Wizz.Presentation.Services;
 
-var builder = WebApplication.CreateBuilder(args);
+// وضع «--window»: نافذة تطبيق مستقلة على الكمبيوتر عبر WebView2، مع سقوط تلقائي إلى المتصفح
+// إن لم يكن المحرك متاحًا. لا يُمرَّر هذا الخيار إلى إعدادات الخادم.
+var windowMode = args.Any(a => string.Equals(a, "--window", StringComparison.OrdinalIgnoreCase));
+var hostArgs = args.Where(a => !string.Equals(a, "--window", StringComparison.OrdinalIgnoreCase)).ToArray();
+var builder = WebApplication.CreateBuilder(hostArgs);
 
 // يضمن خدمة ملفات wwwroot (التنسيق والسكربتات) أيضًا عند تشغيل الملف التنفيذي
 // مباشرة من مجلد البناء بدل `dotnet run`، فلا تظهر الصفحة بلا تنسيق.
@@ -327,7 +332,44 @@ await using (var scope = app.Services.CreateAsyncScope())
     await SeedAsync(scope.ServiceProvider);
 }
 
+if (windowMode)
+{
+    await RunDesktopShellAsync(app);
+    return;
+}
+
 await app.RunAsync();
+
+// ---------------------------------------------------------------------------
+// نافذة التطبيق الاختيارية (الكمبيوتر): تبدأ الخادم المحلي ثم تعرض النافذة.
+// تُغلق النافذة فتُنهى الخدمة مع انتهاء العملية، أو يسقط إلى المتصفح الافتراضي
+// إن لم يتوفر محرك العرض مع إبقاء الخادم يعمل كالمعتاد.
+// ---------------------------------------------------------------------------
+static async Task RunDesktopShellAsync(WebApplication app)
+{
+    await app.StartAsync();
+
+    var url = app.Urls.FirstOrDefault(u => u.StartsWith("http://127.0.0.1", StringComparison.OrdinalIgnoreCase))
+        ?? app.Urls.FirstOrDefault()
+        ?? "http://127.0.0.1:5183";
+
+    if (DesktopShell.TryRun(url))
+    {
+        await app.StopAsync();
+        return;
+    }
+
+    try
+    {
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
+    catch
+    {
+        // تعذّر فتح المتصفح الافتراضي؛ يبقى الخادم قائمًا حتى الإيقاف اليدوي.
+    }
+
+    await app.WaitForShutdownAsync();
+}
 
 // ---------------------------------------------------------------------------
 // البيانات الأولية — بيانات اصطناعية للتجربة فقط

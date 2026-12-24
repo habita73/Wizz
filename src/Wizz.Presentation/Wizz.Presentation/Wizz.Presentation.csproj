@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <!-- نافذة تطبيق اختيارية على الكمبيوتر (وضع window) بلا اعتماد إجباري على WebView2 -->
+    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,6 +20,8 @@
     <PackageReference Include="OpenCvSharp4.runtime.win" />
     <!-- قارئ الباركود التسلسلي (COM / Bluetooth SPP) — اختياري ولا يعمل إلا بضبط منفذ -->
     <PackageReference Include="System.IO.Ports" />
+    <!-- نافذة التطبيق الاختيارية على الكمبيوتر (تستعمل WebView2 Runtime المثبت في النظام إن وُجد) -->
+    <PackageReference Include="Microsoft.Web.WebView2" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
