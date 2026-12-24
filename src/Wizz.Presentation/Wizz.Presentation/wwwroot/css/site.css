@@ -1,71 +1,72 @@
 /* Wizz POS - RTL Arabic Styles — Professional Theme (2026-10-23) */
 
 /* ============================================================
-   خط الواجهة: IBM Plex Sans Arabic — مستضاف محليًا للعمل دون إنترنت
-   (رخصة SIL Open Font License 1.1 — wwwroot/fonts/ibm-plex-sans-arabic/OFL.txt)
+   خط الواجهة: Readex Pro — خط عربي/لاتيني عصري مستضاف محليًا بلا إنترنت
+   (رخصة SIL Open Font License 1.1 — wwwroot/fonts/readex-pro/OFL.txt)
+   ملف واحد متغيّر لكل نطاق (عربي/لاتيني) يخدم الأوزان 400–700.
    ============================================================ */
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('../fonts/ibm-plex-sans-arabic/arabic-400.woff2') format('woff2');
+  src: url('../fonts/readex-pro/arabic.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('../fonts/ibm-plex-sans-arabic/latin-400.woff2') format('woff2');
+  src: url('../fonts/readex-pro/latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url('../fonts/ibm-plex-sans-arabic/arabic-500.woff2') format('woff2');
+  src: url('../fonts/readex-pro/arabic.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url('../fonts/ibm-plex-sans-arabic/latin-500.woff2') format('woff2');
+  src: url('../fonts/readex-pro/latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('../fonts/ibm-plex-sans-arabic/arabic-600.woff2') format('woff2');
+  src: url('../fonts/readex-pro/arabic.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('../fonts/ibm-plex-sans-arabic/latin-600.woff2') format('woff2');
+  src: url('../fonts/readex-pro/latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('../fonts/ibm-plex-sans-arabic/arabic-700.woff2') format('woff2');
+  src: url('../fonts/readex-pro/arabic.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('../fonts/ibm-plex-sans-arabic/latin-700.woff2') format('woff2');
+  src: url('../fonts/readex-pro/latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -158,26 +159,115 @@ html[data-theme="system"] {
   --wizz-warning: #d97706;
   --wizz-warning-light: rgba(217, 119, 6, 0.10);
 
-  /* Shape & motion */
-  --wizz-radius: 14px;
-  --wizz-radius-sm: 10px;
-  --wizz-shadow: 0 1px 2px rgba(15, 23, 42, 0.05),
-                 0 8px 24px -12px rgba(15, 23, 42, 0.18);
-  --wizz-shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.06),
-                       0 14px 30px -14px rgba(15, 23, 42, 0.28);
+  /* Shape & motion — حواف أقل استدارة وظلال أخف وأدق */
+  --wizz-radius: 12px;
+  --wizz-radius-sm: 8px;
+  --wizz-shadow: 0 1px 2px rgba(15, 23, 42, 0.04),
+                 0 8px 20px -14px rgba(15, 23, 42, 0.18);
+  --wizz-shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.05),
+                       0 14px 28px -16px rgba(15, 23, 42, 0.26);
   --wizz-transition: all 0.22s ease;
 
-  /* لمسة عصرية تجريبية (لا تغيّر الألوان الداكنة) */
-  --wizz-font-sans: 'IBM Plex Sans Arabic', 'Segoe UI', 'Tahoma', 'Arial', sans-serif;
-  --wizz-page-gradient: radial-gradient(1100px 480px at 100% -10%, rgba(30, 58, 95, 0.07), transparent 60%),
-                        radial-gradient(900px 420px at 0% 0%, rgba(14, 165, 233, 0.06), transparent 55%);
-  --wizz-auth-backdrop: radial-gradient(circle at 50% 0%, rgba(30, 58, 95, 0.14), transparent 55%),
-                        radial-gradient(circle at 85% 85%, rgba(14, 165, 233, 0.08), transparent 50%),
+  /* لمسة عصرية تجريبية: خط Readex Pro محلي وتدرجات هادئة */
+  --wizz-font-sans: 'Readex Pro', 'Segoe UI', 'Tahoma', 'Arial', sans-serif;
+  --wizz-page-gradient: radial-gradient(1100px 480px at 100% -10%, rgba(30, 58, 95, 0.06), transparent 60%),
+                        radial-gradient(900px 420px at 0% 0%, rgba(14, 165, 233, 0.05), transparent 55%);
+  --wizz-auth-backdrop: radial-gradient(circle at 50% 0%, rgba(30, 58, 95, 0.13), transparent 55%),
+                        radial-gradient(circle at 85% 85%, rgba(14, 165, 233, 0.07), transparent 50%),
                         #eef2f7;
-  --wizz-topbar-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --wizz-topbar-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
-/* الوضع الداكن الصريح — أقرب لويندوز الداكن الفعلي (رمادي محايد نقي، ألوان مريحة للعين) */
+/* سمة «دافئ» — حالة ثالثة اختيارية: ورق كريمي ودرجات بنية مريحة للعين
+   في الإضاءة الدافئة وجلسات العمل الطويلة، مع بقاء الألوان الدلالية واضحة. */
+html[data-theme="warm"] {
+  color-scheme: light;
+  --wizz-primary: #6b4a2f;
+  --wizz-primary-hover: #55391f;
+  --wizz-primary-light: rgba(107, 74, 47, 0.12);
+  --wizz-primary-border: #6b4a2f;
+
+  --bs-primary: #6b4a2f;
+  --bs-primary-hover: #55391f;
+  --bs-primary-rgb: 107, 74, 47;
+  --bs-body-bg: var(--wizz-bg);
+  --bs-body-color: var(--wizz-text);
+  --bs-body-color-rgb: 43, 33, 24;
+  --bs-emphasis-color: var(--wizz-text);
+  --bs-emphasis-color-rgb: 43, 33, 24;
+  --bs-secondary-color: var(--wizz-text-secondary);
+  --bs-secondary-bg: var(--wizz-surface-hover);
+  --bs-tertiary-bg: var(--wizz-surface-hover);
+  --bs-border-color: var(--wizz-border);
+  --bs-border-color-translucent: rgba(43, 33, 24, 0.14);
+  --bs-heading-color: var(--wizz-text);
+  --bs-link-color: var(--wizz-primary);
+  --bs-link-hover-color: var(--wizz-primary-hover);
+
+  --wizz-secondary: #6f6253;
+  --wizz-secondary-hover: #5b4f42;
+  --wizz-secondary-light: rgba(111, 98, 83, 0.12);
+  --wizz-secondary-border: #a89780;
+
+  --wizz-bg: #f5efe4;
+  --wizz-surface: #fffaf2;
+  --wizz-surface-hover: #f4ebdd;
+  --wizz-card-bg: #fffdf8;
+
+  --wizz-text: #2b2118;
+  --wizz-text-secondary: #4a3c2f;
+  --wizz-text-muted: #6f5f4d;
+  --wizz-text-on-primary: #fffaf2;
+  --wizz-on-bright: #ffffff;
+  --wizz-on-warning: #3b2300;
+  --wizz-warning-ink: #92400e;
+  --wizz-info: #0e7490;
+  --wizz-info-light: rgba(14, 116, 144, 0.12);
+  --wizz-info-text: #0e7490;
+  --wizz-accent-ink: #6b4a2f;
+  --wizz-accent-ink-hover: #55391f;
+  --wizz-danger-ink: #991b1b;
+  --wizz-success-ink: #166534;
+  --wizz-code-ink: #9d174d;
+  --wizz-table-head-bg: #3f2d20;
+  --wizz-table-head-text: #fff7ed;
+
+  --wizz-sidebar-bg: #4a3322;
+  --wizz-sidebar-border: transparent;
+  --wizz-sidebar-link: rgba(255, 247, 236, 0.88);
+  --wizz-sidebar-link-hover: #fffaf2;
+  --wizz-sidebar-hover-bg: rgba(255, 247, 236, 0.08);
+  --wizz-sidebar-hover-border: rgba(255, 247, 236, 0.12);
+  --wizz-sidebar-active-text: #fffaf2;
+  --wizz-sidebar-active-bg: rgba(255, 247, 236, 0.16);
+  --wizz-sidebar-active-border: rgba(255, 247, 236, 0.26);
+  --wizz-sidebar-sheen: linear-gradient(180deg, rgba(255, 247, 236, 0.06) 0%, rgba(255, 247, 236, 0) 42%);
+
+  --wizz-border: #d8c9b4;
+  --wizz-border-light: #c8b69d;
+  --wizz-control-border: #9a8468;
+
+  --wizz-success: #15803d;
+  --wizz-success-light: rgba(21, 128, 61, 0.12);
+  --wizz-danger: #c2410c;
+  --wizz-danger-light: rgba(194, 65, 12, 0.12);
+  --wizz-warning: #b45309;
+  --wizz-warning-light: rgba(180, 83, 9, 0.12);
+
+  --wizz-shadow: 0 1px 2px rgba(60, 40, 20, 0.06),
+                 0 8px 20px -14px rgba(60, 40, 20, 0.22);
+  --wizz-shadow-hover: 0 2px 4px rgba(60, 40, 20, 0.07),
+                       0 14px 28px -16px rgba(60, 40, 20, 0.30);
+
+  --wizz-page-gradient: radial-gradient(1000px 440px at 100% -10%, rgba(180, 124, 70, 0.10), transparent 60%),
+                        radial-gradient(800px 380px at 0% 0%, rgba(120, 90, 60, 0.06), transparent 55%);
+  --wizz-auth-backdrop: radial-gradient(circle at 50% 0%, rgba(107, 74, 47, 0.16), transparent 55%),
+                        radial-gradient(circle at 85% 85%, rgba(180, 124, 70, 0.10), transparent 50%),
+                        #f5efe4;
+  --wizz-topbar-shadow: 0 1px 2px rgba(60, 40, 20, 0.08);
+}
+
+/* الوضع الداكن الصريح — أقرب لويندوز 11 الداكن: رمادي محايد وأسطح هادئة */
 html[data-theme="dark"] {
   color-scheme: dark;
   --wizz-primary: #0078d4;
@@ -202,60 +292,60 @@ html[data-theme="dark"] {
   --bs-border-color: var(--wizz-border);
   --bs-border-color-translucent: rgba(255, 255, 255, 0.14);
   --bs-heading-color: var(--wizz-text);
-  --bs-link-color: #4da3ff;
-  --bs-link-hover-color: #7dbcff;
-  --bs-link-color-rgb: 77, 163, 255;
-  --bs-link-hover-color-rgb: 125, 188, 255;
+  --bs-link-color: #60cdff;
+  --bs-link-hover-color: #8bdcff;
+  --bs-link-color-rgb: 96, 205, 255;
+  --bs-link-hover-color-rgb: 139, 220, 255;
 
-  --wizz-secondary: #6f6f6f;
+  --wizz-secondary: #6b6b6b;
   --wizz-secondary-hover: #7a7a7a;
-  --wizz-secondary-light: rgba(138, 138, 138, 0.15);
-  --wizz-secondary-border: #484848;
+  --wizz-secondary-light: rgba(138, 138, 138, 0.16);
+  --wizz-secondary-border: #4d4d4d;
 
-  --wizz-bg: #1f1f1f;           /* خلفية ويندوز الداكن الحقيقي */
-  --wizz-surface: #252526;      /* بطاقات VS Code / ويندوز */
-  --wizz-surface-hover: #2d2d30;
-  --wizz-card-bg: rgba(0, 120, 212, 0.04);
+  --wizz-bg: #202020;           /* خلفية ويندوز 11 الداكنة المحايدة */
+  --wizz-surface: #2b2b2b;      /* بطاقات ويندوز 11 */
+  --wizz-surface-hover: #333333;
+  --wizz-card-bg: #2b2b2b;
 
   --wizz-text: #ffffff;
-  --wizz-text-secondary: #cccccc;
-  --wizz-text-muted: #969696;
+  --wizz-text-secondary: #d6d6d6;
+  --wizz-text-muted: #a6a6a6;
   --wizz-text-on-primary: #ffffff;
   --wizz-on-bright: #10231a;
   --wizz-on-warning: #10231a;
   --wizz-warning-ink: #ffcc00;
-  --wizz-info: #4cc2ff;
-  --wizz-info-light: rgba(76, 194, 255, 0.15);
-  --wizz-info-text: #7dcfff;
-  --wizz-accent-ink: #4da3ff;
-  --wizz-accent-ink-hover: #7dbcff;
+  --wizz-info: #60cdff;
+  --wizz-info-light: rgba(96, 205, 255, 0.15);
+  --wizz-info-text: #8bdcff;
+  --wizz-accent-ink: #60cdff;
+  --wizz-accent-ink-hover: #8bdcff;
   --wizz-danger-ink: #ff8b8b;
   --wizz-success-ink: #6fdc8c;
   --wizz-code-ink: #ff9ecb;
-  --wizz-table-head-bg: #2d2d30;
-  --wizz-table-head-text: #ffffff;
+  --wizz-table-head-bg: #333333;
+  --wizz-table-head-text: #f3f3f3;
 
-  /* الشريط الجانبي المحايد (ويندوز الداكن): سطح داكن ونص رمادي فاتح */
-  --wizz-sidebar-bg: var(--wizz-surface);
-  --wizz-sidebar-border: var(--wizz-border);
+  /* الشريط الجانبي المحايد (ويندوز 11 الداكن): سطح داكن ونص رمادي فاتح */
+  --wizz-sidebar-bg: #252525;
+  --wizz-sidebar-border: #3a3a3a;
   --wizz-sidebar-link: var(--wizz-text-secondary);
   --wizz-sidebar-link-hover: var(--wizz-text);
-  --wizz-sidebar-hover-bg: var(--wizz-surface-hover);
-  --wizz-sidebar-hover-border: var(--wizz-border);
+  --wizz-sidebar-hover-bg: #333333;
+  --wizz-sidebar-hover-border: #454545;
   --wizz-sidebar-active-text: var(--wizz-text);
-  --wizz-sidebar-active-bg: var(--wizz-primary-light);
+  --wizz-sidebar-active-bg: rgba(0, 120, 212, 0.18);
   --wizz-sidebar-active-border: var(--wizz-primary);
   --wizz-sidebar-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 35%);
 
-  --wizz-border: #3e3e42;
-  --wizz-border-light: #333333;
-  --wizz-control-border: #3e3e42;
+  --wizz-border: #454545;
+  --wizz-border-light: #3a3a3a;
+  --wizz-control-border: #5c5c5c;
 
-  /* لمسة عصرية تجريبية: الحفاظ على ألوان الوضع الداكن كما هي */
+  /* لمسة عصرية تجريبية: تدرجات هادئة تناسب النظام الداكن */
   --wizz-page-gradient: none;
-  --wizz-auth-backdrop: radial-gradient(circle at 50% 0%, rgba(0, 120, 212, 0.18), transparent 55%),
-                        radial-gradient(circle at 85% 85%, rgba(76, 194, 255, 0.06), transparent 50%),
-                        #1f1f1f;
+  --wizz-auth-backdrop: radial-gradient(circle at 50% 0%, rgba(96, 205, 255, 0.10), transparent 55%),
+                        radial-gradient(circle at 85% 85%, rgba(255, 255, 255, 0.03), transparent 50%),
+                        #202020;
   --wizz-topbar-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 
   --wizz-success: #4ec94e;
@@ -265,10 +355,10 @@ html[data-theme="dark"] {
   --wizz-warning: #ffcc00;
   --wizz-warning-light: rgba(255, 204, 0, 0.15);
 
-  --wizz-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.6),
-                 0 2px 4px -1px rgba(0, 0, 0, 0.5);
-  --wizz-shadow-hover: 0 8px 16px -2px rgba(0, 0, 0, 0.7),
-                       0 4px 8px -2px rgba(0, 0, 0, 0.6);
+  --wizz-shadow: 0 1px 2px rgba(0, 0, 0, 0.40),
+                 0 8px 20px -12px rgba(0, 0, 0, 0.55);
+  --wizz-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.45),
+                       0 14px 26px -14px rgba(0, 0, 0, 0.65);
 }
 
 /* تفعيل الوضع الداكن عندما يفضله النظام */
@@ -297,60 +387,60 @@ html[data-theme="dark"] {
     --bs-border-color: var(--wizz-border);
     --bs-border-color-translucent: rgba(255, 255, 255, 0.14);
     --bs-heading-color: var(--wizz-text);
-    --bs-link-color: #4da3ff;
-    --bs-link-hover-color: #7dbcff;
-    --bs-link-color-rgb: 77, 163, 255;
-    --bs-link-hover-color-rgb: 125, 188, 255;
+    --bs-link-color: #60cdff;
+    --bs-link-hover-color: #8bdcff;
+    --bs-link-color-rgb: 96, 205, 255;
+    --bs-link-hover-color-rgb: 139, 220, 255;
 
-    --wizz-secondary: #6f6f6f;
+    --wizz-secondary: #6b6b6b;
     --wizz-secondary-hover: #7a7a7a;
-    --wizz-secondary-light: rgba(138, 138, 138, 0.15);
-    --wizz-secondary-border: #484848;
+    --wizz-secondary-light: rgba(138, 138, 138, 0.16);
+    --wizz-secondary-border: #4d4d4d;
 
-    --wizz-bg: #1f1f1f;
-    --wizz-surface: #252526;
-    --wizz-surface-hover: #2d2d30;
-    --wizz-card-bg: rgba(0, 120, 212, 0.04);
+    --wizz-bg: #202020;
+    --wizz-surface: #2b2b2b;
+    --wizz-surface-hover: #333333;
+    --wizz-card-bg: #2b2b2b;
 
     --wizz-text: #ffffff;
-    --wizz-text-secondary: #cccccc;
-    --wizz-text-muted: #969696;
+    --wizz-text-secondary: #d6d6d6;
+    --wizz-text-muted: #a6a6a6;
     --wizz-text-on-primary: #ffffff;
     --wizz-on-bright: #10231a;
     --wizz-on-warning: #10231a;
     --wizz-warning-ink: #ffcc00;
-    --wizz-info: #4cc2ff;
-    --wizz-info-light: rgba(76, 194, 255, 0.15);
-    --wizz-info-text: #7dcfff;
-    --wizz-accent-ink: #4da3ff;
-    --wizz-accent-ink-hover: #7dbcff;
+    --wizz-info: #60cdff;
+    --wizz-info-light: rgba(96, 205, 255, 0.15);
+    --wizz-info-text: #8bdcff;
+    --wizz-accent-ink: #60cdff;
+    --wizz-accent-ink-hover: #8bdcff;
     --wizz-danger-ink: #ff8b8b;
     --wizz-success-ink: #6fdc8c;
     --wizz-code-ink: #ff9ecb;
-    --wizz-table-head-bg: #2d2d30;
-    --wizz-table-head-text: #ffffff;
+    --wizz-table-head-bg: #333333;
+    --wizz-table-head-text: #f3f3f3;
 
-    /* الشريط الجانبي المحايد (ويندوز الداكن): سطح داكن ونص رمادي فاتح */
-    --wizz-sidebar-bg: var(--wizz-surface);
-    --wizz-sidebar-border: var(--wizz-border);
+    /* الشريط الجانبي المحايد (ويندوز 11 الداكن): سطح داكن ونص رمادي فاتح */
+    --wizz-sidebar-bg: #252525;
+    --wizz-sidebar-border: #3a3a3a;
     --wizz-sidebar-link: var(--wizz-text-secondary);
     --wizz-sidebar-link-hover: var(--wizz-text);
-    --wizz-sidebar-hover-bg: var(--wizz-surface-hover);
-    --wizz-sidebar-hover-border: var(--wizz-border);
+    --wizz-sidebar-hover-bg: #333333;
+    --wizz-sidebar-hover-border: #454545;
     --wizz-sidebar-active-text: var(--wizz-text);
-    --wizz-sidebar-active-bg: var(--wizz-primary-light);
+    --wizz-sidebar-active-bg: rgba(0, 120, 212, 0.18);
     --wizz-sidebar-active-border: var(--wizz-primary);
     --wizz-sidebar-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 35%);
 
-    --wizz-border: #3e3e42;
-    --wizz-border-light: #333333;
-    --wizz-control-border: #3e3e42;
+    --wizz-border: #454545;
+    --wizz-border-light: #3a3a3a;
+    --wizz-control-border: #5c5c5c;
 
-    /* لمسة عصرية تجريبية: الحفاظ على ألوان الوضع الداكن كما هي */
+    /* لمسة عصرية تجريبية: تدرجات هادئة تناسب النظام الداكن */
     --wizz-page-gradient: none;
-    --wizz-auth-backdrop: radial-gradient(circle at 50% 0%, rgba(0, 120, 212, 0.18), transparent 55%),
-                          radial-gradient(circle at 85% 85%, rgba(76, 194, 255, 0.06), transparent 50%),
-                          #1f1f1f;
+    --wizz-auth-backdrop: radial-gradient(circle at 50% 0%, rgba(96, 205, 255, 0.10), transparent 55%),
+                          radial-gradient(circle at 85% 85%, rgba(255, 255, 255, 0.03), transparent 50%),
+                          #202020;
     --wizz-topbar-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 
     --wizz-success: #4ec94e;
@@ -360,10 +450,10 @@ html[data-theme="dark"] {
     --wizz-warning: #ffcc00;
     --wizz-warning-light: rgba(255, 204, 0, 0.15);
 
-    --wizz-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.6),
-                   0 2px 4px -1px rgba(0, 0, 0, 0.5);
-    --wizz-shadow-hover: 0 8px 16px -2px rgba(0, 0, 0, 0.7),
-                         0 4px 8px -2px rgba(0, 0, 0, 0.6);
+    --wizz-shadow: 0 1px 2px rgba(0, 0, 0, 0.40),
+                   0 8px 20px -12px rgba(0, 0, 0, 0.55);
+    --wizz-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.45),
+                         0 14px 26px -14px rgba(0, 0, 0, 0.65);
   }
 }
 
@@ -1798,14 +1888,56 @@ kbd {
     border-top: 1px solid var(--wizz-border);
 }
 
+/* لمسة لونية دلالية هادئة: لون واحد لكل نوع إشارة/إجراء (لا كثرة ألوان)
+   يُستخدم في حدود بطاقات الإحصاء وأيقوناتها وفي الإجراءات السريعة. */
+.tone-primary { --wizz-tone: var(--wizz-primary); --wizz-tone-soft: var(--wizz-primary-light); --wizz-tone-ink: var(--wizz-primary); }
+.tone-info { --wizz-tone: var(--wizz-info); --wizz-tone-soft: var(--wizz-info-light); --wizz-tone-ink: var(--wizz-info-text); }
+.tone-success { --wizz-tone: var(--wizz-success); --wizz-tone-soft: var(--wizz-success-light); --wizz-tone-ink: var(--wizz-success-ink); }
+.tone-warning { --wizz-tone: var(--wizz-warning); --wizz-tone-soft: var(--wizz-warning-light); --wizz-tone-ink: var(--wizz-warning-ink); }
+.tone-danger { --wizz-tone: var(--wizz-danger); --wizz-tone-soft: var(--wizz-danger-light); --wizz-tone-ink: var(--wizz-danger-ink); }
+.tone-neutral { --wizz-tone: var(--wizz-secondary); --wizz-tone-soft: var(--wizz-secondary-light); --wizz-tone-ink: var(--wizz-text-secondary); }
+
 /* خلفية البطاقة بلون الأساسي مخفف تشبعاً (متسق مع أزرار principal) */
 .dashboard-card.stats-card {
     background: var(--wizz-card-bg);
-    border-left: 4px solid var(--wizz-primary);
+    border-left: 4px solid var(--wizz-tone, var(--wizz-primary));
 }
 
+/* أيقونة الإحصاء داخل مساحة ملونة خفيفة بدل رمادية صامتة */
+.dashboard-card.stats-card .svg-icon,
+.dashboard-card.stats-card .wizz-icon {
+    width: 2.35rem;
+    height: 2.35rem;
+    padding: 0.5rem;
+    box-sizing: border-box;
+    border-radius: var(--wizz-radius-sm);
+    background: var(--wizz-tone-soft, var(--wizz-primary-light));
+    color: var(--wizz-tone-ink, var(--wizz-primary));
+    margin-left: 0;
+    margin-bottom: 0.35rem;
+    vertical-align: middle;
+}
+
+/* أيقونات بطاقات الإجراءات: نفس اللون الدلالي بلا إشباع زائد */
 .dashboard-card.action-card {
     background: var(--wizz-surface);
+}
+
+.dashboard-card.action-card .svg-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0.55rem;
+    box-sizing: border-box;
+    border-radius: var(--wizz-radius-sm);
+    background: var(--wizz-tone-soft, var(--wizz-primary-light));
+    color: var(--wizz-tone-ink, var(--wizz-primary));
+    margin-left: 0;
+    margin-bottom: 0.6rem;
+    vertical-align: middle;
+}
+
+.dashboard-card.action-card .card-title {
+    color: var(--wizz-text);
 }
 
 .dashboard-card .card-icon {
@@ -2136,20 +2268,33 @@ html:not([data-theme]) {
 
 .quick-action:hover,
 .quick-action:focus {
-  border-color: var(--wizz-primary);
-  background: var(--wizz-primary-light);
-  color: var(--wizz-primary);
+  border-color: var(--wizz-tone, var(--wizz-primary));
+  background: var(--wizz-surface-hover);
+  color: var(--wizz-text);
   text-decoration: none;
 }
 
 .quick-action:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px var(--wizz-primary-light);
+  box-shadow: 0 0 0 3px var(--wizz-tone-soft, var(--wizz-primary-light));
+}
+
+.quick-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  border-radius: var(--wizz-radius-sm);
+  background: var(--wizz-tone-soft, var(--wizz-primary-light));
+  color: var(--wizz-tone-ink, var(--wizz-primary));
+  transition: var(--wizz-transition);
 }
 
 .quick-action .wizz-icon {
   flex: 0 0 auto;
-  color: var(--wizz-primary);
+  color: inherit;
 }
 
 .quick-action-label {
@@ -2680,6 +2825,11 @@ html[data-theme="dark"][data-contrast="high"] {
   }
 }
 
+/* حدّد لون الحدود الدلالي في التباين العالي دون كسره */
+html[data-contrast="high"] .quick-action {
+  border-width: 2px;
+}
+
 html[data-contrast="high"] .card,
 html[data-contrast="high"] .form-control,
 html[data-contrast="high"] .form-select,
@@ -2848,8 +2998,9 @@ html[data-density="compact"] .top-row {
   scroll-margin-top: 4.5rem;
 }
 
-/* الوضع الفاتح صريحاً — يثبّت عناصر النظام (قوائم، تواريخ، أشرطة تمرير) فاتحة. */
+/* الوضع الفاتح والسمة الدافئة صريحان — يثبّت عناصر النظام (قوائم، تواريخ، أشرطة تمرير) فاتحة. */
 html[data-theme="light"],
+html[data-theme="warm"],
 html:not([data-theme]) {
   color-scheme: light;
 }

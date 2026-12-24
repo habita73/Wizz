@@ -14,7 +14,7 @@
                 var root = document.documentElement;
                 var theme = localStorage.getItem('wizz.theme');
                 // القيم المسموح بها فقط؛ أي غياب أو قيمة غير معروفة يعني ترك ما أرسله الخادم.
-                if (theme === 'light' || theme === 'dark' || theme === 'system') {
+                if (theme === 'light' || theme === 'dark' || theme === 'warm' || theme === 'system') {
                     root.setAttribute('data-theme', theme);
                 }
 
@@ -107,6 +107,7 @@
             {
                 "light" => "light",
                 "dark" => "dark",
+                "warm" => "warm",
                 "system" => "system",
                 _ => "system"
             };

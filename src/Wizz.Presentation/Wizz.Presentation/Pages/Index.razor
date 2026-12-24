@@ -39,8 +39,8 @@
         <div class="quick-actions-grid">
             @foreach (var action in QuickActions)
             {
-                <a class="quick-action" href="@action.Href" title="@action.Label (Alt+@action.Key)">
-                    <WizzIcon Icon="@action.Icon" Size="20" />
+                <a class="quick-action @action.Tone" href="@action.Href" title="@action.Label (Alt+@action.Key)">
+                    <span class="quick-action-icon"><WizzIcon Icon="@action.Icon" Size="18" /></span>
                     <span class="quick-action-label">@action.Label</span>
                     <kbd class="quick-action-key">Alt+@action.Key</kbd>
                 </a>
@@ -63,7 +63,7 @@
 
 <div class="row g-3 my-4 equal-cols">
     <div class="col-md-3">
-        <div class="dashboard-card stats-card">
+        <div class="dashboard-card stats-card tone-primary">
             <div class="card-body">
                 <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
@@ -76,7 +76,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="dashboard-card stats-card">
+        <div class="dashboard-card stats-card tone-info">
             <div class="card-body">
                 <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
@@ -89,7 +89,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="dashboard-card stats-card">
+        <div class="dashboard-card stats-card tone-warning">
             <div class="card-body">
                 <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8Z"/>
@@ -100,7 +100,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="dashboard-card stats-card">
+        <div class="dashboard-card stats-card tone-success">
             <div class="card-body">
                 <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
@@ -115,7 +115,7 @@
 
 <div class="row g-3 equal-cols">
     <div class="col-md-3">
-        <div class="dashboard-card action-card">
+        <div class="dashboard-card action-card tone-primary">
             <div class="card-body">
                 <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
@@ -130,7 +130,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="dashboard-card action-card">
+        <div class="dashboard-card action-card tone-success">
             <div class="card-body">
                 <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="7" height="5" rx="1" ry="1"/>
@@ -149,7 +149,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="dashboard-card action-card">
+        <div class="dashboard-card action-card tone-info">
             <div class="card-body">
                 <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="20" x2="18" y2="9"/>
@@ -165,7 +165,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="dashboard-card action-card">
+        <div class="dashboard-card action-card tone-neutral">
             <div class="card-body">
                 <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="3"/>
@@ -195,12 +195,12 @@
     private DotNetObjectReference<Index>? selfRef;
 
     /// <summary>الإجراءات السريعة: الوجهة موجودة ومتحقّقة، والاختصار Alt+الرقم.</summary>
-    private static readonly (string Key, string Icon, string Label, string Href)[] QuickActions =
+    private static readonly (string Key, string Icon, string Label, string Href, string Tone)[] QuickActions =
     {
-        ("1", "bag", "بيع جديد", "sales/new"),
-        ("2", "credit", "الديون", "debts"),
-        ("3", "alert", "الفواتير المتأخرة", "debts?overdue=true"),
-        ("4", "receipt", "المبيعات", "sales/history")
+        ("1", "bag", "بيع جديد", "sales/new", "tone-primary"),
+        ("2", "credit", "الديون", "debts", "tone-warning"),
+        ("3", "alert", "الفواتير المتأخرة", "debts?overdue=true", "tone-danger"),
+        ("4", "receipt", "المبيعات", "sales/history", "tone-info")
     };
 
     protected override async Task OnInitializedAsync()

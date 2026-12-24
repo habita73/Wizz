@@ -53,13 +53,17 @@ window.wizzQuickSettings = {
         this._writeCookie(name, '', -1);
     },
 
+    // يقبل فقط قيَم المظهر المعروفة (فاتح/دافئ/داكن/تلقائي) وإلا يعيد تلقائي.
+    _normalizeTheme: function (value) {
+        return value === 'light' || value === 'dark' || value === 'warm' || value === 'system'
+            ? value
+            : 'system';
+    },
+
     // يوافق بين المظهر المحفوظ محليا والكوكي الذي يقرأه الخادم.
     _syncThemeCookie: function () {
         var api = window.wizzQuickSettings;
-        var theme = api._read(api.themeKey, 'system');
-        if (theme !== 'light' && theme !== 'dark' && theme !== 'system') {
-            theme = 'system';
-        }
+        var theme = api._normalizeTheme(api._read(api.themeKey, 'system'));
         api._writeCookie('wizz.theme', theme, 31536000);
     },
 
@@ -67,7 +71,7 @@ window.wizzQuickSettings = {
     applyPreferences: function () {
         var api = window.wizzQuickSettings;
         var root = document.documentElement;
-        root.setAttribute('data-theme', api._read(api.themeKey, 'system'));
+        root.setAttribute('data-theme', api._normalizeTheme(api._read(api.themeKey, 'system')));
         root.setAttribute('data-fontsize', api._read(api.fontKey, 'normal'));
         root.setAttribute('data-density', api._read(api.densityKey, 'comfortable'));
         root.setAttribute('data-contrast', api._read(api.contrastKey, 'normal'));
@@ -79,7 +83,7 @@ window.wizzQuickSettings = {
     // إبراز الخيار المطابق للقيمة الحالية.
     _syncActive: function () {
         var api = window.wizzQuickSettings;
-        var theme = api._read(api.themeKey, 'system');
+        var theme = api._normalizeTheme(api._read(api.themeKey, 'system'));
         var font = api._read(api.fontKey, 'normal');
         var density = api._read(api.densityKey, 'comfortable');
         var contrast = api._read(api.contrastKey, 'normal');
