@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- غصن زيتوني هادئ -->
+    <g stroke="#3f5a2e" stroke-opacity="0.22" stroke-width="1.6">
+      <path d="M252 34c-24 22-38 50-44 88"/>
+      <path d="M232 68c12-4 20-13 24-26-13 2-22 11-24 26Z" fill="#3f5a2e" fill-opacity="0.09"/>
+      <path d="M220 92c-13-1-22 6-28 19 14 1 23-5 28-19Z" fill="#3f5a2e" fill-opacity="0.08"/>
+      <path d="M213 114c12-5 19-15 22-28-13 4-21 14-22 28Z" fill="#3f5a2e" fill-opacity="0.08"/>
+    </g>
+    <!-- سنبلة قش ذهبية -->
+    <g stroke="#a8823b" stroke-opacity="0.36" stroke-width="1.5">
+      <path d="M62 282c8-24 18-45 32-64"/>
+      <path d="M74 252c-8-1-14-6-17-14 9 0 15 5 17 14Z" fill="#a8823b" fill-opacity="0.14"/>
+      <path d="M82 234c8-3 13-9 15-18-9 2-14 8-15 18Z" fill="#a8823b" fill-opacity="0.14"/>
+      <path d="M90 216c-7-2-12-8-14-16 8 1 13 7 14 16Z" fill="#a8823b" fill-opacity="0.14"/>
+      <path d="M96 200c7-3 11-9 13-17-8 2-12 8-13 17Z" fill="#a8823b" fill-opacity="0.14"/>
+    </g>
+    <!-- وريقات متناثرة -->
+    <g stroke="#3f5a2e" stroke-opacity="0.17" stroke-width="1.4">
+      <path d="M148 150c8-8 19-10 30-6-7 9-18 11-30 6Z" fill="#3f5a2e" fill-opacity="0.06"/>
+      <path d="M262 214c-7-5-11-12-11-21 9 2 14 9 11 21Z" fill="#3f5a2e" fill-opacity="0.06"/>
+      <path d="M124 74c5-6 12-9 20-8-4 7-11 10-20 8Z" fill="#3f5a2e" fill-opacity="0.05"/>
+    </g>
+    <circle cx="292" cy="140" r="2" fill="#a8823b" fill-opacity="0.24"/>
+    <circle cx="110" cy="150" r="1.6" fill="#3f5a2e" fill-opacity="0.18"/>
+    <circle cx="208" cy="272" r="2.2" fill="#a8823b" fill-opacity="0.2"/>
+  </g>
+</svg>

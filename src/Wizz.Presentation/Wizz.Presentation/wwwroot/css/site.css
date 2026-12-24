@@ -178,93 +178,105 @@ html[data-theme="system"] {
   --wizz-topbar-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
-/* سمة «دافئ» — حالة ثالثة اختيارية: ورق كريمي ودرجات بنية مريحة للعين
-   في الإضاءة الدافئة وجلسات العمل الطويلة، مع بقاء الألوان الدلالية واضحة. */
+/* سمة «دافئ» — حالة ثالثة اختيارية بروح عشبية ورقية:
+   ورق كريمي، أخضر زيتوني هادئ أساسياً، لمسات قش ذهبية، وزخارف نباتية رسومية خفيفة
+   في الخلفيات وشاشة الدخول والشريط الجانبي. */
 html[data-theme="warm"] {
   color-scheme: light;
-  --wizz-primary: #6b4a2f;
-  --wizz-primary-hover: #55391f;
-  --wizz-primary-light: rgba(107, 74, 47, 0.12);
-  --wizz-primary-border: #6b4a2f;
+  --wizz-primary: #3f5a2e;
+  --wizz-primary-hover: #314724;
+  --wizz-primary-light: rgba(63, 90, 46, 0.13);
+  --wizz-primary-border: #3f5a2e;
 
-  --bs-primary: #6b4a2f;
-  --bs-primary-hover: #55391f;
-  --bs-primary-rgb: 107, 74, 47;
+  --bs-primary: #3f5a2e;
+  --bs-primary-hover: #314724;
+  --bs-primary-rgb: 63, 90, 46;
   --bs-body-bg: var(--wizz-bg);
   --bs-body-color: var(--wizz-text);
-  --bs-body-color-rgb: 43, 33, 24;
+  --bs-body-color-rgb: 35, 38, 26;
   --bs-emphasis-color: var(--wizz-text);
-  --bs-emphasis-color-rgb: 43, 33, 24;
+  --bs-emphasis-color-rgb: 35, 38, 26;
   --bs-secondary-color: var(--wizz-text-secondary);
   --bs-secondary-bg: var(--wizz-surface-hover);
   --bs-tertiary-bg: var(--wizz-surface-hover);
   --bs-border-color: var(--wizz-border);
-  --bs-border-color-translucent: rgba(43, 33, 24, 0.14);
+  --bs-border-color-translucent: rgba(35, 38, 26, 0.14);
   --bs-heading-color: var(--wizz-text);
   --bs-link-color: var(--wizz-primary);
   --bs-link-hover-color: var(--wizz-primary-hover);
 
-  --wizz-secondary: #6f6253;
-  --wizz-secondary-hover: #5b4f42;
-  --wizz-secondary-light: rgba(111, 98, 83, 0.12);
-  --wizz-secondary-border: #a89780;
+  --wizz-secondary: #7b6538;
+  --wizz-secondary-hover: #65522c;
+  --wizz-secondary-light: rgba(123, 101, 56, 0.13);
+  --wizz-secondary-border: #b3a070;
 
-  --wizz-bg: #f5efe4;
-  --wizz-surface: #fffaf2;
-  --wizz-surface-hover: #f4ebdd;
-  --wizz-card-bg: #fffdf8;
+  --wizz-bg: #f4efe0;
+  --wizz-surface: #fffdf6;
+  --wizz-surface-hover: #f1ead9;
+  --wizz-card-bg: #fffef9;
 
-  --wizz-text: #2b2118;
-  --wizz-text-secondary: #4a3c2f;
-  --wizz-text-muted: #6f5f4d;
-  --wizz-text-on-primary: #fffaf2;
-  --wizz-on-bright: #ffffff;
-  --wizz-on-warning: #3b2300;
-  --wizz-warning-ink: #92400e;
-  --wizz-info: #0e7490;
-  --wizz-info-light: rgba(14, 116, 144, 0.12);
-  --wizz-info-text: #0e7490;
-  --wizz-accent-ink: #6b4a2f;
-  --wizz-accent-ink-hover: #55391f;
-  --wizz-danger-ink: #991b1b;
-  --wizz-success-ink: #166534;
-  --wizz-code-ink: #9d174d;
-  --wizz-table-head-bg: #3f2d20;
-  --wizz-table-head-text: #fff7ed;
+  --wizz-text: #23261a;
+  --wizz-text-secondary: #444a35;
+  --wizz-text-muted: #666c54;
+  --wizz-text-on-primary: #fbfaf2;
+  --wizz-on-bright: #fffdf6;
+  --wizz-on-warning: #2a1a00;
+  --wizz-warning-ink: #8a5307;
+  --wizz-info: #2a6f77;
+  --wizz-info-light: rgba(42, 111, 119, 0.13);
+  --wizz-info-text: #2a6f77;
+  --wizz-accent-ink: #3f5a2e;
+  --wizz-accent-ink-hover: #314724;
+  --wizz-danger-ink: #9f2618;
+  --wizz-success-ink: #1f6b34;
+  --wizz-code-ink: #8c3d5c;
+  --wizz-table-head-bg: #344729;
+  --wizz-table-head-text: #f7f5e8;
 
-  --wizz-sidebar-bg: #4a3322;
+  --wizz-sidebar-bg: #26341f;
   --wizz-sidebar-border: transparent;
-  --wizz-sidebar-link: rgba(255, 247, 236, 0.88);
-  --wizz-sidebar-link-hover: #fffaf2;
-  --wizz-sidebar-hover-bg: rgba(255, 247, 236, 0.08);
-  --wizz-sidebar-hover-border: rgba(255, 247, 236, 0.12);
-  --wizz-sidebar-active-text: #fffaf2;
-  --wizz-sidebar-active-bg: rgba(255, 247, 236, 0.16);
-  --wizz-sidebar-active-border: rgba(255, 247, 236, 0.26);
-  --wizz-sidebar-sheen: linear-gradient(180deg, rgba(255, 247, 236, 0.06) 0%, rgba(255, 247, 236, 0) 42%);
+  --wizz-sidebar-link: rgba(247, 245, 232, 0.88);
+  --wizz-sidebar-link-hover: #fffdf6;
+  --wizz-sidebar-hover-bg: rgba(247, 245, 232, 0.08);
+  --wizz-sidebar-hover-border: rgba(247, 245, 232, 0.14);
+  --wizz-sidebar-active-text: #fffdf6;
+  --wizz-sidebar-active-bg: rgba(247, 245, 232, 0.15);
+  --wizz-sidebar-active-border: rgba(247, 245, 232, 0.26);
+  --wizz-sidebar-sheen: url("/images/themes/warm-sidebar-botanical.svg"),
+                         linear-gradient(180deg, rgba(247, 245, 232, 0.06) 0%, rgba(247, 245, 232, 0) 42%);
 
-  --wizz-border: #d8c9b4;
-  --wizz-border-light: #c8b69d;
-  --wizz-control-border: #9a8468;
+  --wizz-border: #d6cdb4;
+  --wizz-border-light: #c5ba9d;
+  --wizz-control-border: #8f8769;
 
-  --wizz-success: #15803d;
-  --wizz-success-light: rgba(21, 128, 61, 0.12);
-  --wizz-danger: #c2410c;
-  --wizz-danger-light: rgba(194, 65, 12, 0.12);
-  --wizz-warning: #b45309;
-  --wizz-warning-light: rgba(180, 83, 9, 0.12);
+  --wizz-success: #2f7d3a;
+  --wizz-success-light: rgba(47, 125, 58, 0.13);
+  --wizz-danger: #b33b2a;
+  --wizz-danger-light: rgba(179, 59, 42, 0.12);
+  --wizz-warning: #c47a0c;
+  --wizz-warning-light: rgba(196, 122, 12, 0.14);
 
-  --wizz-shadow: 0 1px 2px rgba(60, 40, 20, 0.06),
-                 0 8px 20px -14px rgba(60, 40, 20, 0.22);
-  --wizz-shadow-hover: 0 2px 4px rgba(60, 40, 20, 0.07),
-                       0 14px 28px -16px rgba(60, 40, 20, 0.30);
+  --wizz-shadow: 0 1px 2px rgba(45, 55, 28, 0.06),
+                 0 8px 20px -14px rgba(45, 55, 28, 0.24);
+  --wizz-shadow-hover: 0 2px 4px rgba(45, 55, 28, 0.07),
+                       0 14px 28px -16px rgba(45, 55, 28, 0.32);
 
-  --wizz-page-gradient: radial-gradient(1000px 440px at 100% -10%, rgba(180, 124, 70, 0.10), transparent 60%),
-                        radial-gradient(800px 380px at 0% 0%, rgba(120, 90, 60, 0.06), transparent 55%);
-  --wizz-auth-backdrop: radial-gradient(circle at 50% 0%, rgba(107, 74, 47, 0.16), transparent 55%),
-                        radial-gradient(circle at 85% 85%, rgba(180, 124, 70, 0.10), transparent 50%),
-                        #f5efe4;
-  --wizz-topbar-shadow: 0 1px 2px rgba(60, 40, 20, 0.08);
+  /* خلفية رسمية نباتية خفيفة: أوراق زيتون وقش ذهبي فوق تدرجات دافئة */
+  --wizz-page-gradient: url("/images/themes/warm-page-botanical.svg"),
+                        radial-gradient(1000px 460px at 100% -10%, rgba(176, 138, 62, 0.18), transparent 62%),
+                        radial-gradient(880px 420px at 0% 0%, rgba(63, 90, 46, 0.13), transparent 58%),
+                        radial-gradient(720px 380px at 50% 110%, rgba(176, 138, 62, 0.10), transparent 60%);
+  --wizz-auth-backdrop: url("/images/themes/warm-auth-botanical.svg") center / cover no-repeat,
+                        radial-gradient(circle at 50% 0%, rgba(176, 138, 62, 0.18), transparent 55%),
+                        radial-gradient(circle at 85% 85%, rgba(63, 90, 46, 0.12), transparent 50%),
+                        #f4efe0;
+  --wizz-topbar-shadow: 0 1px 2px rgba(45, 55, 28, 0.10);
+}
+
+/* لمسات ذهبية خفيفة على ترويسات البطاقات في السمة الدافئة */
+html[data-theme="warm"] .card-header {
+  background-image: linear-gradient(270deg, rgba(176, 138, 62, 0.14) 0%, rgba(176, 138, 62, 0) 55%);
+  background-repeat: no-repeat;
 }
 
 /* الوضع الداكن الصريح — أقرب لويندوز 11 الداكن: رمادي محايد وأسطح هادئة */
