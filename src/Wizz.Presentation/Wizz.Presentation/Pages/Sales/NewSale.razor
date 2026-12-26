@@ -15,6 +15,7 @@
 @inject Wizz.Application.Abstractions.IAuditLogger Audit
 @inject Wizz.Application.UseCases.Sales.CreateSaleUseCase CreateSaleUseCase
 @inject Wizz.Application.UseCases.Receipt.GenerateReceiptUseCase GenerateReceiptUseCase
+@inject Wizz.Application.UseCases.Receipt.GenerateSalesReturnReceiptUseCase GenerateSalesReturnReceiptUseCase
 @inject Wizz.Application.Receipts.ThermalReceiptService ReceiptPrinter
 @inject Microsoft.AspNetCore.Components.NavigationManager Nav
 @inject Wizz.Application.AI.Perception.OcrDraftHandoff DraftHandoff
@@ -52,7 +53,7 @@
     </div>
 }
 
-@if (recalledReceipt is not null || recallMessage is not null)
+@if (recalledReceipt is not null || recalledReturnVoucher is not null || recallMessage is not null)
 {
     <div class="alert alert-info d-flex flex-column gap-2 mb-3">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -75,6 +76,18 @@
             <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-sm btn-primary" @onclick="PrintRecalledReceipt">طباعة الإيصال (نافذة المتصفح)</button>
                 <button type="button" class="btn btn-sm btn-outline-primary" @onclick="PrintRecalledReceiptDirectly">إعادة طباعة مباشرة</button>
+            </div>
+        }
+        @if (recalledReturnVoucher is not null)
+        {
+            <div class="small">
+                رقم المرتجع: <span dir="ltr">@recalledReturnVoucher.ReturnNumber</span>
+                — البيع الأصلي: <span dir="ltr">@recalledReturnVoucher.SaleNumber</span>
+                — التاريخ: <span dir="ltr" class="d-inline-block">@recalledReturnVoucher.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+            </div>
+            <div class="small">إرجاع مخزوني — لا يتضمن ردًا نقديًا.</div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-primary" @onclick="PrintRecalledReturnVoucher">طباعة سند المرتجع (نافذة المتصفح)</button>
             </div>
         }
         @if (recallMessage is not null)
@@ -645,6 +658,7 @@
 
     // استدعاء العملية عند مسح رمزها التعريفي؛ يظهر في شاشة البيع فقط.
     private ReceiptDto? recalledReceipt;
+    private SalesReturnReceiptDto? recalledReturnVoucher;
     private string? recallMessage;
     private bool recallPrintIsError;
     private string? recallPrintPayload;
@@ -1697,32 +1711,56 @@
     /// </summary>
     private async Task<bool> TryHandleOperationCodeAsync(string code)
     {
-        if (!DocumentCode.TryParseSaleId(code, out var saleId))
+        if (DocumentCode.TryParseSaleId(code, out var saleId))
         {
-            return false;
-        }
+            var result = await GenerateReceiptUseCase.ExecuteAsync(saleId);
+            if (!result.IsSuccess)
+            {
+                recalledReceipt = null;
+                recalledReturnVoucher = null;
+                recallPrintPayload = null;
+                recallPrintHtml = null;
+                recallMessage = string.Join(" | ", result.Errors);
+                return true;
+            }
 
-        var result = await GenerateReceiptUseCase.ExecuteAsync(saleId);
-        if (!result.IsSuccess)
-        {
-            recalledReceipt = null;
+            recalledReceipt = result.Value;
+            recalledReturnVoucher = null;
+            recallMessage = null;
             recallPrintPayload = null;
             recallPrintHtml = null;
-            recallMessage = string.Join(" | ", result.Errors);
+            lastSaleId = saleId;
             return true;
         }
 
-        recalledReceipt = result.Value;
-        recallMessage = null;
-        recallPrintPayload = null;
-        recallPrintHtml = null;
-        lastSaleId = saleId;
-        return true;
+        if (DocumentCode.TryParseReturnId(code, out var returnId))
+        {
+            var result = await GenerateSalesReturnReceiptUseCase.ExecuteAsync(returnId);
+            if (!result.IsSuccess)
+            {
+                recalledReceipt = null;
+                recalledReturnVoucher = null;
+                recallPrintPayload = null;
+                recallPrintHtml = null;
+                recallMessage = string.Join(" | ", result.Errors);
+                return true;
+            }
+
+            recalledReceipt = null;
+            recalledReturnVoucher = result.Value;
+            recallMessage = null;
+            recallPrintPayload = null;
+            recallPrintHtml = null;
+            return true;
+        }
+
+        return false;
     }
 
     private void ClearRecalledReceipt()
     {
         recalledReceipt = null;
+        recalledReturnVoucher = null;
         recallMessage = null;
         recallPrintIsError = false;
         recallPrintPayload = null;
@@ -1733,6 +1771,20 @@
     {
         if (recalledReceipt is null) return;
         var opened = BrowserReceiptPrinter.OpenInBrowser(ReceiptPrinter.BuildHtml(recalledReceipt));
+        recallPrintIsError = !opened.Success;
+        recallMessage = opened.Message;
+        recallPrintPayload = null;
+        recallPrintHtml = null;
+        if (!opened.Success)
+        {
+            await JS.InvokeVoidAsync("alert", opened.Message);
+        }
+    }
+
+    private async Task PrintRecalledReturnVoucher()
+    {
+        if (recalledReturnVoucher is null) return;
+        var opened = BrowserReceiptPrinter.OpenInBrowser(ReceiptPrinter.BuildSalesReturnHtml(recalledReturnVoucher));
         recallPrintIsError = !opened.Success;
         recallMessage = opened.Message;
         recallPrintPayload = null;

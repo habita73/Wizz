@@ -9,10 +9,56 @@ public sealed class DocumentCodeTests
     private static readonly Guid SaleId = Guid.Parse("9f8e7d6c-5b4a-3928-8776-655443322110");
 
     [Fact]
-    public void KindFor_UsesQrForSaleReceiptAndLargeDocument()
+    public void KindFor_UsesQrForSaleReceiptReturnVoucherAndLargeDocument()
     {
         Assert.Equal(PrintCodeKind.Qr, DocumentCode.KindFor(PrintableDocumentKind.SaleReceipt));
+        Assert.Equal(PrintCodeKind.Qr, DocumentCode.KindFor(PrintableDocumentKind.SalesReturn));
         Assert.Equal(PrintCodeKind.Qr, DocumentCode.KindFor(PrintableDocumentKind.LargeDocument));
+    }
+
+    [Fact]
+    public void BuildReturnCode_HasStablePrefixAndIdentifier()
+    {
+        var code = DocumentCode.BuildReturnCode("MRB-2026-0003", SaleId);
+
+        Assert.Equal("WIZZ|RET|MRB-2026-0003|9f8e7d6c5b4a39288776655443322110", code);
+        Assert.True(DocumentCode.TryParseReturnId(code, out var parsed));
+        Assert.Equal(SaleId, parsed);
+        Assert.False(DocumentCode.TryParseSaleId(code, out _));
+    }
+
+    [Theory]
+    [InlineData("WIZZ|RET|MRB-2026-0003|9f8e7d6c5b4a39288776655443322110")]
+    [InlineData("WIZZ|RET|9f8e7d6c5b4a39288776655443322110")]
+    [InlineData("wizz|ret|MRB-2026-0003|9f8e7d6c-5b4a-3928-8776-655443322110")]
+    [InlineData("  WIZZ|RET|MRB-2026-0003|9f8e7d6c5b4a39288776655443322110  ")]
+    public void TryParseReturnId_AcceptsReturnCodes(string scanned)
+    {
+        Assert.True(DocumentCode.TryParseReturnId(scanned, out var parsed));
+        Assert.Equal(SaleId, parsed);
+    }
+
+    [Theory]
+    [InlineData("123456789012")]
+    [InlineData("WIZZ|SALE|2026/0042|9f8e7d6c5b4a39288776655443322110")]
+    [InlineData("WIZZ|PRODUCT|9f8e7d6c5b4a39288776655443322110")]
+    [InlineData("WIZZ|RET|MRB-2026-0003|not-a-guid")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void TryParseReturnId_RejectsSaleProductAndMalformedCodes(string? scanned)
+    {
+        Assert.False(DocumentCode.TryParseReturnId(scanned, out var parsed));
+        Assert.Equal(Guid.Empty, parsed);
+    }
+
+    [Fact]
+    public void BuildReturnSvg_ProducesQrSvg()
+    {
+        var svg = DocumentCode.BuildReturnSvg(SaleId, "MRB-2026-0003");
+
+        Assert.StartsWith("<svg xmlns=\"http://www.w3.org/2000/svg\"", svg);
+        Assert.Contains("<path", svg);
+        Assert.Contains("fill=\"#000\"", svg);
     }
 
     [Fact]

@@ -1083,6 +1083,7 @@ else
                 .Select(l => new Wizz.Application.DTOs.SalesReturnReceiptLineDto(l.ProductName, l.Quantity, l.UnitSymbol))
                 .ToList();
             completedReturn = new Wizz.Application.DTOs.SalesReturnReceiptDto(
+                document.Id,
                 document.Number,
                 saleBeingReturned.Id.ToString("N")[..8].ToUpperInvariant(),
                 document.CreatedAt,

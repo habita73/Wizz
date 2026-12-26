@@ -1,6 +1,10 @@
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Wizz.Application.DTOs;
+using Wizz.Application.Receipts;
+using Wizz.Application.UseCases.StockDocuments;
 using Wizz.Domain;
 using Wizz.Presentation.Components.Pages;
 using Wizz.Presentation.Pages.Products;
@@ -101,6 +105,86 @@ public sealed class InventoryActionsUiTests
             Assert.Contains("منتج مرتجع اصطناعي", cut.Markup);
             Assert.Contains("إرجاع مخزوني — لا يتضمن ردًا نقديًا", cut.Markup);
         });
+
+        await cut.Find("#print-return-voucher").ClickAsync(new MouseEventArgs());
+        cut.WaitForAssertion(() => Assert.Single(host.OpenedPrintFiles));
+        var voucherHtml = await File.ReadAllTextAsync(host.OpenedPrintFiles[0]);
+        Assert.Contains("سند مرتجع", voucherHtml);
+        Assert.Contains($"WIZZ|RET|{document.Number}|{document.Id:N}", voucherHtml);
+        Assert.Contains("<svg xmlns=\"http://www.w3.org/2000/svg\"", voucherHtml);
+        Assert.Contains("منتج مرتجع اصطناعي", voucherHtml);
+    }
+
+    [Fact]
+    public async Task NewSale_ScanReturnVoucherCode_RecallsVoucherAndPrintsIt()
+    {
+        await using var host = await UiTestHost.CreateAsync(throwOnAi: true);
+        var store = await host.SeedStoreAsync(inventoryEnabled: true);
+        var product = await host.SeedProductAsync(
+            name: "منتج استدعاء مرتجع",
+            retailPrice: 150m,
+            wholesalePrice: 120m,
+            stockQuantity: 46m,
+            barcode: "UI-RET-RECALL-001");
+        var manager = await host.SeedUserAsync(UserRole.Manager, "manager.return.recall");
+        host.SignIn(manager);
+
+        var saleId = await host.WithDbAsync(async db =>
+        {
+            var item = new SaleItem(product.Id, product.Units[0].Id, 4m, 150m, false);
+            var sale = new Sale(
+                store.Id,
+                manager.Id,
+                new[] { item },
+                0m,
+                600m,
+                PaymentMethod.Cash,
+                operationId: Guid.NewGuid());
+            db.Sales.Add(sale);
+            await db.SaveChangesAsync();
+            return sale.Id;
+        });
+
+        StockDocumentDto returnDocument;
+        using (var scope = host.Context.Services.CreateScope())
+        {
+            var createReturn = scope.ServiceProvider.GetRequiredService<CreateSalesReturnUseCase>();
+            var result = await createReturn.ExecuteAsync(
+                saleId,
+                new[] { new SalesReturnLineInputDto(product.Id, product.Units[0].Id, 2m) },
+                "سبب استدعاء المرتجع",
+                manager.Id);
+            Assert.True(result.IsSuccess);
+            returnDocument = result.Value;
+        }
+
+        var cut = host.Context.Render<NewSale>();
+        cut.WaitForAssertion(() => Assert.Contains("السلة (0)", cut.Markup));
+
+        var scannedCode = DocumentCode.BuildReturnCode(returnDocument.Number, returnDocument.Id);
+        await cut.InvokeAsync(() => cut.Instance.OnGlobalScan(scannedCode));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("رقم المرتجع", cut.Markup);
+            Assert.Contains(returnDocument.Number, cut.Markup);
+            Assert.Contains("طباعة سند المرتجع", cut.Markup);
+            Assert.Contains("إرجاع مخزوني — لا يتضمن ردًا نقديًا", cut.Markup);
+            Assert.Contains("السلة (0)", cut.Markup);
+        });
+
+        var printButton = cut.FindAll("button")
+            .First(b => b.TextContent.Contains("طباعة سند المرتجع", StringComparison.Ordinal));
+        await cut.InvokeAsync(() => printButton.Click());
+
+        cut.WaitForAssertion(() => Assert.Single(host.OpenedPrintFiles));
+        var html = await File.ReadAllTextAsync(host.OpenedPrintFiles[0]);
+        Assert.Contains("سند مرتجع", html);
+        Assert.Contains(returnDocument.Number, html);
+        Assert.Contains($"WIZZ|RET|{returnDocument.Number}|{returnDocument.Id:N}", html);
+        Assert.Contains("منتج استدعاء مرتجع", html);
+        Assert.Contains("سبب استدعاء المرتجع", html);
+        Assert.Contains("إرجاع مخزوني — لا يتضمن ردًا نقديًا", html);
     }
 
     [Fact]

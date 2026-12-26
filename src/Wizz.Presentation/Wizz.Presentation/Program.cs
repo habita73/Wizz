@@ -139,6 +139,7 @@ builder.Services.AddScoped<SearchProductsUseCase>();
 builder.Services.AddScoped<InitializeStoreUseCase>();
 builder.Services.AddScoped<GetStoreSettingsUseCase>();
 builder.Services.AddScoped<GenerateReceiptUseCase>();
+builder.Services.AddScoped<GenerateSalesReturnReceiptUseCase>();
 builder.Services.AddScoped<Wizz.Application.Receipts.ThermalReceiptService>();
 
 // إعدادات قارئ الباركود المحلية (ملف JSON بجانب إعدادات المستخدم) ثم قارئ COM/TCP.

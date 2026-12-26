@@ -32,6 +32,7 @@ public sealed record ReceiptLineDto(
 
 /// <summary>بيانات سند مرتجع للطباعة — بلا مبالغ لأن المرتجع مخزوني فقط.</summary>
 public sealed record SalesReturnReceiptDto(
+    Guid ReturnId,
     string ReturnNumber,
     string SaleNumber,
     DateTime CreatedAt,

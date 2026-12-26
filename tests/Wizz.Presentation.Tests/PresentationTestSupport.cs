@@ -88,6 +88,7 @@ internal sealed class UiTestHost : IAsyncDisposable
         services.AddSingleton<WindowsPrinterEnumerator>();
         services.AddScoped<CreateSaleUseCase>();
         services.AddScoped<GenerateReceiptUseCase>();
+        services.AddScoped<GenerateSalesReturnReceiptUseCase>();
         services.AddScoped<OcrDraftHandoff>();
         services.AddScoped<IConversationMemory, ConversationMemory>();
         services.AddScoped<UserPreferenceStore>();

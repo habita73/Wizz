@@ -218,7 +218,10 @@ public sealed class ThermalReceiptServiceTests
         Assert.Contains("تسوية فروق صغيرة: 5.00", tspl);
     }
 
+    private static readonly Guid ReturnId = Guid.Parse("11111111-2222-3333-4444-555555555555");
+
     private static SalesReturnReceiptDto ReturnVoucher(string productName = "أرز بسمتي") => new(
+        ReturnId,
         "MRB-2026-0003",
         "SALE-0042",
         new DateTime(2026, 12, 26, 9, 15, 0, DateTimeKind.Local),
@@ -250,6 +253,8 @@ public sealed class ThermalReceiptServiceTests
         Assert.Contains("سبب المرتجع", html);
         Assert.Contains("الزبون أرجع المنتج", html);
         Assert.Contains("إرجاع مخزوني — لا يتضمن ردًا نقديًا", html);
+        Assert.Contains("<svg xmlns=\"http://www.w3.org/2000/svg\"", html);
+        Assert.Contains("WIZZ|RET|MRB-2026-0003|11111111222233334444555555555555", html);
     }
 
     [Fact]

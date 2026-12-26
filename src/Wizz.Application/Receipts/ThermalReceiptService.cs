@@ -139,6 +139,7 @@ public sealed class ThermalReceiptService
         sb.Append("<div class=\"footer note\">إرجاع مخزوني — لا يتضمن ردًا نقديًا</div>");
         sb.Append("<div class=\"footer note\">سند مرتجع — احتفظ به للمراجعة</div>");
         sb.Append("<div class=\"footer note\">").Append(Encode(LegalDisclaimer)).Append("</div>");
+        AppendReturnOperationCodeHtml(sb, voucher);
         sb.Append("</div></body></html>");
         return sb.ToString();
     }
@@ -297,6 +298,20 @@ public sealed class ThermalReceiptService
         sb.Append("<div class=\"code\">").Append(svg)
           .Append("<div class=\"code-text\">")
           .Append(Encode(DocumentCode.BuildSaleCode(receipt.SaleNumber, receipt.SaleId)))
+          .Append("</div></div>");
+    }
+
+    private static void AppendReturnOperationCodeHtml(StringBuilder sb, SalesReturnReceiptDto voucher)
+    {
+        if (voucher.ReturnId == Guid.Empty)
+            return;
+
+        var svg = DocumentCode.BuildReturnSvg(voucher.ReturnId, voucher.ReturnNumber);
+        if (string.IsNullOrEmpty(svg))
+            return;
+        sb.Append("<div class=\"code\">").Append(svg)
+          .Append("<div class=\"code-text\">")
+          .Append(Encode(DocumentCode.BuildReturnCode(voucher.ReturnNumber, voucher.ReturnId)))
           .Append("</div></div>");
     }
 
