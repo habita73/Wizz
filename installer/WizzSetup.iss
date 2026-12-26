@@ -3,7 +3,7 @@
 ; Requires: .NET 10 SDK (publish) + Inno Setup 6 (compile only). Result is self-contained.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.6.55"
+  #define MyAppVersion "0.6.56"
 #endif
 
 #define MyAppName "Wizz"
