@@ -168,10 +168,18 @@ public sealed class InventoryActionsUiTests
         {
             Assert.Contains("رقم المرتجع", cut.Markup);
             Assert.Contains(returnDocument.Number, cut.Markup);
+            Assert.Contains("أصناف المرتجع", cut.Markup);
+            Assert.Contains("منتج استدعاء مرتجع", cut.Markup);
+            Assert.Contains("الكمية المرتجعة", cut.Markup);
+            Assert.Contains("قطعة", cut.Markup);
+            Assert.Contains("سبب المرتجع:", cut.Markup);
+            Assert.Contains("سبب استدعاء المرتجع", cut.Markup);
+            Assert.Contains(manager.Username, cut.Markup);
             Assert.Contains("طباعة سند المرتجع", cut.Markup);
             Assert.Contains("إرجاع مخزوني — لا يتضمن ردًا نقديًا", cut.Markup);
             Assert.Contains("السلة (0)", cut.Markup);
         });
+        Assert.DoesNotContain("إعادة طباعة مباشرة", cut.Markup);
 
         var printButton = cut.FindAll("button")
             .First(b => b.TextContent.Contains("طباعة سند المرتجع", StringComparison.Ordinal));

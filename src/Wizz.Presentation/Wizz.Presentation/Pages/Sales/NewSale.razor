@@ -84,7 +84,40 @@
                 رقم المرتجع: <span dir="ltr">@recalledReturnVoucher.ReturnNumber</span>
                 — البيع الأصلي: <span dir="ltr">@recalledReturnVoucher.SaleNumber</span>
                 — التاريخ: <span dir="ltr" class="d-inline-block">@recalledReturnVoucher.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                @if (!string.IsNullOrWhiteSpace(recalledReturnVoucher.CashierName))
+                {
+                    <span class="ms-2">— المستخدم: @recalledReturnVoucher.CashierName</span>
+                }
             </div>
+            @if (recalledReturnVoucher.Lines.Count > 0)
+            {
+                <div class="small fw-semibold">أصناف المرتجع</div>
+                <div class="table-responsive" style="max-width: 420px;">
+                    <table class="table table-sm table-bordered mb-0 small">
+                        <thead>
+                            <tr>
+                                <th>المنتج</th>
+                                <th class="text-center">الكمية المرتجعة</th>
+                                <th class="text-center">الوحدة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in recalledReturnVoucher.Lines)
+                            {
+                                <tr>
+                                    <td>@line.ProductName</td>
+                                    <td class="text-center">@line.Quantity.ToString("0.###")</td>
+                                    <td class="text-center">@line.UnitSymbol</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(recalledReturnVoucher.Reason))
+            {
+                <div class="small"><strong>سبب المرتجع:</strong> @recalledReturnVoucher.Reason</div>
+            }
             <div class="small">إرجاع مخزوني — لا يتضمن ردًا نقديًا.</div>
             <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-sm btn-primary" @onclick="PrintRecalledReturnVoucher">طباعة سند المرتجع (نافذة المتصفح)</button>
