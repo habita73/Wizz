@@ -217,4 +217,48 @@ public sealed class ThermalReceiptServiceTests
         Assert.Contains("الباقي للزبون: 5.00", tspl);
         Assert.Contains("تسوية فروق صغيرة: 5.00", tspl);
     }
+
+    private static SalesReturnReceiptDto ReturnVoucher(string productName = "أرز بسمتي") => new(
+        "MRB-2026-0003",
+        "SALE-0042",
+        new DateTime(2026, 12, 26, 9, 15, 0, DateTimeKind.Local),
+        new StoreDto(
+            Guid.NewGuid(), "متجر النور", "شارع الاستقلال ١٤", "0550 12 34 56",
+            "123456789012", "CR-2024-7781", true, "د.ج", "Africa/Algiers"),
+        new[]
+        {
+            new SalesReturnReceiptLineDto(productName, 2m, "كيس"),
+            new SalesReturnReceiptLineDto("زيت زيتون", 1m, "عبوة")
+        },
+        "الزبون أرجع المنتج",
+        "أحمد كاشير");
+
+    [Fact]
+    public void BuildSalesReturnHtml_Uses80mmRtlAndShowsReturnDetails()
+    {
+        var html = _sut.BuildSalesReturnHtml(ReturnVoucher());
+
+        Assert.Contains("<html lang=\"ar\" dir=\"rtl\" data-page-width-px=\"302\">", html);
+        Assert.Contains("@page{size:80mm auto;margin:0;}", html);
+        Assert.Contains("متجر النور", html);
+        Assert.Contains("سند مرتجع", html);
+        Assert.Contains("MRB-2026-0003", html);
+        Assert.Contains("SALE-0042", html);
+        Assert.Contains("البيع الأصلي", html);
+        Assert.Contains("أرز بسمتي", html);
+        Assert.Contains("2 كيس", html);
+        Assert.Contains("سبب المرتجع", html);
+        Assert.Contains("الزبون أرجع المنتج", html);
+        Assert.Contains("إرجاع مخزوني — لا يتضمن ردًا نقديًا", html);
+    }
+
+    [Fact]
+    public void BuildSalesReturnHtml_EscapesHtmlAndIncludesNonLegalDisclaimer()
+    {
+        var html = _sut.BuildSalesReturnHtml(ReturnVoucher("<script>alert('x')</script>"));
+
+        Assert.DoesNotContain("<script>", html);
+        Assert.Contains("&lt;script&gt;", html);
+        Assert.Contains(ThermalReceiptService.LegalDisclaimer, html);
+    }
 }

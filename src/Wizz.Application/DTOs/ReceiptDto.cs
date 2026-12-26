@@ -30,6 +30,23 @@ public sealed record ReceiptLineDto(
     decimal LineTotal
 );
 
+/// <summary>بيانات سند مرتجع للطباعة — بلا مبالغ لأن المرتجع مخزوني فقط.</summary>
+public sealed record SalesReturnReceiptDto(
+    string ReturnNumber,
+    string SaleNumber,
+    DateTime CreatedAt,
+    StoreDto Store,
+    IReadOnlyList<SalesReturnReceiptLineDto> Lines,
+    string? Reason,
+    string? CashierName = null
+);
+
+public sealed record SalesReturnReceiptLineDto(
+    string ProductName,
+    decimal Quantity,
+    string UnitSymbol
+);
+
 /// <summary>تقرير مبيعات لفترة.</summary>
 public sealed record SalesReportDto(
     DateTime From,

@@ -78,7 +78,9 @@ internal sealed class UiTestHost : IAsyncDisposable
         services.AddScoped<SafeAudit>();
         services.AddScoped<ThermalReceiptService>();
         services.AddScoped<DirectReceiptPrinter>();
-        services.AddScoped<ReceiptBrowserPrinter>();
+        services.AddScoped(_ => new ReceiptBrowserPrinter(
+            Path.Combine(RootDir, "print"),
+            path => OpenedPrintFiles.Add(path)));
         services.AddScoped<ReportPdfService>();
         services.AddSingleton(BarcodeReaderSettingsStore.CreateInMemory());
         services.AddSingleton<SerialBarcodeScanner>();
@@ -101,6 +103,7 @@ internal sealed class UiTestHost : IAsyncDisposable
         services.AddScoped<GetStoreSettingsUseCase>();
         services.AddScoped<ModifySaleUseCase>();
         services.AddScoped<CancelSaleUseCase>();
+        services.AddScoped<RecordDebtPaymentUseCase>();
         services.AddScoped<CreateSalesReturnUseCase>();
         services.AddScoped<RecordWasteUseCase>();
         services.AddScoped<CreateProductUseCase>();
@@ -123,6 +126,9 @@ internal sealed class UiTestHost : IAsyncDisposable
     public IModelRouter ModelRouter { get; }
 
     public IAiSettingsProvider AiSettings { get; }
+
+    /// <summary>مسارات ملفات الإيصالات التي فُتحت للطباعة في المتصفح خلال الاختبار (بدون تشغيل متصفح حقيقي).</summary>
+    public List<string> OpenedPrintFiles { get; } = new();
 
     public static async Task<UiTestHost> CreateAsync(bool throwOnAi = false)
     {

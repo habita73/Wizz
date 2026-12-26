@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @rendermode InteractiveServer
 @inject Wizz.Application.Abstractions.ISaleRepository SaleRepo
+@inject Wizz.Application.Abstractions.IStoreRepository StoreRepo
 @inject Wizz.Application.Abstractions.IUserRepository UserRepo
 @inject CurrentUser CurrentUser
 @inject SafeAudit Audit
@@ -296,60 +297,116 @@ else
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">مرتجع البيع — @returningSaleId.Value.ToString("N")[..8].ToUpperInvariant()</h5>
+                    <h5 class="modal-title">
+                        @if (completedReturn is not null)
+                        {
+                            <span>تم تسجيل المرتجع — @completedReturn.ReturnNumber</span>
+                        }
+                        else
+                        {
+                            <span>مرتجع البيع — @returningSaleId.Value.ToString("N")[..8].ToUpperInvariant()</span>
+                        }
+                    </h5>
                     <button type="button" class="btn-close" @onclick="CloseSalesReturn"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="alert alert-info small mb-3">
-                        <strong>ماذا سيحدث:</strong> تُعاد الكميات المحددة إلى المخزون بمستند مرتجع موثّق (MRB) مع ذكر السبب، بلا ردّ نقدي.
-                        لا يمكن أن يتجاوز المجموع الكمية المباعة ناقص المرتجعات السابقة، ويُقبل فقط للبيع المكتمل الذي خُصم مخزونه وخارج نافذة تعديل الوردية.
-                    </div>
-                    @if (returnLines.Count == 0)
+                    @if (completedReturn is not null)
                     {
-                        <div class="alert alert-warning small mb-0">لا توجد أصناف مخزنية في هذا البيع يمكن ارتجاعها.</div>
+                        <div class="alert alert-success small mb-3">
+                            تم تسجيل المرتجع <strong>@completedReturn.ReturnNumber</strong> وإعادة الكميات إلى المخزون.
+                            يمكنك الآن طباعة سند المرتجع للزبون.
+                        </div>
+                        <div class="mb-2 small text-muted">
+                            البيع الأصلي: <span class="font-monospace">@completedReturn.SaleNumber</span>
+                            — التاريخ: @completedReturn.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+                        </div>
+                        <table class="table table-sm table-bordered align-middle mb-2">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>المنتج</th>
+                                    <th class="text-center">الكمية المرتجعة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var line in completedReturn.Lines)
+                                {
+                                    <tr>
+                                        <td>@line.ProductName</td>
+                                        <td class="text-center">@line.Quantity.ToString("0.###") @line.UnitSymbol</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if (!string.IsNullOrWhiteSpace(completedReturn.Reason))
+                        {
+                            <div class="small"><strong>سبب المرتجع:</strong> @completedReturn.Reason</div>
+                        }
+                        <div class="alert alert-info small mt-3 mb-0">إرجاع مخزوني — لا يتضمن ردًا نقديًا.</div>
                     }
                     else
                     {
-                        <div class="table-responsive mb-3">
-                            <table class="table table-sm table-bordered align-middle">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>المنتج</th>
-                                        <th class="text-center">الوحدة</th>
-                                        <th class="text-center">الكمية المباعة</th>
-                                        <th class="text-center">الكمية المرتجعة</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @for (int i = 0; i < returnLines.Count; i++)
-                                    {
-                                        var returnLine = returnLines[i];
+                        <div class="alert alert-info small mb-3">
+                            <strong>ماذا سيحدث:</strong> تُعاد الكميات المحددة إلى المخزون بمستند مرتجع موثّق (MRB) مع ذكر السبب، بلا ردّ نقدي.
+                            لا يمكن أن يتجاوز المجموع الكمية المباعة ناقص المرتجعات السابقة، ويُقبل فقط للبيع المكتمل الذي خُصم مخزونه وخارج نافذة تعديل الوردية.
+                        </div>
+                        @if (returnLines.Count == 0)
+                        {
+                            <div class="alert alert-warning small mb-0">لا توجد أصناف مخزنية في هذا البيع يمكن ارتجاعها.</div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive mb-3">
+                                <table class="table table-sm table-bordered align-middle">
+                                    <thead class="table-light">
                                         <tr>
-                                            <td>@returnLine.ProductName</td>
-                                            <td class="text-center">@returnLine.UnitSymbol</td>
-                                            <td class="text-center">@returnLine.SoldQuantity.ToString("0.###")</td>
-                                            <td class="text-center" style="max-width: 9rem;">
-                                                <input id="return-qty-@i" type="number" step="0.001" min="0" max="@returnLine.SoldQuantity"
-                                                       class="form-control form-control-sm text-center" @bind="returnLine.Quantity" />
-                                            </td>
+                                            <th>المنتج</th>
+                                            <th class="text-center">الوحدة</th>
+                                            <th class="text-center">الكمية المباعة</th>
+                                            <th class="text-center">الكمية المرتجعة</th>
                                         </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label">سبب المرتجع <span class="text-danger">*</span></label>
-                            <input id="return-reason" type="text" class="form-control" placeholder="مثال: الزبون أرجع المنتج" @bind="returnReason" />
-                        </div>
+                                    </thead>
+                                    <tbody>
+                                        @for (int i = 0; i < returnLines.Count; i++)
+                                        {
+                                            var returnLine = returnLines[i];
+                                            <tr>
+                                                <td>@returnLine.ProductName</td>
+                                                <td class="text-center">@returnLine.UnitSymbol</td>
+                                                <td class="text-center">@returnLine.SoldQuantity.ToString("0.###")</td>
+                                                <td class="text-center" style="max-width: 9rem;">
+                                                    <input id="return-qty-@i" type="number" step="0.001" min="0" max="@returnLine.SoldQuantity"
+                                                           class="form-control form-control-sm text-center" @bind="returnLine.Quantity" />
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">سبب المرتجع <span class="text-danger">*</span></label>
+                                <input id="return-reason" type="text" class="form-control" placeholder="مثال: الزبون أرجع المنتج" @bind="returnReason" />
+                            </div>
+                        }
                     }
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="CloseSalesReturn">إلغاء</button>
-                    <button id="submit-return" type="button" class="btn btn-warning" @onclick="SubmitSalesReturn"
-                            disabled="@(savingReturn || returnLines.Count == 0)">
-                        @if (savingReturn) { <span class="spinner-border spinner-border-sm me-2"></span> }
-                        تسجيل المرتجع
-                    </button>
+                    @if (completedReturn is not null)
+                    {
+                        <button type="button" class="btn btn-secondary" @onclick="CloseSalesReturn">إغلاق</button>
+                        <button id="print-return-voucher" type="button" class="btn btn-primary" @onclick="PrintCompletedReturn">
+                            <WizzIcon Icon="printer" Size="16" />
+                            <span>طباعة سند المرتجع</span>
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-secondary" @onclick="CloseSalesReturn">إلغاء</button>
+                        <button id="submit-return" type="button" class="btn btn-warning" @onclick="SubmitSalesReturn"
+                                disabled="@(savingReturn || returnLines.Count == 0)">
+                            @if (savingReturn) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                            تسجيل المرتجع
+                        </button>
+                    }
                 </div>
             </div>
         </div>
@@ -484,6 +541,7 @@ else
     private List<ReturnLineInput> returnLines = new();
     private string returnReason = "";
     private bool savingReturn;
+    private Wizz.Application.DTOs.SalesReturnReceiptDto? completedReturn;
 
     private sealed class ReturnLineInput
     {
@@ -929,6 +987,7 @@ else
         returnLines = lines;
         returnReason = "";
         savingReturn = false;
+        completedReturn = null;
     }
 
     private void CloseSalesReturn()
@@ -938,6 +997,19 @@ else
         returnLines = new();
         returnReason = "";
         savingReturn = false;
+        completedReturn = null;
+    }
+
+    private async Task PrintCompletedReturn()
+    {
+        if (completedReturn is null) return;
+
+        var html = ReceiptPrinter.BuildSalesReturnHtml(completedReturn);
+        var opened = BrowserReceiptPrinter.OpenInBrowser(html);
+        if (!opened.Success)
+        {
+            await JS.InvokeVoidAsync("alert", opened.Message);
+        }
     }
 
     private async Task SubmitSalesReturn()
@@ -990,9 +1062,35 @@ else
                 returningSaleId.Value.ToString(),
                 $"مستند المرتجع {document.Number} — السبب: {reason}"));
 
-            await JS.InvokeVoidAsync("alert",
-                $"تم تسجيل المرتجع {document.Number} وإعادة الكميات إلى المخزون.");
-            CloseSalesReturn();
+            var store = await StoreRepo.GetAsync();
+            if (store is null || saleBeingReturned is null)
+            {
+                await JS.InvokeVoidAsync("alert",
+                    $"تم تسجيل المرتجع {document.Number} وإعادة الكميات إلى المخزون.");
+                CloseSalesReturn();
+                await LoadSales();
+                return;
+            }
+
+            var storeDto = new Wizz.Application.DTOs.StoreDto(
+                store.Id, store.Name, store.Address, store.Phone, store.TaxNumber, store.CommercialRegister,
+                store.AllowCreditSales, store.Currency, store.TimeZone, store.InventoryEnabled,
+                store.CashDrawerEnabled, store.CashDifferenceTolerance,
+                store.PrinterName, store.PrintProtocol, store.PaperWidthMm, store.CutLengthMm,
+                store.SmallCashSettlementTolerance);
+            var returnedLines = returnLines
+                .Where(l => l.Quantity > 0)
+                .Select(l => new Wizz.Application.DTOs.SalesReturnReceiptLineDto(l.ProductName, l.Quantity, l.UnitSymbol))
+                .ToList();
+            completedReturn = new Wizz.Application.DTOs.SalesReturnReceiptDto(
+                document.Number,
+                saleBeingReturned.Id.ToString("N")[..8].ToUpperInvariant(),
+                document.CreatedAt,
+                storeDto,
+                returnedLines,
+                reason,
+                await CurrentUser.UsernameAsync());
+
             await LoadSales();
         }
         catch (Exception ex)

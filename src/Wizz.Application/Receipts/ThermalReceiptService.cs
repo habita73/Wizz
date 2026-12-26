@@ -34,38 +34,10 @@ public sealed class ThermalReceiptService
         sb.Append("\"><head><meta charset=\"utf-8\">");
         sb.Append("<title>إيصال بيع ").Append(Encode(receipt.SaleNumber)).Append("</title>");
         sb.Append("<style>");
-        sb.Append("@page{size:80mm auto;margin:0;}");
-        sb.Append("*{box-sizing:border-box;}html,body{margin:0;padding:0;background:#fff;}");
-        sb.Append("body{font-family:Tahoma,'Segoe UI',Arial,sans-serif;font-size:11px;line-height:1.5;color:#000;direction:rtl;}");
-        sb.Append(".receipt{width:80mm;padding:4mm 3mm;margin:0 auto;}");
-        sb.Append(".center{text-align:center;}");
-        sb.Append(".store{font-size:15px;font-weight:700;line-height:1.2;}");
-        sb.Append(".line{font-size:10px;}");
-        sb.Append(".rule{border-top:1px dashed #000;margin:6px 0;}");
-        sb.Append(".row{display:flex;justify-content:space-between;gap:8px;}");
-        sb.Append(".row>span:first-child{overflow-wrap:anywhere;}");
-        sb.Append(".item{margin:3px 0;}");
-        sb.Append(".item-detail{font-size:9.5px;color:#333;}");
-        sb.Append(".num{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums;}");
-        sb.Append(".grand{font-weight:700;font-size:12px;}");
-        sb.Append(".footer{text-align:center;margin-top:8px;font-size:10px;}");
-        sb.Append(".note{font-size:9.5px;color:#333;}");
-        sb.Append(".code{text-align:center;margin-top:10px;}");
-        sb.Append(".code svg{display:block;margin:0 auto;max-width:100%;}");
-        sb.Append(".code-text{direction:ltr;unicode-bidi:isolate;font-size:8px;overflow-wrap:anywhere;}");
+        AppendBaseStyles(sb);
         sb.Append("</style></head><body><div class=\"receipt\">");
 
-        // ترويسة المتجر.
-        sb.Append("<div class=\"center\"><div class=\"store\">").Append(Encode(receipt.Store.Name)).Append("</div>");
-        if (!string.IsNullOrWhiteSpace(receipt.Store.Address))
-            sb.Append("<div class=\"line\">").Append(Encode(receipt.Store.Address)).Append("</div>");
-        var contacts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(receipt.Store.Phone)) contacts.Add("هاتف: " + receipt.Store.Phone);
-        if (!string.IsNullOrWhiteSpace(receipt.Store.TaxNumber)) contacts.Add("الرقم الجبائي: " + receipt.Store.TaxNumber);
-        if (!string.IsNullOrWhiteSpace(receipt.Store.CommercialRegister)) contacts.Add("السجل التجاري: " + receipt.Store.CommercialRegister);
-        if (contacts.Count > 0)
-            sb.Append("<div class=\"line\">").Append(Encode(string.Join(" · ", contacts))).Append("</div>");
-        sb.Append("</div><div class=\"rule\"></div>");
+        AppendStoreHeaderHtml(sb, receipt.Store);
 
         // بيانات العملية.
         sb.Append("<div class=\"row\"><span>رقم البيع</span><span class=\"num\">")
@@ -117,6 +89,56 @@ public sealed class ThermalReceiptService
         sb.Append("<div class=\"footer note\">وصل بيع — احتفظ به للمراجعة</div>");
         sb.Append("<div class=\"footer note\">").Append(Encode(LegalDisclaimer)).Append("</div>");
         AppendOperationCodeHtml(sb, receipt);
+        sb.Append("</div></body></html>");
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// يبني سند مرتجع جاهزًا للطباعة في نافذة المتصفح (80 ملم، عربي RTL).
+    /// يعرض الكميات والسبب فقط؛ المرتجع مخزوني ولا يتضمن ردًا نقديًا.
+    /// </summary>
+    public string BuildSalesReturnHtml(SalesReturnReceiptDto voucher)
+    {
+        ArgumentNullException.ThrowIfNull(voucher);
+
+        var sb = new StringBuilder();
+        sb.Append("<!doctype html><html lang=\"ar\" dir=\"rtl\" data-page-width-px=\"");
+        sb.Append(PreviewWidthPx.ToString(CultureInfo.InvariantCulture));
+        sb.Append("\"><head><meta charset=\"utf-8\">");
+        sb.Append("<title>سند مرتجع ").Append(Encode(voucher.ReturnNumber)).Append("</title>");
+        sb.Append("<style>");
+        AppendBaseStyles(sb);
+        sb.Append("</style></head><body><div class=\"receipt\">");
+
+        AppendStoreHeaderHtml(sb, voucher.Store);
+
+        sb.Append("<div class=\"row\"><span>رقم المرتجع</span><span class=\"num\">")
+          .Append(Encode(voucher.ReturnNumber)).Append("</span></div>");
+        sb.Append("<div class=\"row\"><span>البيع الأصلي</span><span class=\"num\">")
+          .Append(Encode(voucher.SaleNumber)).Append("</span></div>");
+        sb.Append("<div class=\"row\"><span>التاريخ</span><span class=\"num\">")
+          .Append(Encode(Time(voucher.CreatedAt))).Append("</span></div>");
+        if (!string.IsNullOrWhiteSpace(voucher.CashierName))
+            sb.Append("<div class=\"row\"><span>المستخدم</span><span>")
+              .Append(Encode(voucher.CashierName)).Append("</span></div>");
+        sb.Append("<div class=\"rule\"></div>");
+
+        foreach (var line in voucher.Lines)
+        {
+            sb.Append("<div class=\"item row\"><span>").Append(Encode(line.ProductName)).Append("</span>");
+            sb.Append("<span class=\"num\">")
+              .Append(line.Quantity.ToString("0.###", CultureInfo.InvariantCulture))
+              .Append(" ").Append(Encode(line.UnitSymbol)).Append("</span></div>");
+        }
+        sb.Append("<div class=\"rule\"></div>");
+
+        if (!string.IsNullOrWhiteSpace(voucher.Reason))
+            sb.Append("<div class=\"note\"><strong>سبب المرتجع:</strong> ")
+              .Append(Encode(voucher.Reason)).Append("</div>");
+
+        sb.Append("<div class=\"footer note\">إرجاع مخزوني — لا يتضمن ردًا نقديًا</div>");
+        sb.Append("<div class=\"footer note\">سند مرتجع — احتفظ به للمراجعة</div>");
+        sb.Append("<div class=\"footer note\">").Append(Encode(LegalDisclaimer)).Append("</div>");
         sb.Append("</div></body></html>");
         return sb.ToString();
     }
@@ -276,6 +298,43 @@ public sealed class ThermalReceiptService
           .Append("<div class=\"code-text\">")
           .Append(Encode(DocumentCode.BuildSaleCode(receipt.SaleNumber, receipt.SaleId)))
           .Append("</div></div>");
+    }
+
+    private static void AppendBaseStyles(StringBuilder sb)
+    {
+        sb.Append("@page{size:80mm auto;margin:0;}");
+        sb.Append("*{box-sizing:border-box;}html,body{margin:0;padding:0;background:#fff;}");
+        sb.Append("body{font-family:Tahoma,'Segoe UI',Arial,sans-serif;font-size:11px;line-height:1.5;color:#000;direction:rtl;}");
+        sb.Append(".receipt{width:80mm;padding:4mm 3mm;margin:0 auto;}");
+        sb.Append(".center{text-align:center;}");
+        sb.Append(".store{font-size:15px;font-weight:700;line-height:1.2;}");
+        sb.Append(".line{font-size:10px;}");
+        sb.Append(".rule{border-top:1px dashed #000;margin:6px 0;}");
+        sb.Append(".row{display:flex;justify-content:space-between;gap:8px;}");
+        sb.Append(".row>span:first-child{overflow-wrap:anywhere;}");
+        sb.Append(".item{margin:3px 0;}");
+        sb.Append(".item-detail{font-size:9.5px;color:#333;}");
+        sb.Append(".num{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums;}");
+        sb.Append(".grand{font-weight:700;font-size:12px;}");
+        sb.Append(".footer{text-align:center;margin-top:8px;font-size:10px;}");
+        sb.Append(".note{font-size:9.5px;color:#333;}");
+        sb.Append(".code{text-align:center;margin-top:10px;}");
+        sb.Append(".code svg{display:block;margin:0 auto;max-width:100%;}");
+        sb.Append(".code-text{direction:ltr;unicode-bidi:isolate;font-size:8px;overflow-wrap:anywhere;}");
+    }
+
+    private static void AppendStoreHeaderHtml(StringBuilder sb, StoreDto store)
+    {
+        sb.Append("<div class=\"center\"><div class=\"store\">").Append(Encode(store.Name)).Append("</div>");
+        if (!string.IsNullOrWhiteSpace(store.Address))
+            sb.Append("<div class=\"line\">").Append(Encode(store.Address)).Append("</div>");
+        var contacts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(store.Phone)) contacts.Add("هاتف: " + store.Phone);
+        if (!string.IsNullOrWhiteSpace(store.TaxNumber)) contacts.Add("الرقم الجبائي: " + store.TaxNumber);
+        if (!string.IsNullOrWhiteSpace(store.CommercialRegister)) contacts.Add("السجل التجاري: " + store.CommercialRegister);
+        if (contacts.Count > 0)
+            sb.Append("<div class=\"line\">").Append(Encode(string.Join(" · ", contacts))).Append("</div>");
+        sb.Append("</div><div class=\"rule\"></div>");
     }
 
     private static string Center(string value, int width)

@@ -94,8 +94,13 @@ public sealed class InventoryActionsUiTests
         Assert.Equal(manager.Id, audit.UserId);
         Assert.Contains(document.Number, audit.Details ?? string.Empty);
 
-        Assert.Contains(host.Context.JSInterop.Invocations["alert"],
-            call => call.Arguments.Count > 0 && (call.Arguments[0]?.ToString() ?? string.Empty).Contains(document.Number));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotNull(cut.Find("#print-return-voucher"));
+            Assert.Contains(document.Number, cut.Markup);
+            Assert.Contains("منتج مرتجع اصطناعي", cut.Markup);
+            Assert.Contains("إرجاع مخزوني — لا يتضمن ردًا نقديًا", cut.Markup);
+        });
     }
 
     [Fact]
@@ -188,5 +193,49 @@ public sealed class InventoryActionsUiTests
         cut.WaitForAssertion(() => Assert.Contains("منتج بلا صلاحية إتلاف", cut.Markup));
         Assert.Empty(cut.FindAll("button[title='تسجيل إتلاف']"));
         Assert.Empty(cut.FindAll("button[title='جرد المخزون']"));
+    }
+
+    [Fact]
+    public async Task Debts_PrintButton_OpensBrowserReceiptForRealPrinting()
+    {
+        await using var host = await UiTestHost.CreateAsync();
+        var store = await host.SeedStoreAsync(inventoryEnabled: true);
+        var product = await host.SeedProductAsync(
+            name: "منتج دين اصطناعي",
+            retailPrice: 150m,
+            wholesalePrice: 120m,
+            stockQuantity: 10m,
+            barcode: "UI-DEBT-001");
+        var manager = await host.SeedUserAsync(UserRole.Manager, "manager.debts");
+        host.SignIn(manager);
+
+        await host.WithDbAsync(async db =>
+        {
+            var unitId = product.Units[0].Id;
+            var item = new SaleItem(product.Id, unitId, 2m, 150m, false);
+            var sale = Sale.CreateCreditSale(
+                store.Id,
+                manager.Id,
+                new[] { item },
+                0m,
+                DateTime.UtcNow.AddDays(7),
+                inventoryApplied: true,
+                customerName: "زبون دين اصطناعي");
+            db.Sales.Add(sale);
+            await db.SaveChangesAsync();
+            return sale.Id;
+        });
+
+        var cut = host.Context.Render<Debts>();
+        cut.WaitForAssertion(() => Assert.Contains("زبون دين اصطناعي", cut.Markup));
+
+        await cut.Find("button[title='طباعة']").ClickAsync(new MouseEventArgs());
+
+        cut.WaitForAssertion(() => Assert.Single(host.OpenedPrintFiles));
+        var html = await File.ReadAllTextAsync(host.OpenedPrintFiles[0]);
+        Assert.Contains("متجر اختبار اصطناعي", html);
+        Assert.Contains("منتج دين اصطناعي", html);
+        Assert.Contains("window.print", html);
+        Assert.DoesNotContain("MockPrinter", html);
     }
 }
