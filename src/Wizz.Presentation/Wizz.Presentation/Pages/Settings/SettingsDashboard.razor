@@ -413,7 +413,7 @@
                                         </td>
                                         <td>@(user.LastLoginAt?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
                                         <td>
-                                            <div class="btn-group btn-group-sm">
+                                            <div class="btn-group btn-group-sm wizz-table-actions">
                                                 <button class="btn btn-outline-primary" title="تعديل" @onclick="() => EditUser(user)">
                                                     <WizzIcon Icon="edit" Size="16" Title="تعديل" />
                                                 </button>
@@ -503,7 +503,7 @@
                                         <td>@backup.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
                                         <td class="text-end">@FormatBytes(backup.SizeBytes)</td>
                                         <td>
-                                            <div class="btn-group btn-group-sm">
+                                            <div class="btn-group btn-group-sm wizz-table-actions">
                                                 <button class="btn btn-outline-success" title="استعادة" @onclick="() => RestoreBackup(backup.Path)">
                                                     <WizzIcon Icon="undo" Size="16" Title="استعادة" />
                                                 </button>

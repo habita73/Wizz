@@ -212,6 +212,23 @@
         }
     }
 
+    function releaseActiveTab() {
+        try {
+            if (!window.localStorage) return;
+            const owner = readActiveTab();
+            if (owner && owner.id === tabId) {
+                window.localStorage.removeItem(ACTIVE_TAB_KEY);
+            }
+        } catch (e) {
+            // التخزين المحلي غير متاح.
+        }
+    }
+
+    function claimActiveTabIfVisible() {
+        if (document.visibilityState && document.visibilityState !== 'visible') return;
+        claimActiveTab();
+    }
+
     function heartbeatActiveTab() {
         if (document.visibilityState && document.visibilityState !== 'visible') return;
         const owner = readActiveTab();
@@ -767,16 +784,22 @@
     window.addEventListener('blur', onWindowBlur);
 
     // تسجيل التبويب النشط: أي تفاعل في هذه الصفحة يجعلها مالك القراءات الخارجية.
+    // الظهور (تحميل الصفحة أو العودة إلى التبويب) يخطف الملكية فورًا بدل انتظار انتهاء
+    // ملكية التبويب السابق؛ وإخفاء التبويب يحرّر الملكية كي لا يبتلعها تبويب في الخلفية.
     window.addEventListener('focus', claimActiveTab);
     document.addEventListener('pointerdown', claimActiveTab, true);
     document.addEventListener('keydown', claimActiveTab, true);
     document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') {
-            heartbeatActiveTab();
+            claimActiveTab();
+        } else {
+            releaseActiveTab();
         }
     });
+    window.addEventListener('pageshow', claimActiveTabIfVisible);
+    window.addEventListener('pagehide', releaseActiveTab);
     setInterval(heartbeatActiveTab, 2000);
-    heartbeatActiveTab();
+    claimActiveTabIfVisible();
 
     window.wizzBarcodeCapture = {
         start: function (reference) {

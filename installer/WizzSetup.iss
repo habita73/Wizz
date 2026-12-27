@@ -43,6 +43,7 @@ VersionInfoProductVersion={#MyAppVersion}
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoProductName={#MyAppFullName}
 VersionInfoDescription=مثبت Wizz — نقطة البيع
+SetupIconFile=..\src\Wizz.Presentation\Wizz.Presentation\app.ico
 ShowLanguageDialog=auto
 
 [Languages]

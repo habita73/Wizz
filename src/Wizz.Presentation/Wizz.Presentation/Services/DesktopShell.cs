@@ -83,11 +83,27 @@ internal sealed class ShellWindowForm : Form
 
         try
         {
-            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            using var iconStream = typeof(DesktopShell).Assembly
+                .GetManifestResourceStream("Wizz.Presentation.app.ico");
+            if (iconStream is not null)
+            {
+                Icon = new Icon(iconStream, new Size(64, 64));
+            }
+            else
+            {
+                Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            }
         }
         catch
         {
-            // الأيقونة تحسين شكلي فقط.
+            try
+            {
+                Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            }
+            catch
+            {
+                // الأيقونة تحسين شكلي فقط.
+            }
         }
 
         _webView = new WebView2 { Dock = DockStyle.Fill };

@@ -145,8 +145,8 @@ else
                         <td class="text-end fw-bold text-danger">@sale.Remaining.ToString("N2") د.ج</td>
                         <td>@StatusBadge(sale)</td>
                         <td class="text-end">
-                            <div class="btn-group btn-group-sm">
-                                <button class="btn btn-success" @onclick="() => OpenCollect(sale)" title="تسديد">
+                            <div class="btn-group btn-group-sm wizz-table-actions">
+                                <button class="btn btn-outline-success" @onclick="() => OpenCollect(sale)" title="تسديد">
                                     <WizzIcon Icon="check-circle" Size="16" Title="تسديد" />
                                     <span>تسديد</span>
                                 </button>

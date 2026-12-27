@@ -8,7 +8,14 @@
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
     <!-- نافذة تطبيق اختيارية على الكمبيوتر (وضع window) بلا اعتماد إجباري على WebView2 -->
     <UseWindowsForms>true</UseWindowsForms>
+    <!-- أيقونة التطبيق الاحترافية (نافذة/ملف exe/الاختصارات/شريط المهام) -->
+    <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- تضمين الأيقونة في التجميعة لتحميلها في نافذة Wizz بكل المقاسات -->
+    <EmbeddedResource Include="app.ico" LogicalName="Wizz.Presentation.app.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Wizz.Presentation.Client\Wizz.Presentation.Client.csproj" GlobalPropertiesToRemove="PublishSingleFile;IncludeNativeLibrariesForSelfExtract" />

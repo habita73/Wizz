@@ -745,10 +745,21 @@ a.btn-primary:hover,
     color: var(--wizz-text-on-primary) !important;
 }
 
+/* الأزرار المحدَّدة الملوّنة: إطار ظاهر بلون النغمة في كل الأنماط (موحّد في الجداول والنوافذ). */
+.btn-outline-primary,
+.btn-outline-secondary,
+.btn-outline-danger,
+.btn-outline-success,
+.btn-outline-warning,
+.btn-outline-info {
+    background-color: transparent;
+    border-width: 1px;
+    border-style: solid;
+}
+
 .btn-outline-primary {
     color: var(--wizz-accent-ink);
     border-color: var(--wizz-accent-ink);
-    background-color: transparent;
 }
 
 .btn-outline-primary:hover {
@@ -761,13 +772,56 @@ a.btn-primary:hover,
 .btn-outline-secondary {
     color: var(--wizz-text-secondary);
     border-color: var(--wizz-secondary-border);
-    background-color: transparent;
 }
 
 .btn-outline-secondary:hover {
     color: var(--wizz-text-on-primary);
     background-color: var(--wizz-secondary-hover);
     border-color: var(--wizz-secondary-hover);
+}
+
+.btn-outline-danger {
+    color: var(--wizz-danger-ink);
+    border-color: var(--wizz-danger-ink);
+}
+
+.btn-outline-danger:hover {
+    color: var(--wizz-on-bright);
+    background-color: var(--wizz-danger);
+    border-color: var(--wizz-danger);
+}
+
+.btn-outline-success {
+    color: var(--wizz-success-ink);
+    border-color: var(--wizz-success-ink);
+}
+
+.btn-outline-success:hover {
+    color: var(--wizz-on-bright);
+    background-color: var(--wizz-success);
+    border-color: var(--wizz-success);
+}
+
+.btn-outline-warning {
+    color: var(--wizz-warning-ink);
+    border-color: var(--wizz-warning-ink);
+}
+
+.btn-outline-warning:hover {
+    color: var(--wizz-on-warning);
+    background-color: var(--wizz-warning);
+    border-color: var(--wizz-warning);
+}
+
+.btn-outline-info {
+    color: var(--wizz-info-text);
+    border-color: var(--wizz-info-text);
+}
+
+.btn-outline-info:hover {
+    color: var(--wizz-on-bright);
+    background-color: var(--wizz-info);
+    border-color: var(--wizz-info);
 }
 
 /* زر خطر — للحذف والإلغاء */
@@ -804,6 +858,35 @@ a.btn-primary:hover,
     border-radius: var(--wizz-radius-sm);
     padding: 0.375rem 0.75rem;
     font-size: 0.875rem;
+}
+
+/* مجموعة أزرار الإجراءات الموحدة في جداول البيانات (المنتجات، المبيعات، الديون، الإعدادات):
+   المقاس نفسه لكل زر، وحدود ظاهرة ومتقاربة في كل الأزرار، وأيقونة في الوسط. */
+.wizz-table-actions {
+    display: inline-flex;
+    align-items: stretch;
+    vertical-align: middle;
+}
+
+.wizz-table-actions > .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 2.125rem;
+    min-height: 2.125rem;
+    padding: 0.35rem 0.55rem;
+    line-height: 1;
+    border-width: 1px;
+    border-style: solid;
+}
+
+.wizz-table-actions > .btn:hover {
+    transform: none;
+}
+
+.wizz-table-actions > .btn .wizz-icon {
+    flex: 0 0 auto;
 }
 
 /* ============================================================
@@ -1660,16 +1743,34 @@ h6, .h6 {
 .btn-outline-primary {
   --bs-btn-color: var(--wizz-accent-ink);
   --bs-btn-border-color: var(--wizz-accent-ink);
+  --bs-btn-hover-color: var(--wizz-text-on-primary);
+  --bs-btn-hover-bg: var(--wizz-primary);
+  --bs-btn-hover-border-color: var(--wizz-primary);
+  --bs-btn-active-color: var(--wizz-text-on-primary);
+  --bs-btn-active-bg: var(--wizz-primary);
+  --bs-btn-active-border-color: var(--wizz-primary);
 }
 
 .btn-outline-danger {
   --bs-btn-color: var(--wizz-danger-ink);
   --bs-btn-border-color: var(--wizz-danger-ink);
+  --bs-btn-hover-color: var(--wizz-on-bright);
+  --bs-btn-hover-bg: var(--wizz-danger);
+  --bs-btn-hover-border-color: var(--wizz-danger);
+  --bs-btn-active-color: var(--wizz-on-bright);
+  --bs-btn-active-bg: var(--wizz-danger);
+  --bs-btn-active-border-color: var(--wizz-danger);
 }
 
 .btn-outline-success {
   --bs-btn-color: var(--wizz-success-ink);
   --bs-btn-border-color: var(--wizz-success-ink);
+  --bs-btn-hover-color: var(--wizz-on-bright);
+  --bs-btn-hover-bg: var(--wizz-success);
+  --bs-btn-hover-border-color: var(--wizz-success);
+  --bs-btn-active-color: var(--wizz-on-bright);
+  --bs-btn-active-bg: var(--wizz-success);
+  --bs-btn-active-border-color: var(--wizz-success);
 }
 
 .btn-outline-warning {
@@ -1683,9 +1784,26 @@ h6, .h6 {
   --bs-btn-active-border-color: var(--wizz-warning);
 }
 
+.btn-outline-info {
+  --bs-btn-color: var(--wizz-info-text);
+  --bs-btn-border-color: var(--wizz-info-text);
+  --bs-btn-hover-color: var(--wizz-on-bright);
+  --bs-btn-hover-bg: var(--wizz-info);
+  --bs-btn-hover-border-color: var(--wizz-info);
+  --bs-btn-active-color: var(--wizz-on-bright);
+  --bs-btn-active-bg: var(--wizz-info);
+  --bs-btn-active-border-color: var(--wizz-info);
+}
+
 .btn-outline-secondary {
   --bs-btn-color: var(--wizz-text-secondary);
   --bs-btn-border-color: var(--wizz-secondary-border);
+  --bs-btn-hover-color: var(--wizz-text-on-primary);
+  --bs-btn-hover-bg: var(--wizz-secondary-hover);
+  --bs-btn-hover-border-color: var(--wizz-secondary-hover);
+  --bs-btn-active-color: var(--wizz-text-on-primary);
+  --bs-btn-active-bg: var(--wizz-secondary-hover);
+  --bs-btn-active-border-color: var(--wizz-secondary-hover);
   --bs-btn-disabled-color: var(--wizz-text-muted);
   --bs-btn-disabled-border-color: var(--wizz-border);
 }
