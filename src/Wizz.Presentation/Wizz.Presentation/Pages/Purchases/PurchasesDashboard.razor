@@ -1,5 +1,7 @@
 @page "/purchases"
 @using Wizz.Application.AI.Perception
+@using Microsoft.AspNetCore.Components
+@using Microsoft.JSInterop
 @layout MainLayout
 @attribute [Authorize(Policy = PermissionPolicy.ManagePurchases)]
 @rendermode InteractiveServer
@@ -11,6 +13,10 @@
 @inject Services.SafeAudit Audit
 @inject Wizz.Application.AI.Perception.OcrDraftHandoff DraftHandoff
 @inject Wizz.Application.AI.Perception.IOcrAliasStore OcrAliases
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject ISerialBarcodeScanner SerialScanner
+@inject BarcodeReaderSettingsStore ReaderSettings
 
 <h2 class="d-flex align-items-center gap-2">
     <WizzIcon Icon="box" Size="24" />
@@ -99,6 +105,33 @@
             <div class="col-md-3">
                 <label class="form-label">رقم فاتورة المورد (اختياري)</label>
                 <input class="form-control" @bind="supplierInvoiceNumber" />
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(scanMessage))
+        {
+            <div class="alert @(scanMessageIsError ? "alert-danger" : "alert-success") small mb-3" role="alert">
+                @scanMessage
+            </div>
+        }
+
+        <div class="card mb-3">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <span class="small text-muted mb-0">إدخال سريع بالباركود</span>
+                <span class="badge @(globalCaptureReady ? "bg-success" : "bg-secondary") small">
+                    @(globalCaptureReady ? "مفعل" : "غير مفعل")
+                </span>
+            </div>
+            <div class="card-body py-2">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text">باركود</span>
+                    <input type="text" class="form-control" @bind="scanBarcode"
+                           @onkeypress="OnScanBarcodeKeyPress"
+                           placeholder="أمسح باركود المنتج أو أكتب الرقم واضغط Enter"
+                           aria-label="باركود المنتج" />
+                    <button class="btn btn-outline-secondary" type="button" @onclick="() => _ = ProcessScannedBarcodeAsync(scanBarcode ?? string.Empty)">تطبيق</button>
+                </div>
+                <div class="form-text mt-1">يقبل الباركود المسجل فقط؛ المنتج غير المسجل يظهر تنبيه ولا يُضاف أي سطر.</div>
             </div>
         </div>
 
@@ -287,6 +320,16 @@
     private string? successMessage;
     private Guid? currentUserId;
     private bool canViewCosts;
+
+    // مسح الباركود — إدخال مساعد لسطور المشتريات (يكمل الاختيار اليدوي، لا يغنيه).
+    private string? scanBarcode;
+    private string? scanMessage;
+    private bool scanMessageIsError;
+    private string? pendingGlobalScanCode;
+    private DotNetObjectReference<PurchasesDashboard>? _barcodeRef;
+    private bool globalCaptureReady;
+    private bool serialSubscribed;
+
     // نتيجة قراءة المستندات: النص للمراجعة، والأصناف المقبولة للتطبيق بقرار المستخدم.
     private string? ocrDraftText;
     private IReadOnlyList<OcrDraftLine>? ocrDraftLines;
@@ -307,7 +350,37 @@
         products = (await ProductRepo.GetAllAsync()).Where(p => p.IsActive && !p.IsService).ToList();
         if (lines.Count > 0 && lines[0].ProductId == Guid.Empty && products.Count > 0)
             OnProductChanged(lines[0]);
+        pendingGlobalScanCode = ReadGlobalScanQuery();
         await LoadPurchasesAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _barcodeRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("wizzBarcodeCapture.start", _barcodeRef);
+            globalCaptureReady = true;
+        }
+        catch
+        {
+            globalCaptureReady = false;
+            _barcodeRef?.Dispose();
+            _barcodeRef = null;
+        }
+
+        if (!serialSubscribed)
+        {
+            SerialScanner.BarcodeScanned += OnSerialBarcodeScanned;
+            serialSubscribed = true;
+        }
+
+        await ConsumePendingGlobalScanAsync();
     }
 
     private IEnumerable<Wizz.Domain.UnitOfMeasure> UnitsOf(PurchaseLineForm line)
@@ -327,6 +400,111 @@
     private decimal LineTotal(PurchaseLineForm line) => decimal.Round(line.Quantity * line.UnitCost, 2, MidpointRounding.AwayFromZero);
 
     private void AddLine() => lines.Add(new PurchaseLineForm());
+
+    /// <summary>قراءة رمز الباركود الذي نُقل من صفحة أخرى عبر العنوان (?scan=...).</summary>
+    private string? ReadGlobalScanQuery()
+    {
+        try
+        {
+            var uri = Nav.ToAbsoluteUri(Nav.Uri);
+            if (Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query).TryGetValue("scan", out var values))
+            {
+                var code = values.ToString().Trim();
+                return code.Length > 0 ? code : null;
+            }
+        }
+        catch
+        {
+            // عنوان غير صالح لا يمنع فتح شاشة المشتريات.
+        }
+
+        return null;
+    }
+
+    /// <summary>معالجة رمز قادم من قارئ خارجي (TCP / COM / Bluetooth SPP) على الصفحة النشطة.</summary>
+    public Task OnGlobalScan(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return Task.CompletedTask;
+        }
+
+        return ProcessScannedBarcodeAsync(code.Trim());
+    }
+
+    /// <summary>استقبال قراءة من القارئ التسلسلي / TCP.</summary>
+    private void OnSerialBarcodeScanned(string code)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await ProcessScannedBarcodeAsync(code.Trim());
+            }
+            catch
+            {
+                // قراءة خارجية لا يجب أن تسقط الصفحة.
+            }
+        });
+    }
+
+    /// <summary>معالجة رمز الباركود الممسوح أو المدخل يدويًا وإضافته كسطر شراء.</summary>
+    private async Task ProcessScannedBarcodeAsync(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return;
+        }
+
+        scanBarcode = null;
+        scanMessage = null;
+
+        var product = await ProductRepo.GetByBarcodeAsync(code);
+        if (product is null)
+        {
+            scanMessage = $"هذا الباركود ({code}) غير مسجل في المنتجات. سجّل المنتج أولاً من صفحة المنتجات.";
+            scanMessageIsError = true;
+            StateHasChanged();
+            return;
+        }
+
+        // إن كان السطر الأخير فارغًا (منتج غير محدد)، املأه؛否则 أضف سطرًا جديدًا.
+        var lastLine = lines.Count > 0 ? lines[^1] : null;
+        if (lastLine is not null && lastLine.ProductId == Guid.Empty)
+        {
+            lastLine.ProductId = product.Id;
+            lastLine.UnitId = product.Units.FirstOrDefault(u => u.IsBaseUnit)?.Id
+                              ?? product.Units.FirstOrDefault()?.Id
+                              ?? Guid.Empty;
+            lastLine.Quantity = 1m;
+            lastLine.UnitCost = 0m;
+        }
+        else
+        {
+            lines.Add(new PurchaseLineForm
+            {
+                ProductId = product.Id,
+                UnitId = product.Units.FirstOrDefault(u => u.IsBaseUnit)?.Id
+                          ?? product.Units.FirstOrDefault()?.Id
+                          ?? Guid.Empty,
+                Quantity = 1m,
+                UnitCost = 0m
+            });
+        }
+
+        scanMessage = $"تمت إضافة «{product.Name}» عبر الباركود. راجع الكمية والسعر قبل الحفظ.";
+        scanMessageIsError = false;
+        StateHasChanged();
+    }
+
+    /// <summary>معالجة ضغطة Enter في حقل الباركود المرئي.</summary>
+    private void OnScanBarcodeKeyPress(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            _ = ProcessScannedBarcodeAsync(scanBarcode ?? string.Empty);
+        }
+    }
 
     /// <summary>يُفرَّغ لوحة القراءة.</summary>
     private void ClearOcrDraft()
@@ -498,4 +676,38 @@
 
     private string ProductName(Guid productId)
         => products.FirstOrDefault(p => p.Id == productId)?.Name ?? "منتج غير معروف";
+
+    /// <summary>يُنفِّز رمز مسح معلق جاء من الرابط (?scan=...) بعد اكتمال التصيير الأولي.</summary>
+    private async Task ConsumePendingGlobalScanAsync()
+    {
+        var code = pendingGlobalScanCode;
+        pendingGlobalScanCode = null;
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return;
+        }
+
+        await ProcessScannedBarcodeAsync(code.Trim());
+
+        try
+        {
+            Nav.NavigateTo("/purchases", replace: true);
+        }
+        catch
+        {
+            // فشل تنظيف العنوان لا يلغي إضافة المنتج.
+        }
+    }
+
+    public void Dispose()
+    {
+        if (serialSubscribed)
+        {
+            SerialScanner.BarcodeScanned -= OnSerialBarcodeScanned;
+            serialSubscribed = false;
+        }
+
+        _barcodeRef?.Dispose();
+        _barcodeRef = null;
+    }
 }
