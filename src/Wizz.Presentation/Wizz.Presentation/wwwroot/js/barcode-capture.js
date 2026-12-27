@@ -166,6 +166,60 @@
         return active && !!dotNetRef;
     }
 
+    // تتبّع آخر تبويب نشط في Wizz عبر localStorage بدل اشتراط document.hasFocus():
+    // عند المسح من الهاتف يكون تركيز النظام غالبًا على نافذة أخرى (أو على الهاتف نفسه)،
+    // ومع ذلك يجب أن يستجيب تبويب Wizz المفتوح. المالك هو آخر تبويب تفاعل معه
+    // المستخدم، ويُجدد نبضه دوريًا ما دام ظاهرًا؛ فإن أُغلق تبويب انتقل الملك بعد مهلة قصيرة.
+    const ACTIVE_TAB_KEY = 'wizz.barcode.activeTab';
+    const ACTIVE_TAB_ID_KEY = 'wizz.barcode.tabId';
+    const ACTIVE_TAB_STALE_MS = 8000;
+    // معرّف التبويب يبقى ثابتًا عبر التنقل وإعادة التحميل داخل التبويب نفسه (sessionStorage)،
+    // ويختلف بين تبويبات المتصفح، حتى لا يظن التبويب بعد التحديث أن تبويبًا آخر يملك القراءة.
+    const tabId = (function () {
+        try {
+            if (window.sessionStorage) {
+                const existing = window.sessionStorage.getItem(ACTIVE_TAB_ID_KEY);
+                if (existing) return existing;
+                const created = 'tab-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+                window.sessionStorage.setItem(ACTIVE_TAB_ID_KEY, created);
+                return created;
+            }
+        } catch (e) {
+            // التخزين الجلسي غير متاح.
+        }
+        return 'tab-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    })();
+
+    function readActiveTab() {
+        try {
+            if (!window.localStorage) return null;
+            const raw = window.localStorage.getItem(ACTIVE_TAB_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed.id === 'string') return parsed;
+        } catch (e) {
+            // التخزين المحلي غير متاح أو القيمة تالفة.
+        }
+        return null;
+    }
+
+    function claimActiveTab() {
+        try {
+            if (!window.localStorage) return;
+            window.localStorage.setItem(ACTIVE_TAB_KEY, JSON.stringify({ id: tabId, ts: Date.now() }));
+        } catch (e) {
+            // التخزين المحلي غير متاح.
+        }
+    }
+
+    function heartbeatActiveTab() {
+        if (document.visibilityState && document.visibilityState !== 'visible') return;
+        const owner = readActiveTab();
+        if (!owner || owner.id === tabId || (Date.now() - Number(owner.ts || 0)) >= ACTIVE_TAB_STALE_MS) {
+            claimActiveTab();
+        }
+    }
+
     // هل هذه الصفحة هي النافذة النشطة؟ تُستخدم لتجنب تنفيذ قراءة خارجية (TCP/COM)
     // في أكثر من تبويب مفتوح في الوقت نفسه.
     function isDocumentActive() {
@@ -173,9 +227,11 @@
             if (document.visibilityState && document.visibilityState !== 'visible') {
                 return false;
             }
-            if (typeof document.hasFocus === 'function' && !document.hasFocus()) {
+            const owner = readActiveTab();
+            if (owner && owner.id !== tabId && (Date.now() - Number(owner.ts || 0)) < ACTIVE_TAB_STALE_MS) {
                 return false;
             }
+            claimActiveTab();
         } catch (e) {
             // عند تعذر الفحص نعتبر الصفحة نشطة.
         }
@@ -709,6 +765,18 @@
     // ويخدم الالتقاط العام في بقية الصفحات (مع استثناء شاشة البيع من الالتقاط العام).
     document.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('blur', onWindowBlur);
+
+    // تسجيل التبويب النشط: أي تفاعل في هذه الصفحة يجعلها مالك القراءات الخارجية.
+    window.addEventListener('focus', claimActiveTab);
+    document.addEventListener('pointerdown', claimActiveTab, true);
+    document.addEventListener('keydown', claimActiveTab, true);
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+            heartbeatActiveTab();
+        }
+    });
+    setInterval(heartbeatActiveTab, 2000);
+    heartbeatActiveTab();
 
     window.wizzBarcodeCapture = {
         start: function (reference) {
