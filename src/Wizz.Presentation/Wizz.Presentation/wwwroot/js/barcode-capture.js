@@ -411,6 +411,7 @@
     // في صفحة غير شاشة البيع: نطبّق سلوك الإعدادات (تأكيد / انتقال تلقائي / تجاهل).
     function promptNavigate(code) {
         if (!isGlobalScanPage()) return;
+        if (hasOpenDialog()) return;
         if (readerSettings.otherPage === 'ignore') return;
         if (readerSettings.otherPage === 'navigate') {
             navigateToSale(code);
@@ -742,7 +743,9 @@
         },
 
         // قراءة خارجية (TCP/COM/SPP) وصلت من الخادم إلى صفحة غير شاشة البيع:
-        // نتحقق أن هذه هي النافذة النشطة ثم نطبّق سلوك الصفحات الأخرى.
+        // نتحقق أن هذه هي النافذة النشطة؛ إن كانت الصفحة الحالية تملك معالج مسح خاصًا
+        // (مثل شاشة المشتريات أو نموذج منتج جديد) نسلّمها الرمز مباشرة بدل اقتراح الانتقال للبيع،
+        // وإلا نطبّق سلوك الصفحات الأخرى.
         handleExternalScan: function (code) {
             if (typeof code !== 'string') return 'ignored';
             var trimmed = code.trim();
@@ -750,6 +753,11 @@
             if (!isExternalEnabled()) return 'ignored';
             if (!isGlobalScanPage()) return 'excluded';
             if (!isDocumentActive()) return 'inactive';
+            if (isSalesCaptureActive()) {
+                invokeScan(trimmed);
+                return 'handled';
+            }
+            if (hasOpenDialog()) return 'dialog';
             if (readerSettings.otherPage === 'ignore') return 'ignored';
             promptNavigate(trimmed);
             return readerSettings.otherPage === 'navigate' ? 'navigated' : 'prompted';

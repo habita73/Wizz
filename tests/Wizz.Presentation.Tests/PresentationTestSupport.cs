@@ -87,6 +87,9 @@ internal sealed class UiTestHost : IAsyncDisposable
         services.AddSingleton<ISerialBarcodeScanner>(sp => sp.GetRequiredService<SerialBarcodeScanner>());
         services.AddSingleton<WindowsPrinterEnumerator>();
         services.AddScoped<CreateSaleUseCase>();
+        services.AddScoped<CreatePurchaseUseCase>();
+        services.AddScoped<VoidPurchaseUseCase>();
+        services.AddScoped<GetPurchasesUseCase>();
         services.AddScoped<GenerateReceiptUseCase>();
         services.AddScoped<GenerateSalesReturnReceiptUseCase>();
         services.AddScoped<OcrDraftHandoff>();

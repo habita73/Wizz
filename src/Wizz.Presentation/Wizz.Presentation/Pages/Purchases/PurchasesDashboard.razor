@@ -5,7 +5,9 @@
 @layout MainLayout
 @attribute [Authorize(Policy = PermissionPolicy.ManagePurchases)]
 @rendermode InteractiveServer
+@implements IAsyncDisposable
 @inject Wizz.Application.UseCases.StockDocuments.CreatePurchaseUseCase CreatePurchase
+@inject Wizz.Application.UseCases.Products.CreateProductUseCase CreateProduct
 @inject Wizz.Application.UseCases.StockDocuments.VoidPurchaseUseCase VoidPurchase
 @inject Wizz.Application.UseCases.StockDocuments.GetPurchasesUseCase GetPurchases
 @inject Wizz.Application.Abstractions.IProductRepository ProductRepo
@@ -15,8 +17,6 @@
 @inject Wizz.Application.AI.Perception.IOcrAliasStore OcrAliases
 @inject NavigationManager Nav
 @inject IJSRuntime JS
-@inject ISerialBarcodeScanner SerialScanner
-@inject BarcodeReaderSettingsStore ReaderSettings
 
 <h2 class="d-flex align-items-center gap-2">
     <WizzIcon Icon="box" Size="24" />
@@ -88,6 +88,52 @@
     </div>
 }
 
+@if (showQuickProductModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="quick-product-title">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="quick-product-title">منتج جديد من مسح الباركود</h5>
+                    <button type="button" class="btn-close" @onclick="CancelQuickProduct" aria-label="إغلاق"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrWhiteSpace(quickProductError))
+                    {
+                        <div class="alert alert-danger" role="alert">@quickProductError</div>
+                    }
+                    <div class="mb-3">
+                        <label class="form-label" for="quick-product-barcode">الباركود</label>
+                        <input id="quick-product-barcode" type="text" class="form-control" @bind="quickProductBarcode" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="quick-product-name">الاسم <span class="text-danger">*</span></label>
+                        <input id="quick-product-name" type="text" class="form-control" @bind="quickProductName" />
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label" for="quick-product-retail">سعر التجزئة <span class="text-danger">*</span></label>
+                            <input id="quick-product-retail" type="number" step="0.01" min="0" class="form-control" @bind="quickProductRetailPrice" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="quick-product-wholesale">سعر الجملة <span class="text-danger">*</span></label>
+                            <input id="quick-product-wholesale" type="number" step="0.01" min="0" class="form-control" @bind="quickProductWholesalePrice" />
+                        </div>
+                    </div>
+                    <div class="form-text mt-2">يُنشأ المنتج بالوحدة الافتراضية «قطعة» وبرصيد افتتاحي صفر، ثم يُضاف إلى سطور مستند الشراء الحالي؛ لا تُفقد السطور التي أدخلتها.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CancelQuickProduct">إلغاء</button>
+                    <button id="save-quick-product" type="button" class="btn btn-primary" @onclick="SaveQuickProductAsync" disabled="@savingQuickProduct">
+                        @if (savingQuickProduct) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                        حفظ وإضافة للمستند
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @if (canViewCosts)
 {
 <div class="card mb-4">
@@ -131,7 +177,7 @@
                            aria-label="باركود المنتج" />
                     <button class="btn btn-outline-secondary" type="button" @onclick="() => _ = ProcessScannedBarcodeAsync(scanBarcode ?? string.Empty)">تطبيق</button>
                 </div>
-                <div class="form-text mt-1">يقبل الباركود المسجل فقط؛ المنتج غير المسجل يظهر تنبيه ولا يُضاف أي سطر.</div>
+                <div class="form-text mt-1">إذا كان الباركود مسجلاً يُضاف المنتج إلى مستند الشراء، وإذا كان غير مسجل تُفتح نافذة لإضافة المنتج الجديد دون مغادرة الشاشة.</div>
             </div>
         </div>
 
@@ -146,7 +192,7 @@
                     {
                         <tr>
                             <td>
-                                <select class="form-select form-select-sm" @bind="line.ProductId" @bind:after="() => OnProductChanged(line)">
+                                <select class="form-select form-select-sm" data-testid="purchase-line-product" @bind="line.ProductId" @bind:after="() => OnProductChanged(line)">
                                     <option value="@Guid.Empty">— اختر منتجًا —</option>
                                     @foreach (var product in products)
                                     {
@@ -328,7 +374,16 @@
     private string? pendingGlobalScanCode;
     private DotNetObjectReference<PurchasesDashboard>? _barcodeRef;
     private bool globalCaptureReady;
-    private bool serialSubscribed;
+    private bool canManageProducts;
+
+    // نافذة إنشاء منتج جديد مباشرة من باركود غير مسجل دون مغادرة مستند الشراء.
+    private bool showQuickProductModal;
+    private string quickProductBarcode = string.Empty;
+    private string quickProductName = string.Empty;
+    private decimal quickProductRetailPrice;
+    private decimal quickProductWholesalePrice;
+    private string? quickProductError;
+    private bool savingQuickProduct;
 
     // نتيجة قراءة المستندات: النص للمراجعة، والأصناف المقبولة للتطبيق بقرار المستخدم.
     private string? ocrDraftText;
@@ -347,6 +402,7 @@
         ocrDraftLines = ocrDraft?.Lines;
         currentUserId = await CurrentUser.IdAsync();
         canViewCosts = await CurrentUser.HasPermissionAsync(Wizz.Domain.Permission.ViewPurchaseCosts);
+        canManageProducts = await CurrentUser.HasPermissionAsync(Wizz.Domain.Permission.ManageProducts);
         products = (await ProductRepo.GetAllAsync()).Where(p => p.IsActive && !p.IsService).ToList();
         if (lines.Count > 0 && lines[0].ProductId == Guid.Empty && products.Count > 0)
             OnProductChanged(lines[0]);
@@ -374,13 +430,8 @@
             _barcodeRef = null;
         }
 
-        if (!serialSubscribed)
-        {
-            SerialScanner.BarcodeScanned += OnSerialBarcodeScanned;
-            serialSubscribed = true;
-        }
-
         await ConsumePendingGlobalScanAsync();
+        StateHasChanged();
     }
 
     private IEnumerable<Wizz.Domain.UnitOfMeasure> UnitsOf(PurchaseLineForm line)
@@ -421,10 +472,11 @@
         return null;
     }
 
-    /// <summary>معالجة رمز قادم من قارئ خارجي (TCP / COM / Bluetooth SPP) على الصفحة النشطة.</summary>
+    /// <summary>معالجة رمز قادم من قارئ الباركود على الصفحة النشطة.</summary>
+    [JSInvokable]
     public Task OnGlobalScan(string code)
     {
-        if (string.IsNullOrWhiteSpace(code))
+        if (string.IsNullOrWhiteSpace(code) || showQuickProductModal)
         {
             return Task.CompletedTask;
         }
@@ -432,23 +484,7 @@
         return ProcessScannedBarcodeAsync(code.Trim());
     }
 
-    /// <summary>استقبال قراءة من القارئ التسلسلي / TCP.</summary>
-    private void OnSerialBarcodeScanned(string code)
-    {
-        _ = InvokeAsync(async () =>
-        {
-            try
-            {
-                await ProcessScannedBarcodeAsync(code.Trim());
-            }
-            catch
-            {
-                // قراءة خارجية لا يجب أن تسقط الصفحة.
-            }
-        });
-    }
-
-    /// <summary>معالجة رمز الباركود الممسوح أو المدخل يدويًا وإضافته كسطر شراء.</summary>
+    /// <summary>معالجة رمز الباركود الممسوح أو المدخل يدويًا وإضافته كسطر شراء أو فتح نافذة منتج جديد.</summary>
     private async Task ProcessScannedBarcodeAsync(string code)
     {
         if (string.IsNullOrWhiteSpace(code))
@@ -456,26 +492,148 @@
             return;
         }
 
+        code = code.Trim();
         scanBarcode = null;
         scanMessage = null;
 
         var product = await ProductRepo.GetByBarcodeAsync(code);
-        if (product is null)
+        if (product is not null && (!product.IsActive || product.IsService))
         {
-            scanMessage = $"هذا الباركود ({code}) غير مسجل في المنتجات. سجّل المنتج أولاً من صفحة المنتجات.";
+            scanMessage = $"المنتج «{product.Name}» المرتبط بالباركود ({code}) غير نشط أو خدمة، ولا يمكن إضافته إلى مستند شراء.";
             scanMessageIsError = true;
             StateHasChanged();
             return;
         }
 
-        // إن كان السطر الأخير فارغًا (منتج غير محدد)، املأه؛否则 أضف سطرًا جديدًا.
+        if (product is null)
+        {
+            if (!canManageProducts)
+            {
+                scanMessage = $"هذا الباركود ({code}) غير مسجل في المنتجات، ولا تملك صلاحية إضافة منتج جديد؛ سجّله من صفحة المنتجات.";
+                scanMessageIsError = true;
+                StateHasChanged();
+                return;
+            }
+
+            OpenQuickProductModal(code);
+            return;
+        }
+
+        AppendScannedProduct(product);
+        scanMessage = $"تمت إضافة «{product.Name}» عبر الباركود. راجع الكمية والسعر قبل الحفظ.";
+        scanMessageIsError = false;
+        StateHasChanged();
+    }
+
+    /// <summary>يفتح نافذة إنشاء منتج جديد بالباركود الممسوح مع إبقاء مستند الشراء الحالي كما هو.</summary>
+    private void OpenQuickProductModal(string code)
+    {
+        quickProductBarcode = code;
+        quickProductName = string.Empty;
+        quickProductRetailPrice = 0m;
+        quickProductWholesalePrice = 0m;
+        quickProductError = null;
+        savingQuickProduct = false;
+        showQuickProductModal = true;
+        scanMessage = $"الباركود «{code}» غير مسجل. أكمل بيانات المنتج الجديد في النافذة وسيُضاف تلقائيًا إلى مستند الشراء.";
+        scanMessageIsError = false;
+        StateHasChanged();
+    }
+
+    private void CancelQuickProduct()
+    {
+        showQuickProductModal = false;
+        quickProductError = null;
+        scanMessage = "أُلغي إنشاء المنتج الجديد؛ بقي مستند الشراء كما هو.";
+        scanMessageIsError = false;
+    }
+
+    private async Task SaveQuickProductAsync()
+    {
+        quickProductError = null;
+        var name = quickProductName.Trim();
+        if (name.Length == 0)
+        {
+            quickProductError = "اسم المنتج مطلوب.";
+            return;
+        }
+
+        if (quickProductRetailPrice < 0 || quickProductWholesalePrice < 0)
+        {
+            quickProductError = "الأسعار لا يمكن أن تكون سالبة.";
+            return;
+        }
+
+        savingQuickProduct = true;
+        try
+        {
+            var barcode = string.IsNullOrWhiteSpace(quickProductBarcode) ? null : quickProductBarcode.Trim();
+            var input = new Wizz.Application.DTOs.ProductInputDto(
+                name,
+                quickProductRetailPrice,
+                quickProductWholesalePrice,
+                false,
+                barcode,
+                null,
+                new[] { new Wizz.Application.DTOs.UnitInputDto("قطعة", "قطعة", 1m) });
+
+            Wizz.Application.Common.Result<Wizz.Application.DTOs.ProductDto> result;
+            try
+            {
+                result = await CreateProduct.ExecuteAsync(input);
+            }
+            catch (Exception ex)
+            {
+                quickProductError = ex.Message;
+                return;
+            }
+
+            if (!result.IsSuccess)
+            {
+                quickProductError = result.Errors.FirstOrDefault() ?? "تعذر إنشاء المنتج.";
+                return;
+            }
+
+            await Audit.LogAsync(new Wizz.Application.Abstractions.AuditEntry(
+                Wizz.Domain.AuditAction.ProductCreated,
+                Wizz.Domain.AuditOutcome.Success,
+                currentUserId,
+                await CurrentUser.UsernameAsync(),
+                "Product",
+                result.Value.Id.ToString(),
+                $"إنشاء منتج جديد من شاشة المشتريات عبر الباركود: {name}"));
+
+            products = (await ProductRepo.GetAllAsync()).Where(p => p.IsActive && !p.IsService).ToList();
+            var created = products.FirstOrDefault(p => p.Id == result.Value.Id);
+            showQuickProductModal = false;
+            if (created is null)
+            {
+                scanMessage = $"أُنشئ المنتج «{name}» لكن تعذر إدراجه تلقائيًا؛ اختره يدويًا من قائمة المنتجات.";
+                scanMessageIsError = true;
+                return;
+            }
+
+            AppendScannedProduct(created);
+            scanMessage = $"أُنشئ المنتج «{name}» وأُدرج في مستند الشراء. راجع الكمية والسعر قبل الحفظ.";
+            scanMessageIsError = false;
+        }
+        finally
+        {
+            savingQuickProduct = false;
+        }
+    }
+
+    /// <summary>يضيف منتجًا ممسوحًا كسطر شراء: يملأ السطر الأخير إن كان فارغًا وإلا يضيف سطرًا جديدًا.</summary>
+    private void AppendScannedProduct(Wizz.Domain.Product product)
+    {
+        var unitId = product.Units.FirstOrDefault(u => u.IsBaseUnit)?.Id
+                     ?? product.Units.FirstOrDefault()?.Id
+                     ?? Guid.Empty;
         var lastLine = lines.Count > 0 ? lines[^1] : null;
         if (lastLine is not null && lastLine.ProductId == Guid.Empty)
         {
             lastLine.ProductId = product.Id;
-            lastLine.UnitId = product.Units.FirstOrDefault(u => u.IsBaseUnit)?.Id
-                              ?? product.Units.FirstOrDefault()?.Id
-                              ?? Guid.Empty;
+            lastLine.UnitId = unitId;
             lastLine.Quantity = 1m;
             lastLine.UnitCost = 0m;
         }
@@ -484,17 +642,11 @@
             lines.Add(new PurchaseLineForm
             {
                 ProductId = product.Id,
-                UnitId = product.Units.FirstOrDefault(u => u.IsBaseUnit)?.Id
-                          ?? product.Units.FirstOrDefault()?.Id
-                          ?? Guid.Empty,
+                UnitId = unitId,
                 Quantity = 1m,
                 UnitCost = 0m
             });
         }
-
-        scanMessage = $"تمت إضافة «{product.Name}» عبر الباركود. راجع الكمية والسعر قبل الحفظ.";
-        scanMessageIsError = false;
-        StateHasChanged();
     }
 
     /// <summary>معالجة ضغطة Enter في حقل الباركود المرئي.</summary>
@@ -699,12 +851,15 @@
         }
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        if (serialSubscribed)
+        try
         {
-            SerialScanner.BarcodeScanned -= OnSerialBarcodeScanned;
-            serialSubscribed = false;
+            await JS.InvokeVoidAsync("wizzBarcodeCapture.stop");
+        }
+        catch
+        {
+            // إغلاق الصفحة لا يجب أن يفشل بسبب انقطاع اتصال JS.
         }
 
         _barcodeRef?.Dispose();

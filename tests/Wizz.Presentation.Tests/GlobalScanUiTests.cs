@@ -1,7 +1,9 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Wizz.Domain;
+using Wizz.Presentation.Pages.Products;
 using Wizz.Presentation.Pages.Sales;
 
 namespace Wizz.Presentation.Tests;
@@ -164,5 +166,66 @@ public sealed class GlobalScanUiTests
             Assert.Contains("منتج إضافة تلقائية جزئية", cut.Markup);
             Assert.DoesNotContain("المسح يحتاج قرارك", cut.Markup);
         });
+    }
+
+    [Fact]
+    public async Task NewSale_PriceTierSelect_KeepsSelectedTierVisibleAfterChange()
+    {
+        await using var host = await UiTestHost.CreateAsync(throwOnAi: true);
+        await host.SeedStoreAsync(inventoryEnabled: false);
+        await host.SeedProductAsync(
+            name: "منتج فئة السعر",
+            retailPrice: 150m,
+            wholesalePrice: 120m,
+            stockQuantity: 10m,
+            barcode: "PRICE-0001");
+        var cashier = await host.SeedUserAsync(UserRole.Cashier, "cashier.pricetier");
+        host.SignIn(cashier);
+
+        var cut = host.Context.Render<NewSale>();
+        await cut.InvokeAsync(() => cut.Instance.OnGlobalScan("PRICE-0001"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("retail", cut.Find("select[data-testid='cart-price-tier']").GetAttribute("value"));
+            Assert.Contains("150.00", cut.Find("[data-testid='cart-line-total']").TextContent);
+        });
+
+        cut.Find("select[data-testid='cart-price-tier']").Change("wholesale");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("wholesale", cut.Find("select[data-testid='cart-price-tier']").GetAttribute("value"));
+            Assert.Contains("120.00", cut.Find("[data-testid='cart-line-total']").TextContent);
+        });
+
+        cut.Find("select[data-testid='cart-price-tier']").Change("retail");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("retail", cut.Find("select[data-testid='cart-price-tier']").GetAttribute("value"));
+            Assert.Contains("150.00", cut.Find("[data-testid='cart-line-total']").TextContent);
+        });
+    }
+
+    [Fact]
+    public async Task ProductsList_NewProductModal_GlobalScanFillsBarcodeField()
+    {
+        await using var host = await UiTestHost.CreateAsync(throwOnAi: true);
+        await host.SeedStoreAsync(inventoryEnabled: false);
+        var manager = await host.SeedUserAsync(UserRole.Manager, "manager.productscan");
+        host.SignIn(manager);
+
+        var cut = host.Context.Render<ProductsList>();
+        cut.WaitForAssertion(() => Assert.Contains("منتج جديد", cut.Markup));
+        await cut.FindAll("button")
+            .First(b => b.TextContent.Contains("منتج جديد", StringComparison.Ordinal))
+            .ClickAsync(new MouseEventArgs());
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("#product-barcode")));
+        await cut.InvokeAsync(() => cut.Instance.OnGlobalScan("  NEW-BAR-01  "));
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("NEW-BAR-01", cut.Find("#product-barcode").GetAttribute("value")));
     }
 }

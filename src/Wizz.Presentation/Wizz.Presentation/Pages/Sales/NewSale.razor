@@ -415,12 +415,14 @@
                                         </td>
                                         <td class="text-center">
                                             <select class="form-select form-select-sm mx-auto" style="max-width: 9.5rem; width: 100%;"
-                                                    @bind="item.IsWholesale" @bind:after="() => UpdateCartItem(item)">
-                                                <option value="false">تجزئة (@item.RetailPrice.ToString("N2"))</option>
-                                                <option value="true">جملة (@item.WholesalePrice.ToString("N2"))</option>
+                                                    data-testid="cart-price-tier" aria-label="فئة السعر"
+                                                    value="@(item.IsWholesale ? "wholesale" : "retail")"
+                                                    @onchange="e => OnPriceTierChangedAsync(item, e)">
+                                                <option value="retail">تجزئة (@item.RetailPrice.ToString("N2"))</option>
+                                                <option value="wholesale">جملة (@item.WholesalePrice.ToString("N2"))</option>
                                             </select>
                                         </td>
-                                        <td class="text-end fw-bold">@item.LineTotal.ToString("N2") د.ج</td>
+                                        <td class="text-end fw-bold" data-testid="cart-line-total">@item.LineTotal.ToString("N2") د.ج</td>
                                         <td class="text-end">
                                             <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveFromCart(item)" title="حذف من السلة">
                                                 <WizzIcon Icon="trash" Size="14" Title="حذف من السلة" />
@@ -1375,6 +1377,13 @@
         item.UnitPrice = item.IsWholesale ? item.WholesalePrice : item.RetailPrice;
         item.LineTotal = Math.Round(item.Quantity * item.UnitPrice, 2, MidpointRounding.AwayFromZero);
         await SaveDraftAsync();
+    }
+
+    /// <summary>تغيير فئة السعر (تجزئة/جملة) مع إبقاء القيمة المختارة ظاهرة في القائمة.</summary>
+    private async Task OnPriceTierChangedAsync(CartItem item, ChangeEventArgs e)
+    {
+        item.IsWholesale = string.Equals(e.Value?.ToString(), "wholesale", StringComparison.OrdinalIgnoreCase);
+        await UpdateCartItem(item);
     }
 
     private async Task RemoveFromCart(CartItem item)
