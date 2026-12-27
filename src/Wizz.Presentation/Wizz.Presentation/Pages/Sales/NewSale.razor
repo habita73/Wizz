@@ -340,7 +340,7 @@
                         @foreach (var product in filteredProducts)
                         {
                             <div class="col-6 col-md-4 col-xl-3">
-                                <button type="button" class="btn btn-light border w-100 h-100 p-2 text-start"
+                                <button type="button" class="btn btn-outline-secondary border w-100 h-100 p-2 text-start"
                                         style="white-space: normal;" @onclick="() => AddToCart(product)">
                                     <div class="fw-bold text-truncate" title="@product.Name">@product.Name</div>
                                     <div class="small text-muted text-truncate">@(product.Barcode ?? "بدون باركود")</div>
@@ -1374,7 +1374,6 @@
 
         item.UnitPrice = item.IsWholesale ? item.WholesalePrice : item.RetailPrice;
         item.LineTotal = Math.Round(item.Quantity * item.UnitPrice, 2, MidpointRounding.AwayFromZero);
-        StateHasChanged();
         await SaveDraftAsync();
     }
 
@@ -1859,6 +1858,14 @@
             if (!result.IsSuccess)
             {
                 return string.Join(" | ", result.Errors);
+            }
+
+            // تأكد من وجود طابعة مُعدة قبل محاولة الطباعة المباشرة، لتجنب خطأ "مقببض غير صالح" (6)
+            // عندما لا تكون طابعة النظام الافتراضية متاحة أو غير مُضبط اسم طابعة في الإعدادات.
+            var store = await StoreRepo.GetAsync(CancellationToken.None);
+            if (store is null || string.IsNullOrWhiteSpace(store.PrinterName))
+            {
+                return "لا توجد طابعة مضبوطة في إعدادات المتجر. تُستخدم الطباعة المباشرة طابعة النظام الافتراضية؛ تأكد من إعدادها ثم جرّب مرة أخرى، أو استخدم \"طباعة الإيصال (نافذة المتصفح)\".";
             }
 
             var print = await DirectReceiptPrinter.PrintReceiptAsync(result.Value);
