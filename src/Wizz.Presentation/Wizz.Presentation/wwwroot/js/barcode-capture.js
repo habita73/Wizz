@@ -169,7 +169,9 @@
     // تتبّع آخر تبويب نشط في Wizz عبر localStorage بدل اشتراط document.hasFocus():
     // عند المسح من الهاتف يكون تركيز النظام غالبًا على نافذة أخرى (أو على الهاتف نفسه)،
     // ومع ذلك يجب أن يستجيب تبويب Wizz المفتوح. المالك هو آخر تبويب تفاعل معه
-    // المستخدم، ويُجدد نبضه دوريًا ما دام ظاهرًا؛ فإن أُغلق تبويب انتقل الملك بعد مهلة قصيرة.
+    // المستخدم، ويُجدد نبضه دوريًا؛ وإن أُغلقت نافذة المتصفح أو حُجبت/صُغّرت بقي المالك
+    // هو آخر تبويب نشط كي لا يبتلع المسحَ تبويبٌ آخر غير مقصود. عند فتح تبويب ظاهر جديد
+    // ينتقل الملك إليه فورًا، وإذا أُغلق تبويب انتقل الملك بعد مهلة قصيرة.
     const ACTIVE_TAB_KEY = 'wizz.barcode.activeTab';
     const ACTIVE_TAB_ID_KEY = 'wizz.barcode.tabId';
     const ACTIVE_TAB_STALE_MS = 8000;
@@ -229,21 +231,32 @@
         claimActiveTab();
     }
 
+    function isDocumentVisible() {
+        return !document.visibilityState || document.visibilityState === 'visible';
+    }
+
     function heartbeatActiveTab() {
-        if (document.visibilityState && document.visibilityState !== 'visible') return;
         const owner = readActiveTab();
-        if (!owner || owner.id === tabId || (Date.now() - Number(owner.ts || 0)) >= ACTIVE_TAB_STALE_MS) {
+        if (owner && owner.id === tabId) {
+            // مالك التبويب يجدد نبضه حتى لو حُجبت النافذة مؤقتًا (تعتبرها بعض المتصفحات
+            // مخفية عند تغطيتها بنافذة أخرى)، فلا يستطيع تبويب آخر خطف المسح بلا سبب.
+            claimActiveTab();
+            return;
+        }
+        if (!isDocumentVisible()) return;
+        if (!owner || (Date.now() - Number(owner.ts || 0)) >= ACTIVE_TAB_STALE_MS) {
             claimActiveTab();
         }
     }
 
     // هل هذه الصفحة هي النافذة النشطة؟ تُستخدم لتجنب تنفيذ قراءة خارجية (TCP/COM)
     // في أكثر من تبويب مفتوح في الوقت نفسه.
+    // لا نشترط document.visibilityState === 'visible': متصفح Edge/Chrome يعتبر نافذة
+    // Wizz «مخفية» حين تغطيها نافذة أخرى (Window Occlusion) أو تُصغّر، بخلاف نافذة
+    // WebView2 المدمجة؛ فتجاهل القراءة حينها يجعل المسح من الهاتف يعمل في النافذة
+    // المستقلة ولا يعمل في المتصفح. الملكية وحدها تحدد التبويب المقصود (آخر تبويب نشط).
     function isDocumentActive() {
         try {
-            if (document.visibilityState && document.visibilityState !== 'visible') {
-                return false;
-            }
             const owner = readActiveTab();
             if (owner && owner.id !== tabId && (Date.now() - Number(owner.ts || 0)) < ACTIVE_TAB_STALE_MS) {
                 return false;
@@ -785,15 +798,15 @@
 
     // تسجيل التبويب النشط: أي تفاعل في هذه الصفحة يجعلها مالك القراءات الخارجية.
     // الظهور (تحميل الصفحة أو العودة إلى التبويب) يخطف الملكية فورًا بدل انتظار انتهاء
-    // ملكية التبويب السابق؛ وإخفاء التبويب يحرّر الملكية كي لا يبتلعها تبويب في الخلفية.
+    // ملكية التبويب السابق. إخفاء التبويب لا يحرّر الملكية عمدًا: آخر تبويب نشط يبقى
+    // مالكًا ليستقبل مسح الهاتف حتى لو غُطّيت نافذته أو صُغّرت؛ ويُحرَّر الملك عند إغلاق
+    // التبويب فقط (pagehide)، فتنتقل القراءة إلى تبويب ظاهر أو آخر تبويب نشط.
     window.addEventListener('focus', claimActiveTab);
     document.addEventListener('pointerdown', claimActiveTab, true);
     document.addEventListener('keydown', claimActiveTab, true);
     document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible') {
+        if (isDocumentVisible()) {
             claimActiveTab();
-        } else {
-            releaseActiveTab();
         }
     });
     window.addEventListener('pageshow', claimActiveTabIfVisible);
