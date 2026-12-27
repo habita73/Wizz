@@ -168,6 +168,11 @@ public sealed class InventoryActionsUiTests
         {
             Assert.Contains("رقم المرتجع", cut.Markup);
             Assert.Contains(returnDocument.Number, cut.Markup);
+            Assert.Contains("سند مرتجع", cut.Markup);
+            Assert.Contains("البيع الأصلي:", cut.Markup);
+            Assert.Contains("التاريخ:", cut.Markup);
+            Assert.Contains("المستخدم:", cut.Markup);
+            Assert.DoesNotContain("— المستخدم:", cut.Markup);
             Assert.Contains("أصناف المرتجع", cut.Markup);
             Assert.Contains("منتج استدعاء مرتجع", cut.Markup);
             Assert.Contains("الكمية المرتجعة", cut.Markup);

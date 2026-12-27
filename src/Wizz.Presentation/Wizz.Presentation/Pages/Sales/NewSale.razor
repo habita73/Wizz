@@ -62,70 +62,79 @@
         </div>
         @if (recalledReceipt is not null)
         {
-            <div class="small">
-                رقم البيع: <span dir="ltr">@recalledReceipt.SaleNumber</span> — الإجمالي: @recalledReceipt.Total.ToString("N2")
-                @if (recalledReceipt.PaymentMethod == Wizz.Application.DTOs.PaymentMethodDto.Cash && recalledReceipt.CashTenderedAmount.HasValue)
-                {
-                    <span class="ms-2 text-muted">المستلم: @recalledReceipt.CashTenderedAmount.Value.ToString("N2") — الباقي: @(recalledReceipt.CashChangeAmount?.ToString("N2") ?? "0.00")</span>
-                    @if (recalledReceipt.CashSettlementDifference.HasValue && recalledReceipt.CashSettlementDifference.Value != 0m)
+            <div class="bg-white border rounded p-2 d-flex flex-column gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-3 small">
+                    <span><span class="text-muted">رقم البيع:</span> <span dir="ltr" class="fw-semibold">@recalledReceipt.SaleNumber</span></span>
+                    <span><span class="text-muted">الإجمالي:</span> <span class="fw-semibold">@recalledReceipt.Total.ToString("N2")</span></span>
+                    @if (recalledReceipt.PaymentMethod == Wizz.Application.DTOs.PaymentMethodDto.Cash && recalledReceipt.CashTenderedAmount.HasValue)
                     {
-                        <span class="ms-2 text-warning">تسوية صغيرة: @recalledReceipt.CashSettlementDifference.Value.ToString("N2")</span>
+                        <span><span class="text-muted">المستلم:</span> @recalledReceipt.CashTenderedAmount.Value.ToString("N2")</span>
+                        <span><span class="text-muted">الباقي:</span> @(recalledReceipt.CashChangeAmount?.ToString("N2") ?? "0.00")</span>
+                        @if (recalledReceipt.CashSettlementDifference.HasValue && recalledReceipt.CashSettlementDifference.Value != 0m)
+                        {
+                            <span class="text-warning fw-semibold">تسوية صغيرة: @recalledReceipt.CashSettlementDifference.Value.ToString("N2")</span>
+                        }
                     }
-                }
-            </div>
-            <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-sm btn-primary" @onclick="PrintRecalledReceipt">طباعة الإيصال (نافذة المتصفح)</button>
-                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="PrintRecalledReceiptDirectly">إعادة طباعة مباشرة</button>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-primary" @onclick="PrintRecalledReceipt">طباعة الإيصال (نافذة المتصفح)</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" @onclick="PrintRecalledReceiptDirectly">إعادة طباعة مباشرة</button>
+                </div>
             </div>
         }
         @if (recalledReturnVoucher is not null)
         {
-            <div class="small">
-                رقم المرتجع: <span dir="ltr">@recalledReturnVoucher.ReturnNumber</span>
-                — البيع الأصلي: <span dir="ltr">@recalledReturnVoucher.SaleNumber</span>
-                — التاريخ: <span dir="ltr" class="d-inline-block">@recalledReturnVoucher.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
-                @if (!string.IsNullOrWhiteSpace(recalledReturnVoucher.CashierName))
-                {
-                    <span class="ms-2">— المستخدم: @recalledReturnVoucher.CashierName</span>
-                }
-            </div>
-            @if (recalledReturnVoucher.Lines.Count > 0)
-            {
-                <div class="small fw-semibold">أصناف المرتجع</div>
-                <div class="table-responsive" style="max-width: 420px;">
-                    <table class="table table-sm table-bordered mb-0 small">
-                        <thead>
-                            <tr>
-                                <th>المنتج</th>
-                                <th class="text-center">الكمية المرتجعة</th>
-                                <th class="text-center">الوحدة</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var line in recalledReturnVoucher.Lines)
-                            {
-                                <tr>
-                                    <td>@line.ProductName</td>
-                                    <td class="text-center">@line.Quantity.ToString("0.###")</td>
-                                    <td class="text-center">@line.UnitSymbol</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+            <div class="bg-white border rounded p-2 d-flex flex-column gap-2">
+                <div class="small fw-semibold">سند مرتجع</div>
+                <div class="d-flex flex-wrap align-items-center gap-3 small">
+                    <span><span class="text-muted">رقم المرتجع:</span> <span dir="ltr" class="fw-semibold">@recalledReturnVoucher.ReturnNumber</span></span>
+                    <span><span class="text-muted">البيع الأصلي:</span> <span dir="ltr" class="fw-semibold">@recalledReturnVoucher.SaleNumber</span></span>
+                    <span><span class="text-muted">التاريخ:</span> <span dir="ltr" class="d-inline-block">@recalledReturnVoucher.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></span>
+                    @if (!string.IsNullOrWhiteSpace(recalledReturnVoucher.CashierName))
+                    {
+                        <span><span class="text-muted">المستخدم:</span> @recalledReturnVoucher.CashierName</span>
+                    }
                 </div>
-            }
-            @if (!string.IsNullOrWhiteSpace(recalledReturnVoucher.Reason))
-            {
-                <div class="small"><strong>سبب المرتجع:</strong> @recalledReturnVoucher.Reason</div>
-            }
-            <div class="small">إرجاع مخزوني — لا يتضمن ردًا نقديًا.</div>
-            <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-sm btn-primary" @onclick="PrintRecalledReturnVoucher">طباعة سند المرتجع (نافذة المتصفح)</button>
+                @if (recalledReturnVoucher.Lines.Count > 0)
+                {
+                    <div class="small fw-semibold">أصناف المرتجع</div>
+                    <div class="table-responsive" style="max-width: 480px;">
+                        <table class="table table-sm table-bordered align-middle mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>المنتج</th>
+                                    <th class="text-center">الكمية المرتجعة</th>
+                                    <th class="text-center">الوحدة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var line in recalledReturnVoucher.Lines)
+                                {
+                                    <tr>
+                                        <td>@line.ProductName</td>
+                                        <td class="text-center">@line.Quantity.ToString("0.###")</td>
+                                        <td class="text-center">@line.UnitSymbol</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(recalledReturnVoucher.Reason))
+                {
+                    <div class="small"><strong>سبب المرتجع:</strong> @recalledReturnVoucher.Reason</div>
+                }
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <span class="small text-muted">إرجاع مخزوني — لا يتضمن ردًا نقديًا.</span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-primary" @onclick="PrintRecalledReturnVoucher">طباعة سند المرتجع (نافذة المتصفح)</button>
+                    </div>
+                </div>
             </div>
         }
         @if (recallMessage is not null)
         {
-            <div class="small @(recallPrintIsError ? "text-danger" : "text-success")">@recallMessage</div>
+            <div class="small @(recallPrintIsError ? "text-danger" : "text-success")" aria-live="polite">@recallMessage</div>
         }
         @if (!string.IsNullOrWhiteSpace(recallPrintPayload))
         {
