@@ -83,6 +83,7 @@ internal sealed class UiTestHost : IAsyncDisposable
             path => OpenedPrintFiles.Add(path)));
         services.AddScoped<ReportPdfService>();
         services.AddSingleton(BarcodeReaderSettingsStore.CreateInMemory());
+        services.AddSingleton(NetworkAccessSettingsStore.CreateInMemory());
         services.AddSingleton<SerialBarcodeScanner>();
         services.AddSingleton<ISerialBarcodeScanner>(sp => sp.GetRequiredService<SerialBarcodeScanner>());
         services.AddSingleton<WindowsPrinterEnumerator>();

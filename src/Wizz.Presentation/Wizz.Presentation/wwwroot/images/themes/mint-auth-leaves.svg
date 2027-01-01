@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <g id="leaf1">
+      <path d="M0 0C24-32 70-40 108-8 76 28 24 28 0 0Z"/>
+      <path d="M8 0C38-10 68-11 96-8" fill="none" stroke-width="1.6" stroke-opacity="0.45" stroke-linecap="round"/>
+    </g>
+    <g id="leaf2">
+      <path d="M0 0C36-14 78-10 112 12 74 34 30 28 0 0Z"/>
+      <path d="M8 1C40-1 72 4 100 12" fill="none" stroke-width="1.4" stroke-opacity="0.42" stroke-linecap="round"/>
+    </g>
+    <g id="leaf3">
+      <path d="M0 0C12-26 46-34 68-12 54 14 20 18 0 0Z"/>
+    </g>
+    <g id="grass" fill="none" stroke-linecap="round">
+      <path d="M0 0C-4-62 6-122 30-166"/>
+      <path d="M6 0C18-58 42-108 78-138"/>
+      <path d="M-6 0C-22-48 -48-88 -84-110"/>
+      <path d="M2 0C0-44 4-84 12-120"/>
+      <path d="M-2 0C-14-34 -34-62 -58-78"/>
+      <path d="M10 0C18-32 34-58 58-74"/>
+    </g>
+    <path id="drop" d="M0-8C5-2 7 3 7 6A7 7 0 0 1-7 6C-7 3-5-2 0-8Z"/>
+  </defs>
+
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- فرع كبير غير متماثل أعلى اليمين -->
+    <g stroke="#268a5c" stroke-opacity="0.34" stroke-width="2.2">
+      <path d="M1240 34C1118 74 1002 164 906 306"/>
+      <path d="M1112 92C1064 56 1008 34 942 24"/>
+      <path d="M998 170C1008 112 1040 64 1092 30"/>
+    </g>
+    <g fill="#268a5c" stroke="#268a5c">
+      <use href="#leaf1" transform="translate(1118 78) rotate(152) scale(1.0)" fill-opacity="0.10" stroke-opacity="0.28"/>
+      <use href="#leaf2" transform="translate(1046 128) rotate(118) scale(0.86)" fill-opacity="0.08" stroke-opacity="0.26"/>
+      <use href="#leaf1" transform="translate(986 190) rotate(148) scale(0.72)" fill-opacity="0.09" stroke-opacity="0.25"/>
+      <use href="#leaf3" transform="translate(1098 44) rotate(-98) scale(0.78)" fill-opacity="0.09" stroke-opacity="0.26"/>
+      <use href="#leaf2" transform="translate(1062 64) rotate(-142) scale(0.62)" fill-opacity="0.08" stroke-opacity="0.24"/>
+      <use href="#leaf3" transform="translate(1008 104) rotate(-56) scale(0.58)" fill-opacity="0.08" stroke-opacity="0.24"/>
+      <use href="#leaf1" transform="translate(1150 144) rotate(-24) scale(0.62)" fill-opacity="0.09" stroke-opacity="0.25"/>
+    </g>
+
+    <!-- أوراق بيضاء أعلى اليسار -->
+    <g fill="#ffffff" stroke="none">
+      <use href="#leaf1" transform="translate(54 172) rotate(-34) scale(0.82)" fill-opacity="0.42"/>
+      <use href="#leaf3" transform="translate(140 112) rotate(38) scale(0.72)" fill-opacity="0.34"/>
+      <use href="#leaf2" transform="translate(228 58) rotate(62) scale(0.5)" fill-opacity="0.28"/>
+      <use href="#leaf3" transform="translate(92 64) rotate(-76) scale(0.44)" fill-opacity="0.3"/>
+    </g>
+
+    <!-- خُصل عشب أسفل اليسار -->
+    <g stroke="#268a5c" stroke-opacity="0.30" stroke-width="2">
+      <use href="#grass" transform="translate(22 806) rotate(-4) scale(1.02)"/>
+      <use href="#grass" transform="translate(168 802) rotate(9) scale(0.68)"/>
+    </g>
+
+    <!-- خُصل عشب أسفل اليمين -->
+    <g stroke="#268a5c" stroke-opacity="0.28" stroke-width="1.8">
+      <use href="#grass" transform="translate(1016 804) rotate(5) scale(0.82)"/>
+      <use href="#grass" transform="translate(1152 796) rotate(-8) scale(0.58)"/>
+    </g>
+
+    <!-- أوراق متناثرة عشوائياً -->
+    <g fill="#268a5c" stroke="#268a5c">
+      <use href="#leaf1" transform="translate(396 180) rotate(128) scale(0.72)" fill-opacity="0.09" stroke-opacity="0.26"/>
+      <use href="#leaf2" transform="translate(760 96) rotate(-22) scale(0.62)" fill-opacity="0.08" stroke-opacity="0.24"/>
+      <use href="#leaf3" transform="translate(510 420) rotate(46) scale(0.6)" fill-opacity="0.08" stroke-opacity="0.24"/>
+      <use href="#leaf1" transform="translate(876 512) rotate(-148) scale(0.64)" fill-opacity="0.08" stroke-opacity="0.24"/>
+      <use href="#leaf3" transform="translate(198 456) rotate(110) scale(0.52)" fill="#ffffff" fill-opacity="0.36" stroke="none"/>
+      <use href="#leaf2" transform="translate(332 652) rotate(72) scale(0.56)" fill-opacity="0.08" stroke-opacity="0.24"/>
+      <use href="#leaf1" transform="translate(720 664) rotate(-38) scale(0.66)" fill-opacity="0.08" stroke-opacity="0.24"/>
+      <use href="#leaf2" transform="translate(1104 686) rotate(154) scale(0.56)" fill-opacity="0.08" stroke-opacity="0.23"/>
+      <use href="#leaf3" transform="translate(588 748) rotate(20) scale(0.5)" fill-opacity="0.07" stroke-opacity="0.22"/>
+      <use href="#leaf1" transform="translate(664 268) rotate(-76) scale(0.46)" fill="#ffffff" fill-opacity="0.3" stroke="none"/>
+      <use href="#leaf2" transform="translate(462 540) rotate(-120) scale(0.45)" fill-opacity="0.07" stroke-opacity="0.22"/>
+      <use href="#leaf3" transform="translate(956 376) rotate(88) scale(0.44)" fill-opacity="0.08" stroke-opacity="0.23"/>
+      <use href="#leaf1" transform="translate(1142 468) rotate(36) scale(0.42)" fill="#ffffff" fill-opacity="0.26" stroke="none"/>
+    </g>
+
+    <!-- قطرات ندى -->
+    <g fill="#ffffff" fill-opacity="0.52" stroke="#268a5c" stroke-opacity="0.26" stroke-width="1.4">
+      <use href="#drop" transform="translate(404 112) scale(1.0)"/>
+      <use href="#drop" transform="translate(862 640) scale(1.05)"/>
+      <use href="#drop" transform="translate(752 188) scale(0.72)"/>
+      <use href="#drop" transform="translate(238 432) scale(0.8)"/>
+      <use href="#drop" transform="translate(1002 296) scale(0.62)"/>
+      <use href="#drop" transform="translate(544 592) scale(0.68)"/>
+      <use href="#drop" transform="translate(148 706) scale(0.58)"/>
+      <use href="#drop" transform="translate(1094 606) scale(0.55)"/>
+      <use href="#drop" transform="translate(316 308) scale(0.55)"/>
+    </g>
+  </g>
+</svg>

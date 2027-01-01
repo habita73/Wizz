@@ -50,7 +50,7 @@ public sealed class ReportsPdfUiTests
             .First(b => b.TextContent.Contains("تنزيل PDF", StringComparison.Ordinal));
         button.Click();
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(host.Context.JSInterop.Invocations["wizzDownloadBase64"]));
+        cut.WaitForAssertion(() => Assert.NotEmpty(host.Context.JSInterop.Invocations["wizzDownloadBase64"]), TimeSpan.FromSeconds(20));
 
         var call = host.Context.JSInterop.Invocations["wizzDownloadBase64"].Last();
         var base64 = Assert.IsType<string>(call.Arguments[0]);

@@ -3,7 +3,7 @@
 // ورؤية معلومات المتجر دون فقدان عمل جارٍ (مثل سلة بيع غير مكتملة)، لأن أي
 // انتقال إلى صفحة أخرى يعيد تحميل الصفحة.
 // المفاتيح: wizz.theme · wizz.fontsize · wizz.density · wizz.contrast · wizz.motion
-//           wizz.targets · wizz.cart.draft.enabled (مسودة السلة نفسها: wizz.cart.draft.v1)
+//           wizz.targets · wizz.bgintensity · wizz.cart.draft.enabled (مسودة السلة نفسها: wizz.cart.draft.v1)
 window.wizzQuickSettings = {
     themeKey: 'wizz.theme',
     fontKey: 'wizz.fontsize',
@@ -11,6 +11,7 @@ window.wizzQuickSettings = {
     contrastKey: 'wizz.contrast',
     motionKey: 'wizz.motion',
     targetsKey: 'wizz.targets',
+    bgIntensityKey: 'wizz.bgintensity',
     draftKey: 'wizz.cart.draft.enabled',
     draftCartKey: 'wizz.cart.draft.v1',
 
@@ -53,11 +54,16 @@ window.wizzQuickSettings = {
         this._writeCookie(name, '', -1);
     },
 
-    // يقبل فقط قيَم المظهر المعروفة (فاتح/دافئ/داكن/تلقائي) وإلا يعيد تلقائي.
+    // يقبل فقط قيَم المظهر المعروفة (فاتح/دافئ/منعش/داكن/تلقائي) وإلا يعيد تلقائي.
     _normalizeTheme: function (value) {
-        return value === 'light' || value === 'dark' || value === 'warm' || value === 'system'
+        return value === 'light' || value === 'dark' || value === 'warm' || value === 'mint' || value === 'system'
             ? value
             : 'system';
+    },
+
+    // شدة الخلفية: normal (عادية) أو soft (خفيفة)، وأي قيمة أخرى تعود إلى normal.
+    _normalizeBgIntensity: function (value) {
+        return value === 'soft' ? 'soft' : 'normal';
     },
 
     // يوافق بين المظهر المحفوظ محليا والكوكي الذي يقرأه الخادم.
@@ -65,6 +71,12 @@ window.wizzQuickSettings = {
         var api = window.wizzQuickSettings;
         var theme = api._normalizeTheme(api._read(api.themeKey, 'system'));
         api._writeCookie('wizz.theme', theme, 31536000);
+    },
+
+    _syncBgIntensityCookie: function () {
+        var api = window.wizzQuickSettings;
+        var intensity = api._normalizeBgIntensity(api._read(api.bgIntensityKey, 'normal'));
+        api._writeCookie('wizz.bgintensity', intensity, 31536000);
     },
 
     // تطبيق التفضيلات على عنصر html (المصدر الوحيد للتنسيق).
@@ -77,6 +89,7 @@ window.wizzQuickSettings = {
         root.setAttribute('data-contrast', api._read(api.contrastKey, 'normal'));
         root.setAttribute('data-motion', api._read(api.motionKey, 'normal'));
         root.setAttribute('data-targets', api._read(api.targetsKey, 'normal'));
+        root.setAttribute('data-bgintensity', api._normalizeBgIntensity(api._read(api.bgIntensityKey, 'normal')));
         api._syncActive();
     },
 
@@ -89,6 +102,7 @@ window.wizzQuickSettings = {
         var contrast = api._read(api.contrastKey, 'normal');
         var motion = api._read(api.motionKey, 'normal');
         var targets = api._read(api.targetsKey, 'normal');
+        var bgIntensity = api._normalizeBgIntensity(api._read(api.bgIntensityKey, 'normal'));
         var draft = api._read(api.draftKey, 'on');
 
         api._mark('[data-wizz-qs-theme]', 'wizz-qs-theme', theme);
@@ -97,7 +111,18 @@ window.wizzQuickSettings = {
         api._mark('[data-wizz-qs-contrast]', 'wizz-qs-contrast', contrast);
         api._mark('[data-wizz-qs-motion]', 'wizz-qs-motion', motion);
         api._mark('[data-wizz-qs-targets]', 'wizz-qs-targets', targets);
+        api._mark('[data-wizz-qs-bgintensity]', 'wizz-qs-bgintensity', bgIntensity);
         api._mark('[data-wizz-qs-draft]', 'wizz-qs-draft', draft);
+        api._syncBgControl(theme);
+    },
+
+    // شدة الخلفية متاحة فقط للمظهرين الدافئ والمنعش؛ في غيرهما تظهر معطلة.
+    _syncBgControl: function (theme) {
+        var decorative = theme === 'warm' || theme === 'mint';
+        var nodes = document.querySelectorAll('[data-wizz-qs-bgintensity]');
+        for (var i = 0; i < nodes.length; i++) {
+            nodes[i].disabled = !decorative;
+        }
     },
 
     _mark: function (selector, attribute, current) {
@@ -107,6 +132,16 @@ window.wizzQuickSettings = {
             nodes[i].classList.toggle('is-active', isActive);
             nodes[i].setAttribute('aria-pressed', isActive ? 'true' : 'false');
         }
+    },
+
+    // العناصر القابلة للتركيز داخل اللوحة، لحصر Tab داخلها أثناء فتحها.
+    _focusable: function (panel) {
+        var selector = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+        return Array.prototype.filter.call(panel.querySelectorAll(selector), function (el) {
+            if (el.hasAttribute('hidden') || el.closest('[hidden]')) return false;
+            if (el.getAttribute('aria-hidden') === 'true') return false;
+            return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+        });
     },
 
     isOpen: function () {
@@ -125,7 +160,7 @@ window.wizzQuickSettings = {
         if (backdrop) backdrop.hidden = false;
         if (api._trigger) api._trigger.setAttribute('aria-expanded', 'true');
 
-        var first = api._panel.querySelector('.wizz-qs-option.is-active') || api._panel.querySelector('.btn-close');
+        var first = api._panel.querySelector('.wizz-qs-option.is-active:not([disabled])') || api._panel.querySelector('.btn-close');
         if (first) first.focus();
     },
 
@@ -185,6 +220,13 @@ window.wizzQuickSettings = {
         window.wizzQuickSettings.applyPreferences();
     },
 
+    setBgIntensity: function (value) {
+        var api = window.wizzQuickSettings;
+        api._write(api.bgIntensityKey, api._normalizeBgIntensity(value));
+        api._syncBgIntensityCookie();
+        api.applyPreferences();
+    },
+
     // إيقاف الحفظ يمسح أي مسودة سابقة كي لا تبقى سلة قديمة على الجهاز.
     setDraft: function (value) {
         var api = window.wizzQuickSettings;
@@ -208,7 +250,8 @@ window.wizzQuickSettings = {
             api.densityKey,
             api.contrastKey,
             api.motionKey,
-            api.targetsKey
+            api.targetsKey,
+            api.bgIntensityKey
         ];
         for (var i = 0; i < keys.length; i++) {
             try {
@@ -218,6 +261,7 @@ window.wizzQuickSettings = {
             }
         }
         api._removeCookie('wizz.theme');
+        api._removeCookie('wizz.bgintensity');
         api.applyPreferences();
     },
 
@@ -237,6 +281,7 @@ window.wizzQuickSettings = {
         api.applyPreferences();
         // أول زيارة قد تجد مظهرا محفوظا بلا كوكي؛ نرسله الآن ليصل صحيحا مع كل تنقل لاحق.
         api._syncThemeCookie();
+        api._syncBgIntensityCookie();
 
         api._panel.addEventListener('click', function (event) {
             var target = event.target;
@@ -259,6 +304,13 @@ window.wizzQuickSettings = {
 
             var targets = target.closest ? target.closest('[data-wizz-qs-targets]') : null;
             if (targets) { api.setTargets(targets.getAttribute('data-wizz-qs-targets')); return; }
+
+            var bgIntensity = target.closest ? target.closest('[data-wizz-qs-bgintensity]') : null;
+            if (bgIntensity) {
+                if (bgIntensity.disabled) return;
+                api.setBgIntensity(bgIntensity.getAttribute('data-wizz-qs-bgintensity'));
+                return;
+            }
 
             var draft = target.closest ? target.closest('[data-wizz-qs-draft]') : null;
             if (draft) { api.setDraft(draft.getAttribute('data-wizz-qs-draft')); return; }
@@ -339,6 +391,30 @@ window.wizzQuickSettings = {
             if (event.key === 'Escape' && api.isOpen()) {
                 event.preventDefault();
                 api.close();
+                return;
+            }
+
+            // حصر التركيز داخل اللوحة أثناء فتحها (هي نافذة حوارية بخلفية معتمة).
+            if (event.key === 'Tab' && api.isOpen()) {
+                var items = api._focusable(api._panel);
+                if (!items.length) {
+                    event.preventDefault();
+                    api._panel.focus();
+                    return;
+                }
+                var first = items[0];
+                var last = items[items.length - 1];
+                var active = document.activeElement;
+                if (!api._panel.contains(active)) {
+                    event.preventDefault();
+                    first.focus();
+                } else if (event.shiftKey && active === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && active === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
             }
         }, true);
 
@@ -385,6 +461,7 @@ window.wizzQuickSettings = {
                 || event.key === api.contrastKey
                 || event.key === api.motionKey
                 || event.key === api.targetsKey
+                || event.key === api.bgIntensityKey
                 || event.key === api.draftKey) {
                 api.applyPreferences();
             }

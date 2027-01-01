@@ -14,7 +14,7 @@
                 var root = document.documentElement;
                 var theme = localStorage.getItem('wizz.theme');
                 // القيم المسموح بها فقط؛ أي غياب أو قيمة غير معروفة يعني ترك ما أرسله الخادم.
-                if (theme === 'light' || theme === 'dark' || theme === 'warm' || theme === 'system') {
+                if (theme === 'light' || theme === 'dark' || theme === 'warm' || theme === 'mint' || theme === 'system') {
                     root.setAttribute('data-theme', theme);
                 }
 
@@ -32,6 +32,19 @@
 
                 var targets = localStorage.getItem('wizz.targets');
                 if (targets) root.setAttribute('data-targets', targets);
+
+                // شدة الخلفية: القيم المسموح بها normal / soft فقط، والكوكي بديل احتياطي.
+                var bgIntensity = null;
+                try { bgIntensity = localStorage.getItem('wizz.bgintensity'); } catch (e2) { }
+                if (bgIntensity !== 'soft' && bgIntensity !== 'normal') {
+                    var cookieMatch = document.cookie.match(/(?:^|;\s*)wizz\.bgintensity=([^;]*)/);
+                    if (cookieMatch) {
+                        try { bgIntensity = decodeURIComponent(cookieMatch[1]); } catch (e3) { }
+                    }
+                }
+                if (bgIntensity === 'soft' || bgIntensity === 'normal') {
+                    root.setAttribute('data-bgintensity', bgIntensity);
+                }
             } catch (e) {
                 // تجاهل الأخطاء: الافتراضي الذي أرسله الخادم يبقى ساريا.
             }
@@ -41,9 +54,23 @@
     <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.rtl.min.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["css/site.css"]" />
+    <link rel="stylesheet" href="@Assets["css/ux-pos.css"]" />
+    <link rel="stylesheet" href="@Assets["css/ux-mobile.css"]" />
+    <link rel="stylesheet" href="@Assets["css/ux-products.css"]" />
+    <link rel="stylesheet" href="@Assets["css/ux-reports.css"]" />
+    <link rel="stylesheet" href="@Assets["css/ux-ai.css"]" />
+    <link rel="stylesheet" href="@Assets["css/ux-cash.css"]" />
+    <link rel="stylesheet" href="@Assets["css/ux-settings.css"]" />
+    <link rel="stylesheet" href="@Assets["css/ux-theme.css"]" />
+    <link rel="stylesheet" href="@Assets["css/ux-fixes.css"]" />
     <link rel="stylesheet" href="@Assets["Wizz.Presentation.styles.css"]" />
     <ImportMap />
     <link rel="icon" type="image/png" href="@Assets["favicon.png"]" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#1e3a5f" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <HeadOutlet />
 </head>
 
@@ -56,9 +83,11 @@
     <script src="@Assets["js/ai-memory.js"]"></script>
     <script src="@Assets["js/ai-route-priority.js"]"></script>
     <script src="@Assets["js/quick-actions.js"]"></script>
+    <script src="@Assets["js/first-run.js"]"></script>
     <script src="@Assets["js/quick-settings.js"]"></script>
     <script src="@Assets["js/anchors.js"]"></script>
     <script src="@Assets["js/keyboard.js"]"></script>
+    <script src="@Assets["js/nav.js"]"></script>
     <script src="@Assets["js/context-menu.js"]"></script>
 @{
     var barcodeSettings = BarcodeSettings.Current;
@@ -77,6 +106,7 @@
         }));
 </script>
 <script src="@Assets["js/barcode-capture.js"]"></script>
+<script src="@Assets["js/pwa.js"]"></script>
 </body>
 
 </html>
@@ -108,6 +138,7 @@
                 "light" => "light",
                 "dark" => "dark",
                 "warm" => "warm",
+                "mint" => "mint",
                 "system" => "system",
                 _ => "system"
             };

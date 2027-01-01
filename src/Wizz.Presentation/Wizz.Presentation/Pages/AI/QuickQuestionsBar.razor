@@ -1,12 +1,13 @@
 @namespace Wizz.Presentation.Pages.AI
 
-@using Wizz.Application.AI.History
-
 @* شريط أسئلة جاهزة: نقرة واحدة = إرسال فوري. *@
-@if (Questions.Count > 0)
+@if (VisibleQuestions.Count > 0)
 {
-    <div class="quick-questions d-flex flex-wrap gap-2 mb-2" role="toolbar" aria-label="أسئلة جاهزة">
-        @foreach (var q in Questions)
+    <div class="quick-questions @(Disabled ? "is-busy" : null)"
+         role="toolbar"
+         aria-label="أسئلة جاهزة — نقرة واحدة للإرسال"
+         aria-busy="@(Disabled ? "true" : "false")">
+        @foreach (var q in VisibleQuestions)
         {
             <button type="button"
                     class="btn btn-sm btn-outline-secondary quick-question-chip"
@@ -23,11 +24,19 @@
     /// <summary>الأسئلة المعروضة (مرتّبة — الأكثر تكراراً أولاً ثم السياقية).</summary>
     [Parameter] public IReadOnlyList<string> Questions { get; set; } = Array.Empty<string>();
 
+    /// <summary>الحد الأقصى لعدد الشرائح المعروضة (4–6 أسئلة).</summary>
+    [Parameter] public int Max { get; set; } = 6;
+
     /// <summary>يُعطَّل الشريط أثناء إرسال سؤال.</summary>
     [Parameter] public bool Disabled { get; set; }
 
     /// <summary>يُستدعى عند النقر على سؤال — ضغطة واحدة تُرسل.</summary>
     [Parameter] public EventCallback<string> OnAsk { get; set; }
+
+    private IReadOnlyList<string> VisibleQuestions =>
+        Max <= 0
+            ? Array.Empty<string>()
+            : (Questions ?? Array.Empty<string>()).Where(q => !string.IsNullOrWhiteSpace(q)).Take(Max).ToList();
 
     private async Task Ask(string question)
     {

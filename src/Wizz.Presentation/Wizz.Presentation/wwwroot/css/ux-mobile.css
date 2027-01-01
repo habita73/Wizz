@@ -1,0 +1,341 @@
+/* ux-mobile — حزمة تجربة الهاتف الكاملة (Wizz)
+   تُحمَّل بعد site.css وقبل Wizz.Presentation.styles.css.
+   كل قواعد هذه الحزمة داخل @media للشاشات الضيقة (ما لم يُذكر خلاف ذلك)،
+   وتُستثنى صفحة «بيع جديد» (.wizz-pos-route) من القواعد العامة حتى لا تتعارض
+   مع شريط السلة والإتمام الخاص بها. */
+
+/* ============================================================
+   1) شريط التنقل السفلي للهاتف
+   ============================================================ */
+.wizz-bottom-nav {
+    display: none;
+}
+
+.page.wizz-pos-route .wizz-bottom-nav {
+    display: none !important;
+}
+
+@media print {
+    .wizz-bottom-nav {
+        display: none !important;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .wizz-bottom-nav {
+        position: fixed;
+        inset-inline: 0;
+        inset-block-end: 0;
+        z-index: 1015;
+        display: flex;
+        align-items: stretch;
+        gap: 0.15rem;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0.3rem 0.4rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
+        background: var(--wizz-surface);
+        color: var(--wizz-text);
+        border-top: 1px solid var(--wizz-border);
+        box-shadow: 0 -8px 20px -16px rgba(15, 23, 42, 0.65);
+    }
+
+    /* زر «المزيد» يفتح الدرج الجانبي نفسه؛ nav.js يضيف .nav-open على .page */
+    .page.nav-open .wizz-bottom-nav {
+        /* يبقى ظاهرًا خلف الخلفية المعتمة للدرج (z-index الخلفية 1025) */
+        z-index: 1015;
+    }
+
+    .page.wizz-pos-route .wizz-bottom-nav {
+        display: none !important;
+    }
+
+    .wizz-bottom-nav-item {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 3.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.15rem;
+        padding: 0.3rem 0.2rem;
+        border: 0;
+        border-radius: var(--wizz-radius-sm);
+        background: transparent;
+        color: var(--wizz-text-secondary);
+        font-family: inherit;
+        font-size: 0.72rem;
+        font-weight: 600;
+        line-height: 1.2;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .wizz-bottom-nav-item:hover,
+    .wizz-bottom-nav-item:focus {
+        color: var(--wizz-text);
+        text-decoration: none;
+    }
+
+    .wizz-bottom-nav-item:focus-visible {
+        outline: 2px solid var(--wizz-primary) !important;
+        outline-offset: -2px !important;
+    }
+
+    .wizz-bottom-nav-item svg {
+        width: 1.45rem;
+        height: 1.45rem;
+        flex: 0 0 auto;
+        display: block;
+        pointer-events: none;
+    }
+
+    .wizz-bottom-nav-label {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        pointer-events: none;
+    }
+
+    /* الحالة النشطة: NavLink يضيف .active و aria-current="page" */
+    .wizz-bottom-nav-item.active,
+    .wizz-bottom-nav-item[aria-current="page"] {
+        color: var(--wizz-accent-ink);
+        background: var(--wizz-primary-light);
+        font-weight: 700;
+    }
+
+    .wizz-bottom-nav-item.active::before,
+    .wizz-bottom-nav-item[aria-current="page"]::before {
+        content: "";
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 0;
+        width: 1.75rem;
+        height: 3px;
+        margin-inline: auto;
+        border-radius: 0 0 3px 3px;
+        background: var(--wizz-primary);
+    }
+
+    .page.nav-open .wizz-bottom-nav-more {
+        color: var(--wizz-accent-ink);
+        background: var(--wizz-primary-light);
+    }
+
+    /* مساحة أسفل المحتوى حتى لا يغطي الشريط السفلي آخر عنصر.
+       صفحة «بيع جديد» محمية بـ .wizz-pos-route ولها شريطها السفلي ومساحته من site.css. */
+    .page:not(.wizz-pos-route) .content {
+        padding-inline: 0.85rem !important;
+        padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
+}
+
+/* ============================================================
+   2) البحث والتصفية والجداول الطويلة على الهاتف
+   ============================================================ */
+@media (max-width: 767.98px) {
+    .page:not(.wizz-pos-route) .main-column,
+    .page:not(.wizz-pos-route) .content {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .page:not(.wizz-pos-route) .content .row {
+        --bs-gutter-x: 0.75rem;
+    }
+
+    .page:not(.wizz-pos-route) .content .card-body {
+        padding: 0.9rem;
+    }
+
+    .page:not(.wizz-pos-route) .content .card-header,
+    .page:not(.wizz-pos-route) .content .card-footer {
+        padding: 0.75rem 0.9rem;
+    }
+
+    .page:not(.wizz-pos-route) .content label.form-label {
+        margin-bottom: 0.3rem;
+        font-size: 0.85rem;
+        line-height: 1.4;
+    }
+
+    .page:not(.wizz-pos-route) .content h1,
+    .page:not(.wizz-pos-route) .content h2,
+    .page:not(.wizz-pos-route) .content .h2 {
+        overflow-wrap: anywhere;
+    }
+
+    .page:not(.wizz-pos-route) .content .row.mb-3,
+    .page:not(.wizz-pos-route) .content .row.mb-4 {
+        margin-bottom: 0.9rem !important;
+    }
+
+    /* أزرار الإجراءات الملاصقة للفلاتر (مثل «بيع جديد» و«تحديث» في سجل المبيعات)
+       تمتد وتلتف بدل أن تتزاحم في صف واحد ضيق. */
+    .page:not(.wizz-pos-route) .content .row > [class*="col-"].d-flex {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .page:not(.wizz-pos-route) .content .row > [class*="col-"].d-flex > .btn {
+        flex: 1 1 9rem;
+    }
+
+    /* حقول البحث ومجموعات الإدخال بعرض الشاشة بلا تجاوز أفقي */
+    .page:not(.wizz-pos-route) .content .input-group {
+        width: 100%;
+        max-width: 100% !important;
+        flex-wrap: nowrap;
+    }
+
+    .page:not(.wizz-pos-route) .content .input-group > .form-control,
+    .page:not(.wizz-pos-route) .content .input-group > .form-select {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .page:not(.wizz-pos-route) .content .input-group > .btn {
+        flex: 0 0 auto;
+    }
+
+    .page:not(.wizz-pos-route) .content .table-responsive {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .page:not(.wizz-pos-route) .content .card,
+    .page:not(.wizz-pos-route) .content .dashboard-card {
+        max-width: 100%;
+    }
+
+    .page:not(.wizz-pos-route) .content .dashboard-card .card-body {
+        padding: 0.9rem 1rem;
+    }
+
+    /* شريط أدوات الديون (يُعرض مباشرة داخل المحتوى): يثبت أعلى الشاشة بشكل مضغوط،
+       البحث في صف كامل ثم أزرار التصفية وزر التحديث في صف واحد. */
+    .page:not(.wizz-pos-route) .content > .d-flex.flex-wrap.align-items-center.gap-2.mb-3:has(input[type="search"]) {
+        position: sticky;
+        top: 0;
+        z-index: 4;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        margin-bottom: 0.75rem;
+        background: var(--wizz-surface);
+        border: 1px solid var(--wizz-border);
+        border-radius: var(--wizz-radius-sm);
+        box-shadow: var(--wizz-shadow);
+    }
+
+    .page:not(.wizz-pos-route) .content > .d-flex.flex-wrap.align-items-center.gap-2.mb-3:has(input[type="search"]) > .input-group {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    .page:not(.wizz-pos-route) .content > .d-flex.flex-wrap.align-items-center.gap-2.mb-3:has(input[type="search"]) > .btn-group {
+        grid-column: 1;
+        grid-row: 2;
+        min-width: 0;
+        flex-wrap: nowrap;
+    }
+
+    .page:not(.wizz-pos-route) .content > .d-flex.flex-wrap.align-items-center.gap-2.mb-3:has(input[type="search"]) > .btn-group > .btn {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-inline: 0.45rem;
+        font-size: 0.82rem;
+        white-space: nowrap;
+    }
+
+    .page:not(.wizz-pos-route) .content > .d-flex.flex-wrap.align-items-center.gap-2.mb-3:has(input[type="search"]) > .btn {
+        grid-column: 2;
+        grid-row: 2;
+    }
+}
+
+/* ============================================================
+   3) أهداف لمس مريحة (44px على الأقل) على الهاتف
+   ============================================================ */
+@media (max-width: 767.98px) {
+    .page:not(.wizz-pos-route) .content .btn,
+    .page:not(.wizz-pos-route) .content .form-control,
+    .page:not(.wizz-pos-route) .content .form-select {
+        min-height: 2.75rem;
+    }
+
+    .page:not(.wizz-pos-route) .content .btn-sm {
+        min-height: 2.75rem;
+        min-width: 2.75rem;
+    }
+
+    .page:not(.wizz-pos-route) .content .wizz-table-actions > .btn,
+    .page:not(.wizz-pos-route) .content .wizz-overflow > summary {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+
+    .page:not(.wizz-pos-route) .content .wizz-overflow-item {
+        min-height: 2.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .page:not(.wizz-pos-route) .content .page-link {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .page:not(.wizz-pos-route) .content .form-check-input {
+        width: 1.35rem;
+        height: 1.35rem;
+        margin-top: 0.1rem;
+    }
+
+    .page:not(.wizz-pos-route) .content .wizz-settings-chip {
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .page:not(.wizz-pos-route) .top-row .btn {
+        min-height: 2.75rem;
+        min-width: 2.75rem;
+    }
+
+    .page:not(.wizz-pos-route) .top-row .wizz-qs-trigger {
+        width: 2.75rem;
+        height: 2.75rem;
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+}
+
+/* ============================================================
+   4) الوضع عالي التباين الإجباري في النظام
+   ============================================================ */
+@media (forced-colors: active) {
+    .wizz-bottom-nav {
+        border-top: 1px solid CanvasText;
+    }
+
+    .wizz-bottom-nav-item.active,
+    .wizz-bottom-nav-item[aria-current="page"] {
+        border: 1px solid Highlight;
+    }
+}

@@ -25,7 +25,7 @@
                 {
                     <div class="border rounded p-2 small">
                         <div class="fw-bold">@item.CustomerName</div>
-                        <div class="mt-1">آخر شراء: @item.LastPurchaseDate.ToString("yyyy-MM-dd") • عدد المشتريات: @item.PurchaseCount</div>
+                        <div class="mt-1">آخر شراء: <span dir="ltr">@item.LastPurchaseDate.ToString("dd/MM/yyyy")</span> • عدد المشتريات: @item.PurchaseCount</div>
                         <div class="mt-1">أكثر مادة: @item.TopProductName (@item.TopProductQuantity.ToString("N2"))</div>
                         <div class="text-muted mt-1">إجمالي الكمية في الفترة: @item.TotalQuantity.ToString("N2") — محسوب من مستندات البيع المحلية.</div>
                     </div>

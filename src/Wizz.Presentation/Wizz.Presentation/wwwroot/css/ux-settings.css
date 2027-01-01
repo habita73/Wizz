@@ -1,0 +1,345 @@
+/* ux-settings — تحسينات واجهة (حزمة مستقلة):
+   البحث في الإعدادات، لوحة النسخ الاحتياطي، تفضيل نوع النشاط، ونافذة التشغيل الأولى.
+   كل الألوان من متغيرات السمة (فاتح/دافئ/منعش/داكن/تلقائي). */
+
+/* ============================================================
+   البحث في صفحة الإعدادات
+   ============================================================ */
+.wizz-settings-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.35rem 0.55rem;
+  background: var(--wizz-surface);
+  border: 1px solid var(--wizz-border);
+  border-radius: var(--wizz-radius);
+  box-shadow: var(--wizz-shadow);
+}
+
+.wizz-settings-search:focus-within {
+  border-color: var(--wizz-primary);
+  box-shadow: 0 0 0 3px var(--wizz-primary-light);
+}
+
+.wizz-settings-search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--wizz-text-muted);
+}
+
+.wizz-settings-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--wizz-text);
+  font: inherit;
+  font-size: 0.92rem;
+  outline: none;
+}
+
+.wizz-settings-search-input::placeholder {
+  color: var(--wizz-text-muted);
+  opacity: 0.9;
+}
+
+.wizz-settings-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--wizz-border);
+  border-radius: 999px;
+  background: var(--wizz-surface-hover);
+  color: var(--wizz-text-secondary);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: var(--wizz-transition);
+}
+
+.wizz-settings-search-clear:hover,
+.wizz-settings-search-clear:focus-visible {
+  color: var(--wizz-accent-ink);
+  border-color: var(--wizz-primary);
+  outline: none;
+}
+
+.wizz-settings-search-status {
+  margin: -0.25rem 0 0.65rem;
+  font-size: 0.8rem;
+  color: var(--wizz-text-muted);
+  line-height: 1.6;
+}
+
+.wizz-settings-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.wizz-settings-empty .btn {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 767.98px) {
+  /* لاصق أعلى المحتوى على الهاتف ليبقى البحث في المتناول أثناء التمرير. */
+  .wizz-settings-search {
+    position: sticky;
+    top: 0.25rem;
+    z-index: 20;
+    margin-inline: -0.15rem;
+  }
+}
+
+/* ============================================================
+   النسخ الاحتياطي — زر بارز وآخر نسخة
+   ============================================================ */
+.wizz-backup-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 0.9rem;
+  padding: 0.85rem;
+  border: 1px solid var(--wizz-border);
+  border-radius: var(--wizz-radius);
+  background: var(--wizz-surface-hover);
+}
+
+.wizz-backup-panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  min-width: 0;
+}
+
+.wizz-backup-now {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 0.55rem 1.15rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.wizz-backup-last {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.wizz-backup-last-title {
+  margin-bottom: 0.15rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--wizz-text);
+}
+
+.wizz-backup-last-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.85rem;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--wizz-text-secondary);
+}
+
+.wizz-backup-last-meta > span {
+  white-space: nowrap;
+}
+
+.wizz-backup-feedback {
+  margin: 0;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 575.98px) {
+  .wizz-backup-now {
+    width: 100%;
+  }
+
+  .wizz-backup-last-meta > span {
+    white-space: normal;
+  }
+}
+
+/* ============================================================
+   تفضيل نوع النشاط داخل بطاقة المتجر
+   ============================================================ */
+.wizz-activity-select {
+  max-width: 22rem;
+}
+
+.wizz-activity-pref .form-text {
+  overflow-wrap: anywhere;
+}
+
+/* ============================================================
+   نافذة التشغيل الأولى — خطوة نوع النشاط
+   ============================================================ */
+.wizz-fr-choice {
+  min-height: 44px;
+}
+
+.wizz-fr-label-opt {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--wizz-text-muted);
+}
+
+.wizz-fr-grid-activity {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  padding-top: 0.2rem;
+}
+
+.wizz-fr-activity-choice {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0.55rem 0.65rem;
+  text-align: start;
+}
+
+.wizz-fr-activity-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.6rem;
+  background: var(--wizz-primary-light);
+  color: var(--wizz-accent-ink);
+  transition: var(--wizz-transition);
+}
+
+.wizz-fr-activity-choice[aria-pressed="true"] .wizz-fr-activity-icon {
+  background: var(--wizz-primary);
+  color: var(--wizz-text-on-primary);
+}
+
+.wizz-fr-activity-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+  text-align: start;
+}
+
+.wizz-fr-activity-text .wizz-fr-choice-name {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.wizz-fr-activity-text .wizz-fr-choice-note {
+  line-height: 1.4;
+}
+
+.wizz-fr-activity-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  margin-top: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px dashed var(--wizz-primary-border);
+  border-radius: var(--wizz-radius-sm);
+  background: var(--wizz-primary-light);
+}
+
+.wizz-fr-activity-hint[hidden] {
+  display: none;
+}
+
+.wizz-fr-activity-hint-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--wizz-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.wizz-fr-activity-hint .btn {
+  flex: 0 0 auto;
+  min-height: 40px;
+}
+
+.wizz-fr-activity-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  color: var(--wizz-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* وسم «مقترح» على بطاقة المظهر المقترح لنشاطك — اقتراح بصري فقط. */
+.wizz-fr-suggested {
+  position: relative;
+}
+
+.wizz-fr-suggested::after {
+  content: "مقترح";
+  position: absolute;
+  top: 0.3rem;
+  inset-inline-end: 0.3rem;
+  z-index: 1;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--wizz-primary);
+  color: var(--wizz-text-on-primary);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+@media (max-width: 575.98px) {
+  .wizz-fr-grid-activity {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .wizz-fr-activity-choice {
+    gap: 0.4rem;
+    padding: 0.5rem;
+  }
+
+  .wizz-fr-activity-choice:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .wizz-fr-activity-hint .btn {
+    width: 100%;
+  }
+
+  .wizz-fr-activity-text .wizz-fr-choice-note {
+    display: none;
+  }
+}
+
+/* إخفاء زر المسح الأصلي للمتصفح حتى لا يظهر إلى جانب زر «مسح» الموحد */
+.wizz-settings-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}

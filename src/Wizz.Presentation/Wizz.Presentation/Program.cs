@@ -24,8 +24,11 @@ using Wizz.Presentation.Services;
 
 // وضع «--window»: نافذة تطبيق مستقلة على الكمبيوتر عبر WebView2، مع سقوط تلقائي إلى المتصفح
 // إن لم يكن المحرك متاحًا. لا يُمرَّر هذا الخيار إلى إعدادات الخادم.
-var windowMode = args.Any(a => string.Equals(a, "--window", StringComparison.OrdinalIgnoreCase));
-var hostArgs = args.Where(a => !string.Equals(a, "--window", StringComparison.OrdinalIgnoreCase)).ToArray();
+// افتراضيًا يفتح التطبيق نافذته (WebView2) حتى عند تشغيل الملف التنفيذي مباشرة؛
+// --no-window يجعله خادمًا فقط بلا نافذة.
+var windowMode = !args.Any(a => string.Equals(a, "--no-window", StringComparison.OrdinalIgnoreCase));
+var hostArgs = args.Where(a => !string.Equals(a, "--window", StringComparison.OrdinalIgnoreCase)
+    && !string.Equals(a, "--no-window", StringComparison.OrdinalIgnoreCase)).ToArray();
 var builder = WebApplication.CreateBuilder(hostArgs);
 
 // يضمن خدمة ملفات wwwroot (التنسيق والسكربتات) أيضًا عند تشغيل الملف التنفيذي
@@ -145,6 +148,9 @@ builder.Services.AddScoped<Wizz.Application.Receipts.ThermalReceiptService>();
 // إعدادات قارئ الباركود المحلية (ملف JSON بجانب إعدادات المستخدم) ثم قارئ COM/TCP.
 // القارئ لا يفتح قناة إلا إذا سمحت الإعدادات بذلك وكان هناك منفذ COM أو TCP مضبوط.
 builder.Services.AddSingleton<Wizz.Presentation.Services.BarcodeReaderSettingsStore>();
+// إعدادات الاتصال بالشبكة المحلية (ملف JSON محلي). الافتراضي: محلي فقط على 127.0.0.1:5183.
+var networkSettingsStore = new Wizz.Presentation.Services.NetworkAccessSettingsStore(builder.Configuration);
+builder.Services.AddSingleton(networkSettingsStore);
 builder.Services.AddSingleton<Wizz.Presentation.Services.SerialBarcodeScanner>();
 builder.Services.AddSingleton<Wizz.Presentation.Services.ISerialBarcodeScanner>(
     sp => sp.GetRequiredService<Wizz.Presentation.Services.SerialBarcodeScanner>());
@@ -260,6 +266,15 @@ builder.Services.AddScoped(_ => AutoRoutePriority.Default);
 builder.Services.AddScoped<Wizz.Application.AI.Routing.RouteDecisionLog>();
 builder.Services.AddScoped<Wizz.Presentation.Pages.AI.AiRoutePriorityStore>();
 
+// عناوين الاستماع: إذا لم يحدد المستخدم --urls صراحةً، تُقرأ من إعدادات الشبكة المحلية.
+// (مع --urls مثل نسخ الاختبار أو المراجعة نترك القرار لسطر الأوامر.)
+var hasExplicitUrls = hostArgs.Any(a => a.StartsWith("--urls", StringComparison.OrdinalIgnoreCase))
+    || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS"));
+if (!hasExplicitUrls)
+{
+    builder.WebHost.UseUrls(networkSettingsStore.Current.EffectiveUrl);
+}
+
 var app = builder.Build();
 
 // ---------------------------------------------------------------------------
@@ -335,7 +350,7 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 if (windowMode)
 {
-    await RunDesktopShellAsync(app);
+    await RunDesktopShellAsync(app, networkSettingsStore.Current.LocalUrl);
     return;
 }
 
@@ -346,13 +361,11 @@ await app.RunAsync();
 // تُغلق النافذة فتُنهى الخدمة مع انتهاء العملية، أو يسقط إلى المتصفح الافتراضي
 // إن لم يتوفر محرك العرض مع إبقاء الخادم يعمل كالمعتاد.
 // ---------------------------------------------------------------------------
-static async Task RunDesktopShellAsync(WebApplication app)
+static async Task RunDesktopShellAsync(WebApplication app, string preferredLocalUrl)
 {
     await app.StartAsync();
 
-    var url = app.Urls.FirstOrDefault(u => u.StartsWith("http://127.0.0.1", StringComparison.OrdinalIgnoreCase))
-        ?? app.Urls.FirstOrDefault()
-        ?? "http://127.0.0.1:5183";
+    var url = preferredLocalUrl;
 
     if (DesktopShell.TryRun(url))
     {

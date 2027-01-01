@@ -69,6 +69,7 @@
         @if (IsEditing)
         {
             <textarea class="form-control form-control-sm mb-2" @bind="editContent" @bind:event="oninput" rows="3"
+                      aria-label="تعديل نص الرسالة"
                       @onkeydown="OnEditKeyDown"></textarea>
             @if (EditFooter is not null)
             {

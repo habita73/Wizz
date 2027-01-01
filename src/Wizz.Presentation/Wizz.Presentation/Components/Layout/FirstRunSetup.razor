@@ -1,0 +1,203 @@
+@* نافذة التشغيل الأولى — تظهر مرة واحدة على هذا الجهاز (localStorage) بعد الدخول.
+   الغرض: اختيار نوع النشاط وتفضيلات العرض الأساسية بمعاينة بصرية بسيطة قبل بدء العمل.
+   لا تمس هذه النافذة أي بيانات متجر أو حسابات؛ تفضيلات جهاز فقط.
+   نوع النشاط يُحفظ كتفضيل محلي (wizz.business.activity) مع اقتراح مظهر فقط؛
+   تخصيص الوحدات والواجهة بحسب النشاط توجه مستقبلي غير منفّذ هنا. *@
+
+<div class="wizz-fr-backdrop" data-wizz-fr hidden></div>
+
+<section id="wizz-first-run"
+         class="wizz-fr"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="wizz-fr-title"
+         aria-describedby="wizz-fr-desc"
+         tabindex="-1"
+         data-wizz-fr
+         hidden>
+    <header class="wizz-fr-header">
+        <div class="wizz-fr-heading">
+            <span class="wizz-fr-logo" aria-hidden="true"><WizzIcon Icon="settings" Size="18" /></span>
+            <div>
+                <h2 id="wizz-fr-title" class="h5 mb-0">مرحبًا بك في Wizz</h2>
+                <p id="wizz-fr-desc" class="wizz-fr-subtitle mb-0">اختر نوع نشاطك وشكل الواجهة الذي يريحك، ثم ابدأ مباشرة. يمكنك تغيير كل شيء لاحقًا من الإعدادات السريعة.</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="wizz-fr-body">
+        <section class="wizz-fr-group" aria-labelledby="wizz-fr-activity-label">
+            <h3 id="wizz-fr-activity-label" class="wizz-fr-label">نوع النشاط <span class="wizz-fr-label-opt">(اختياري)</span></h3>
+            <div class="wizz-fr-grid wizz-fr-grid-activity" role="group" aria-labelledby="wizz-fr-activity-label">
+                <button type="button" class="wizz-fr-choice wizz-fr-activity-choice" data-wizz-fr-activity="cafe" aria-pressed="false">
+                    <span class="wizz-fr-activity-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+                    </span>
+                    <span class="wizz-fr-activity-text">
+                        <span class="wizz-fr-choice-name">مقهى</span>
+                        <span class="wizz-fr-choice-note">قهوة ومشروبات</span>
+                    </span>
+                </button>
+                <button type="button" class="wizz-fr-choice wizz-fr-activity-choice" data-wizz-fr-activity="bakery" aria-pressed="false">
+                    <span class="wizz-fr-activity-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10c0-3 3-5 8-5s8 2 8 5"/><path d="M3 10h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8z"/><path d="M8 10l1-3M12 10l1-3M16 10l1-3"/></svg>
+                    </span>
+                    <span class="wizz-fr-activity-text">
+                        <span class="wizz-fr-choice-name">مخبزة</span>
+                        <span class="wizz-fr-choice-note">خبز وحلويات</span>
+                    </span>
+                </button>
+                <button type="button" class="wizz-fr-choice wizz-fr-activity-choice" data-wizz-fr-activity="grocery" aria-pressed="false">
+                    <span class="wizz-fr-activity-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                    </span>
+                    <span class="wizz-fr-activity-text">
+                        <span class="wizz-fr-choice-name">بقالة</span>
+                        <span class="wizz-fr-choice-note">منتجات ومؤونة</span>
+                    </span>
+                </button>
+                <button type="button" class="wizz-fr-choice wizz-fr-activity-choice" data-wizz-fr-activity="restaurant" aria-pressed="false">
+                    <span class="wizz-fr-activity-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>
+                    </span>
+                    <span class="wizz-fr-activity-text">
+                        <span class="wizz-fr-choice-name">مطعم / وجبات سريعة</span>
+                        <span class="wizz-fr-choice-note">أطباق وطلبات</span>
+                    </span>
+                </button>
+                <button type="button" class="wizz-fr-choice wizz-fr-activity-choice" data-wizz-fr-activity="general" aria-pressed="false">
+                    <span class="wizz-fr-activity-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 21v-6h6v6"/></svg>
+                    </span>
+                    <span class="wizz-fr-activity-text">
+                        <span class="wizz-fr-choice-name">متجر عام / أخرى</span>
+                        <span class="wizz-fr-choice-note">بيع منتجات متنوعة</span>
+                    </span>
+                </button>
+            </div>
+            <div class="wizz-fr-activity-hint" data-wizz-fr-activity-hint hidden role="status" aria-live="polite">
+                <p class="wizz-fr-activity-hint-text" data-wizz-fr-activity-hint-text></p>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-wizz-fr-suggest-apply>جرّب المظهر المقترح</button>
+            </div>
+            <p class="wizz-fr-activity-note">
+                يُحفظ الاختيار على هذا الجهاز فقط كتفضيل. لا يغيّر وحدات المتجر ولا بياناته تلقائيًا؛
+                تخصيص الوحدات والواجهة بحسب النشاط قادم لاحقًا. اقتراح المظهر اختياري ولا يُطبَّق إلا بضغطك.
+            </p>
+        </section>
+
+        <section class="wizz-fr-group" aria-labelledby="wizz-fr-theme-label">
+            <h3 id="wizz-fr-theme-label" class="wizz-fr-label">المظهر</h3>
+            <div class="wizz-fr-grid wizz-fr-grid-5" role="group" aria-labelledby="wizz-fr-theme-label">
+                <button type="button" class="wizz-fr-choice" data-wizz-fr-theme="light" aria-pressed="false">
+                    <span class="wizz-fr-theme-preview wizz-fr-preview-light" aria-hidden="true">
+                        <span class="wizz-fr-mini-side"></span>
+                        <span class="wizz-fr-mini-main">
+                            <span class="wizz-fr-mini-bar"></span>
+                            <span class="wizz-fr-mini-card"></span>
+                            <span class="wizz-fr-mini-card wizz-fr-mini-card-short"></span>
+                        </span>
+                    </span>
+                    <span class="wizz-fr-choice-name">فاتح</span>
+                </button>
+                <button type="button" class="wizz-fr-choice" data-wizz-fr-theme="warm" aria-pressed="false">
+                    <span class="wizz-fr-theme-preview wizz-fr-preview-warm" aria-hidden="true">
+                        <span class="wizz-fr-mini-side"></span>
+                        <span class="wizz-fr-mini-main">
+                            <span class="wizz-fr-mini-bar"></span>
+                            <span class="wizz-fr-mini-card"></span>
+                            <span class="wizz-fr-mini-card wizz-fr-mini-card-short"></span>
+                        </span>
+                    </span>
+                    <span class="wizz-fr-choice-name">دافئ</span>
+                </button>
+                <button type="button" class="wizz-fr-choice" data-wizz-fr-theme="mint" aria-pressed="false">
+                    <span class="wizz-fr-theme-preview wizz-fr-preview-mint" aria-hidden="true">
+                        <span class="wizz-fr-mini-side"></span>
+                        <span class="wizz-fr-mini-main">
+                            <span class="wizz-fr-mini-bar"></span>
+                            <span class="wizz-fr-mini-card"></span>
+                            <span class="wizz-fr-mini-card wizz-fr-mini-card-short"></span>
+                        </span>
+                    </span>
+                    <span class="wizz-fr-choice-name">منعش</span>
+                </button>
+                <button type="button" class="wizz-fr-choice" data-wizz-fr-theme="dark" aria-pressed="false">
+                    <span class="wizz-fr-theme-preview wizz-fr-preview-dark" aria-hidden="true">
+                        <span class="wizz-fr-mini-side"></span>
+                        <span class="wizz-fr-mini-main">
+                            <span class="wizz-fr-mini-bar"></span>
+                            <span class="wizz-fr-mini-card"></span>
+                            <span class="wizz-fr-mini-card wizz-fr-mini-card-short"></span>
+                        </span>
+                    </span>
+                    <span class="wizz-fr-choice-name">داكن</span>
+                </button>
+                <button type="button" class="wizz-fr-choice" data-wizz-fr-theme="system" aria-pressed="false">
+                    <span class="wizz-fr-theme-preview wizz-fr-preview-system" aria-hidden="true">
+                        <span class="wizz-fr-mini-side"></span>
+                        <span class="wizz-fr-mini-main">
+                            <span class="wizz-fr-mini-bar"></span>
+                            <span class="wizz-fr-mini-card"></span>
+                            <span class="wizz-fr-mini-card wizz-fr-mini-card-short"></span>
+                        </span>
+                    </span>
+                    <span class="wizz-fr-choice-name">تلقائي</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="wizz-fr-group" aria-labelledby="wizz-fr-font-label">
+            <h3 id="wizz-fr-font-label" class="wizz-fr-label">حجم الخط</h3>
+            <div class="wizz-fr-grid wizz-fr-grid-3" role="group" aria-labelledby="wizz-fr-font-label">
+                <button type="button" class="wizz-fr-choice" data-wizz-fr-font="small" aria-pressed="false">
+                    <span class="wizz-fr-font-sample wizz-fr-font-small" aria-hidden="true">أبجد</span>
+                    <span class="wizz-fr-choice-name">صغير</span>
+                </button>
+                <button type="button" class="wizz-fr-choice" data-wizz-fr-font="normal" aria-pressed="false">
+                    <span class="wizz-fr-font-sample wizz-fr-font-normal" aria-hidden="true">أبجد</span>
+                    <span class="wizz-fr-choice-name">عادي</span>
+                </button>
+                <button type="button" class="wizz-fr-choice" data-wizz-fr-font="large" aria-pressed="false">
+                    <span class="wizz-fr-font-sample wizz-fr-font-large" aria-hidden="true">أبجد</span>
+                    <span class="wizz-fr-choice-name">كبير</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="wizz-fr-group" aria-labelledby="wizz-fr-targets-label">
+            <h3 id="wizz-fr-targets-label" class="wizz-fr-label">حجم أزرار اللمس</h3>
+            <div class="wizz-fr-grid wizz-fr-grid-2" role="group" aria-labelledby="wizz-fr-targets-label">
+                <button type="button" class="wizz-fr-choice" data-wizz-fr-targets="normal" aria-pressed="false">
+                    <span class="wizz-fr-touch-preview" aria-hidden="true"><span class="wizz-fr-touch-demo">زر</span></span>
+                    <span class="wizz-fr-choice-name">عادية</span>
+                </button>
+                <button type="button" class="wizz-fr-choice" data-wizz-fr-targets="large" aria-pressed="false">
+                    <span class="wizz-fr-touch-preview" aria-hidden="true"><span class="wizz-fr-touch-demo wizz-fr-touch-demo-large">زر</span></span>
+                    <span class="wizz-fr-choice-name">كبيرة</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="wizz-fr-group" aria-labelledby="wizz-fr-draft-label">
+            <h3 id="wizz-fr-draft-label" class="wizz-fr-label">حفظ سلة البيع غير المكتملة</h3>
+            <div class="wizz-fr-grid wizz-fr-grid-2" role="group" aria-labelledby="wizz-fr-draft-label">
+                <button type="button" class="wizz-fr-choice wizz-fr-choice-text" data-wizz-fr-draft="on" aria-pressed="false">
+                    <span class="wizz-fr-choice-name">مفعّل</span>
+                    <span class="wizz-fr-choice-note">أستعيد سلة البيع إن أُغلق المتصفح أو انقطع الاتصال.</span>
+                </button>
+                <button type="button" class="wizz-fr-choice wizz-fr-choice-text" data-wizz-fr-draft="off" aria-pressed="false">
+                    <span class="wizz-fr-choice-name">متوقف</span>
+                    <span class="wizz-fr-choice-note">لا تُحفظ أي سلة على هذا الجهاز (أنسب للأجهزة المشتركة).</span>
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <footer class="wizz-fr-footer">
+        <span class="wizz-fr-foot-note">هذه الإعدادات خاصة بهذا الجهاز فقط.</span>
+        <div class="wizz-fr-actions">
+            <button type="button" class="btn btn-outline-secondary" data-wizz-fr-skip>تخطي</button>
+            <button type="button" class="btn btn-primary" data-wizz-fr-start>ابدأ الآن</button>
+        </div>
+    </footer>
+</section>

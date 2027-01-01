@@ -9,14 +9,16 @@
 @inject Wizz.Application.UseCases.Sales.RecordDebtPaymentUseCase RecordDebtPaymentUseCase
 @inject Wizz.Application.Abstractions.IAuditLogger Audit
 @inject CurrentUser CurrentUser
+@inject Wizz.Application.UseCases.Store.GetStoreSettingsUseCase GetStoreSettings
 @inject IJSRuntime JS
 
 @* صفحة الديون: كل فاتورة غير مسددة، مع تبويب للفواتير المتأخرة عن تاريخ استحقاقها. *@
 
-<h2 class="d-flex align-items-center gap-2">
+<PageTitle>@(showOverdue ? "الفواتير المتأخرة" : "الديون المستحقة") — Wizz</PageTitle>
+<h1 class="h2 d-flex align-items-center gap-2">
     <WizzIcon Icon="credit" Size="22" />
     <span>@(showOverdue ? "الفواتير المتأخرة" : "الديون المستحقة")</span>
-</h2>
+</h1>
 <p class="text-muted">
     @(showOverdue
         ? "فواتير تجاوزت تاريخ استحقاقها وما زال عليها مبلغ متبقٍ."
@@ -79,7 +81,7 @@
     </div>
 
     <div class="input-group" style="max-width: 320px;">
-        <input type="search" class="form-control" placeholder="رقم الفاتورة أو اسم الزبون…"
+        <input type="search" id="debts-search" class="form-control" aria-label="بحث في الديون برقم الفاتورة أو اسم الزبون" placeholder="رقم الفاتورة أو اسم الزبون…"
                @bind="searchTerm" @bind:event="oninput" @bind:after="ApplyFilter" />
         @if (!string.IsNullOrWhiteSpace(searchTerm))
         {
@@ -89,7 +91,7 @@
         }
     </div>
 
-    <button class="btn btn-outline-secondary" @onclick="LoadAsync">
+    <button type="button" class="btn btn-outline-secondary" @onclick="LoadAsync">
         <WizzIcon Icon="refresh" Size="14" />
         <span>تحديث</span>
     </button>
@@ -109,7 +111,7 @@
 else
 {
     <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
+        <table class="table table-striped table-hover align-middle wizz-stack" aria-label="قائمة الديون">
             <thead class="table-dark">
                 <tr>
                     <th>الفاتورة</th>
@@ -127,35 +129,49 @@ else
                 @foreach (var sale in visibleSales)
                 {
                     <tr class="@(IsOverdue(sale) ? "table-danger" : "")">
-                        <td class="font-monospace">@SaleNumber(sale)</td>
-                        <td>
+                        <td data-label="الفاتورة" class="font-monospace">@SaleNumber(sale)</td>
+                        <td data-label="الزبون">
                             @if (string.IsNullOrWhiteSpace(sale.CustomerName))
                             {
                                 <span class="text-muted">—</span>
                             }
                             else
                             {
-                                <span>@sale.CustomerName</span>
+                                <button type="button"
+                                        class="debt-customer-link"
+                                        title="بطاقة الزبون"
+                                        aria-label="@($"عرض بطاقة الزبون {sale.CustomerName}")"
+                                        @onclick="() => OpenCustomerCardAsync(sale)">
+                                    <WizzIcon Icon="user" Size="14" />
+                                    <span>@sale.CustomerName</span>
+                                </button>
                             }
                         </td>
-                        <td>@sale.SaleDate.ToLocalTime().ToString("yyyy-MM-dd")</td>
-                        <td>@(sale.DueDate is null ? "—" : sale.DueDate.Value.ToLocalTime().ToString("yyyy-MM-dd"))</td>
-                        <td class="text-end">@sale.Total.ToString("N2") د.ج</td>
-                        <td class="text-end">@sale.Paid.ToString("N2") د.ج</td>
-                        <td class="text-end fw-bold text-danger">@sale.Remaining.ToString("N2") د.ج</td>
-                        <td>@StatusBadge(sale)</td>
-                        <td class="text-end">
-                            <div class="btn-group btn-group-sm wizz-table-actions">
-                                <button class="btn btn-outline-success" @onclick="() => OpenCollect(sale)" title="تسديد">
-                                    <WizzIcon Icon="check-circle" Size="16" Title="تسديد" />
+                        <td data-label="تاريخ البيع" dir="ltr">@sale.SaleDate.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                        <td data-label="تاريخ الاستحقاق" dir="ltr">@(sale.DueDate is null ? "—" : sale.DueDate.Value.ToLocalTime().ToString("dd/MM/yyyy"))</td>
+                        <td data-label="الإجمالي" class="text-end">@sale.Total.ToString("N2") د.ج</td>
+                        <td data-label="المدفوع" class="text-end">@sale.Paid.ToString("N2") د.ج</td>
+                        <td data-label="المتبقي" class="text-end fw-bold text-danger">@sale.Remaining.ToString("N2") د.ج</td>
+                        <td data-label="الحالة">@StatusBadge(sale)</td>
+                        <td class="wizz-cell-actions">
+                            <div class="wizz-actions">
+                                <button type="button" class="btn btn-sm btn-outline-success" @onclick="() => OpenCollect(sale)" title="تسديد">
+                                    <WizzIcon Icon="check-circle" Size="16" />
                                     <span>تسديد</span>
                                 </button>
-                                <button class="btn btn-outline-primary" @onclick="() => ViewReceipt(sale.Id)" title="عرض الإيصال">
-                                    <WizzIcon Icon="eye" Size="16" Title="عرض الإيصال" />
-                                </button>
-                                <button class="btn btn-outline-secondary" @onclick="() => PrintReceipt(sale.Id)" title="طباعة">
-                                    <WizzIcon Icon="printer" Size="16" Title="طباعة" />
-                                </button>
+                                <details class="wizz-overflow">
+                                    <summary class="btn btn-sm btn-outline-secondary" aria-label="@($"إجراءات أخرى للفاتورة {SaleNumber(sale)}")" title="إجراءات أخرى">⋯</summary>
+                                    <div class="wizz-overflow-menu">
+                                        <button type="button" class="wizz-overflow-item" @onclick="() => ViewReceipt(sale.Id)" title="عرض الإيصال">
+                                            <WizzIcon Icon="eye" Size="16" />
+                                            <span>عرض الإيصال</span>
+                                        </button>
+                                        <button type="button" class="wizz-overflow-item" @onclick="() => PrintReceipt(sale.Id)" title="طباعة">
+                                            <WizzIcon Icon="printer" Size="16" />
+                                            <span>طباعة</span>
+                                        </button>
+                                    </div>
+                                </details>
                             </div>
                         </td>
                     </tr>
@@ -167,11 +183,11 @@ else
 
 @if (collectingSale != null)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="collect-debt-title">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">تسديد دين — @SaleNumber(collectingSale)</h5>
+                    <h5 class="modal-title" id="collect-debt-title">تسديد دين — @SaleNumber(collectingSale)</h5>
                     <button type="button" class="btn-close" aria-label="إغلاق" @onclick="CloseCollect" disabled="@savingPayment"></button>
                 </div>
                 <div class="modal-body">
@@ -188,7 +204,7 @@ else
                                 @foreach (var payment in paymentHistory)
                                 {
                                     <div class="list-group-item d-flex justify-content-between small px-2 py-1">
-                                        <span>@payment.PaidAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm") — @GetPaymentMethodText((Wizz.Application.DTOs.PaymentMethodDto)payment.Method)</span>
+                                        <span dir="ltr">@payment.PaidAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span><span> — @GetPaymentMethodText((Wizz.Application.DTOs.PaymentMethodDto)payment.Method)</span>
                                         <span class="fw-bold">@payment.Amount.ToString("N2") د.ج</span>
                                     </div>
                                 }
@@ -197,13 +213,13 @@ else
                     }
 
                     <div class="mb-3">
-                        <label class="form-label">مبلغ التسديد</label>
-                        <input type="number" class="form-control form-control-lg" step="0.01" min="0.01"
+                        <label class="form-label" for="collect-amount">مبلغ التسديد</label>
+                        <input id="collect-amount" type="number" inputmode="decimal" class="form-control form-control-lg" step="0.01" min="0.01"
                                max="@collectingSale.Remaining" @bind="collectAmount" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">وسيلة التحصيل</label>
-                        <select class="form-select" @bind="collectMethod">
+                        <label class="form-label" for="collect-method">وسيلة التحصيل</label>
+                        <select id="collect-method" class="form-select" @bind="collectMethod">
                             <option value="0">نقدي</option>
                             <option value="1">بطاقة</option>
                             <option value="3">محمول</option>
@@ -214,13 +230,13 @@ else
                         }
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">ملاحظة <span class="text-muted fw-normal">(اختياري)</span></label>
-                        <input type="text" class="form-control" maxlength="200" @bind="collectNote" />
+                        <label class="form-label" for="collect-note">ملاحظة <span class="text-muted fw-normal">(اختياري)</span></label>
+                        <input id="collect-note" type="text" class="form-control" maxlength="200" @bind="collectNote" />
                     </div>
 
                     @if (!string.IsNullOrWhiteSpace(collectError))
                     {
-                        <div class="alert alert-danger py-2 small mb-0">@collectError</div>
+                        <div class="alert alert-danger py-2 small mb-0" role="alert">@collectError</div>
                     }
                 </div>
                 <div class="modal-footer">
@@ -238,13 +254,120 @@ else
     </div>
 }
 
+@if (selectedCustomerName is { } customerName && !string.IsNullOrWhiteSpace(customerName))
+{
+    var customerSales = CustomerSales;
+    var customerTotal = CustomerTotalDebt;
+    var customerOverdue = CustomerOverdueAmount;
+    var customerOverdueCount = CustomerOverdueCount;
+    var primarySale = CustomerPrimarySale;
+    <div class="modal fade show d-block debt-customer-backdrop"
+         id="debt-customer-dialog"
+         tabindex="-1"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="customer-card-title"
+         @onclick="CloseCustomerCard"
+         @onkeydown="OnCustomerCardKeyDown">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered debt-customer-dialog" @onclick:stopPropagation="true">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="customer-card-title">
+                        <WizzIcon Icon="user" Size="18" />
+                        <span>بطاقة الزبون — @customerName</span>
+                    </h5>
+                    <button type="button" class="btn-close" aria-label="إغلاق" @onclick="CloseCustomerCard"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="debt-customer-summary">
+                        <div class="debt-customer-stat is-total">
+                            <span class="debt-customer-stat-label">إجمالي الدين</span>
+                            <span class="debt-customer-stat-value">@customerTotal.ToString("N2") د.ج</span>
+                        </div>
+                        <div class="debt-customer-stat @(customerOverdue > 0 ? "is-overdue" : "is-clear")">
+                            <span class="debt-customer-stat-label">المبلغ المتأخر</span>
+                            <span class="debt-customer-stat-value">@customerOverdue.ToString("N2") د.ج</span>
+                            <span class="debt-customer-stat-hint">
+                                @(customerOverdueCount > 0 ? $"{customerOverdueCount} فاتورة متأخرة" : "لا يوجد تأخر")
+                            </span>
+                        </div>
+                        <div class="debt-customer-stat is-count">
+                            <span class="debt-customer-stat-label">عدد الديون المستحقة</span>
+                            <span class="debt-customer-stat-value">@customerSales.Count</span>
+                            <span class="debt-customer-stat-hint">فاتورة غير مسددة</span>
+                        </div>
+                    </div>
+
+                    <div class="debt-customer-actions">
+                        <button type="button" class="btn btn-success" @onclick="CollectForCustomerAsync" disabled="@(primarySale is null)">
+                            <WizzIcon Icon="check-circle" Size="16" />
+                            <span>تسديد</span>
+                        </button>
+                        <button type="button" class="btn btn-outline-primary" @onclick="CopyReminderAsync">
+                            <WizzIcon Icon="clipboard-check" Size="16" />
+                            <span>نسخ تذكير</span>
+                        </button>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(copyFeedback))
+                    {
+                        <div class="alert @(copySucceeded ? "alert-success" : "alert-warning") py-2 small mb-3 debt-copy-feedback" role="status" aria-live="polite">
+                            @copyFeedback
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="customer-reminder-text">نص تذكير الزبون</label>
+                        <textarea id="customer-reminder-text" class="form-control debt-reminder-text" rows="5" readonly aria-label="نص تذكير الزبون">@ReminderMessage</textarea>
+                        <div class="form-text">تذكير نصّي فقط — لا يُرسل تلقائيًا إلى الزبون.</div>
+                    </div>
+
+                    <h3 class="h6">الديون والفواتير المستحقة (@customerSales.Count)</h3>
+                    @if (customerSales.Count == 0)
+                    {
+                        <div class="text-muted small">لا توجد ديون مستحقة لهذا الزبون.</div>
+                    }
+                    else
+                    {
+                        <ul class="debt-customer-sales list-unstyled mb-0">
+                            @foreach (var item in customerSales)
+                            {
+                                <li class="debt-customer-sale @(IsOverdue(item) ? "is-overdue" : "")">
+                                    <div class="debt-customer-sale-head">
+                                        <span class="font-monospace fw-bold">@SaleNumber(item)</span>
+                                        @StatusBadge(item)
+                                    </div>
+                                    <div class="debt-customer-sale-meta">
+                                        <span>تاريخ البيع: <span dir="ltr">@item.SaleDate.ToLocalTime().ToString("dd/MM/yyyy")</span></span>
+                                        <span>الاستحقاق: <span dir="ltr">@(item.DueDate is null ? "—" : item.DueDate.Value.ToLocalTime().ToString("dd/MM/yyyy"))</span></span>
+                                    </div>
+                                    <div class="debt-customer-sale-foot">
+                                        <span class="fw-bold text-danger">المتبقي: @item.Remaining.ToString("N2") د.ج</span>
+                                        <button type="button" class="btn btn-sm btn-outline-success" @onclick="() => CollectForCustomerSaleAsync(item)" title="تسديد هذه الفاتورة">
+                                            <WizzIcon Icon="check-circle" Size="14" />
+                                            <span>تسديد</span>
+                                        </button>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseCustomerCard">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @if (receipt != null)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="debt-receipt-title">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">إيصال @receipt.SaleNumber</h5>
+                    <h5 class="modal-title" id="debt-receipt-title">إيصال @receipt.SaleNumber</h5>
                     <button type="button" class="btn-close" aria-label="إغلاق" @onclick="() => receipt = null"></button>
                 </div>
                 <div class="modal-body">
@@ -254,7 +377,7 @@ else
                         <small class="text-muted">@receipt.Store.Phone</small>
                     </div>
                     <div class="d-flex justify-content-between small text-muted">
-                        <span>@receipt.SaleDate.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                        <span dir="ltr">@receipt.SaleDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
                         <span>@GetPaymentMethodText(receipt.PaymentMethod)</span>
                     </div>
                     <hr />
@@ -328,14 +451,88 @@ else
     private bool savingPayment;
     private IReadOnlyList<Wizz.Domain.DebtPayment> paymentHistory = Array.Empty<Wizz.Domain.DebtPayment>();
 
+    // بطاقة الزبون الموحّدة وتذكير النسخ
+    private string? selectedCustomerName;
+    private string? storeName;
+    private string? copyFeedback;
+    private bool copySucceeded;
+    private bool pendingCustomerFocus;
+
     private decimal TotalRemaining => allOutstanding.Sum(s => s.Remaining);
     private int DebtCount => allOutstanding.Count;
     private decimal OverdueRemaining => allOutstanding.Where(IsOverdue).Sum(s => s.Remaining);
     private int OverdueCount => allOutstanding.Count(IsOverdue);
 
+    private List<Wizz.Domain.Sale> CustomerSales
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(selectedCustomerName))
+                return new List<Wizz.Domain.Sale>();
+
+            return allOutstanding
+                .Where(s => IsSameCustomer(s, selectedCustomerName))
+                .OrderByDescending(s => s.SaleDate)
+                .ToList();
+        }
+    }
+
+    private Wizz.Domain.Sale? CustomerPrimarySale
+        => CustomerSales
+            .OrderBy(s => s.DueDate is null)
+            .ThenBy(s => s.DueDate)
+            .ThenBy(s => s.SaleDate)
+            .FirstOrDefault();
+
+    private decimal CustomerTotalDebt => CustomerSales.Sum(s => s.Remaining);
+    private decimal CustomerOverdueAmount => CustomerSales.Where(IsOverdue).Sum(s => s.Remaining);
+    private int CustomerOverdueCount => CustomerSales.Count(IsOverdue);
+
+    private string ReminderMessage
+    {
+        get
+        {
+            var customer = string.IsNullOrWhiteSpace(selectedCustomerName) ? "الزبون الكريم" : selectedCustomerName.Trim();
+            var store = string.IsNullOrWhiteSpace(storeName) ? "المتجر" : storeName.Trim();
+            var sales = CustomerSales;
+            var total = sales.Sum(s => s.Remaining);
+            var overdue = sales.Where(IsOverdue).Sum(s => s.Remaining);
+
+            var lines = new List<string>
+            {
+                $"السلام عليكم {customer}،",
+                $"نذكّركم بأن إجمالي المبلغ المتبقي عليكم لدى {store} هو {total.ToString("N2")} د.ج."
+            };
+
+            if (overdue > 0)
+                lines.Add($"منه مبلغ متأخر السداد قدره {overdue.ToString("N2")} د.ج.");
+
+            var nearestDue = sales
+                .Where(s => s.DueDate is not null)
+                .OrderBy(s => s.DueDate)
+                .FirstOrDefault();
+            if (nearestDue?.DueDate is not null)
+                lines.Add($"أقرب تاريخ استحقاق: {nearestDue.DueDate.Value.ToLocalTime().ToString("dd/MM/yyyy")}.");
+
+            lines.Add("شكرًا لتعاملكم معنا.");
+            return string.Join("\n", lines);
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         showOverdue = Overdue;
+        try
+        {
+            var settings = await GetStoreSettings.ExecuteAsync();
+            if (settings.IsSuccess && !string.IsNullOrWhiteSpace(settings.Value.Name))
+                storeName = settings.Value.Name;
+        }
+        catch
+        {
+            // اسم المتجر اختياري في نص التذكير؛ نكمل بالاسم الافتراضي عند تعذّر قراءة الإعدادات.
+        }
+
         await LoadAsync();
     }
 
@@ -387,6 +584,11 @@ else
     /// <summary>متأخرة = لها تاريخ استحقاق سابق لتاريخ اليوم المحلي.</summary>
     private static bool IsOverdue(Wizz.Domain.Sale sale)
         => sale.DueDate is not null && sale.DueDate.Value.ToLocalTime().Date < DateTime.Today;
+
+    private static bool IsSameCustomer(Wizz.Domain.Sale sale, string? customerName)
+        => !string.IsNullOrWhiteSpace(sale.CustomerName)
+           && !string.IsNullOrWhiteSpace(customerName)
+           && string.Equals(sale.CustomerName!.Trim(), customerName!.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static RenderFragment StatusBadge(Wizz.Domain.Sale sale) => builder =>
     {
@@ -511,5 +713,106 @@ else
         {
             savingPayment = false;
         }
+    }
+
+    private Task OpenCustomerCardAsync(Wizz.Domain.Sale sale)
+    {
+        if (string.IsNullOrWhiteSpace(sale.CustomerName)) return Task.CompletedTask;
+
+        selectedCustomerName = sale.CustomerName.Trim();
+        copyFeedback = null;
+        copySucceeded = false;
+        pendingCustomerFocus = true;
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!pendingCustomerFocus) return;
+        pendingCustomerFocus = false;
+
+        try
+        {
+            await JS.InvokeVoidAsync("eval",
+                "var el = document.getElementById('debt-customer-dialog'); if (el) el.focus();");
+        }
+        catch
+        {
+            // التركيز تحسين وصول فقط؛ البطاقة تعمل بدونه.
+        }
+    }
+
+    private void CloseCustomerCard()
+    {
+        selectedCustomerName = null;
+        copyFeedback = null;
+        copySucceeded = false;
+    }
+
+    private void OnCustomerCardKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            CloseCustomerCard();
+    }
+
+    private async Task CollectForCustomerAsync()
+    {
+        var sale = CustomerPrimarySale;
+        if (sale is null) return;
+
+        CloseCustomerCard();
+        await OpenCollect(sale);
+    }
+
+    private async Task CollectForCustomerSaleAsync(Wizz.Domain.Sale sale)
+    {
+        CloseCustomerCard();
+        await OpenCollect(sale);
+    }
+
+    private async Task CopyReminderAsync()
+    {
+        copyFeedback = null;
+        var copied = false;
+        try
+        {
+            copied = await JS.InvokeAsync<bool>("eval", BuildCopyScript(ReminderMessage));
+        }
+        catch
+        {
+            copied = false;
+        }
+
+        copySucceeded = copied;
+        copyFeedback = copied
+            ? "تم النسخ"
+            : "تعذّر النسخ التلقائي — انسخ النص من المربع أعلاه يدويًا.";
+    }
+
+    /// <summary>ينسخ النص عبر الحافظة الحديثة، ويعود إلى textarea مؤقتة مع execCommand عند رفض المتصفح.</summary>
+    private static string BuildCopyScript(string text)
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(text);
+        return "(function () {"
+            + "var text = " + json + ";"
+            + "function fallback() {"
+            + "var ta = document.createElement('textarea');"
+            + "ta.value = text;"
+            + "ta.setAttribute('readonly', '');"
+            + "ta.style.position = 'fixed';"
+            + "ta.style.top = '-1000px';"
+            + "ta.style.opacity = '0';"
+            + "document.body.appendChild(ta);"
+            + "ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);"
+            + "var ok = false;"
+            + "try { ok = document.execCommand('copy'); } catch (e) { ok = false; }"
+            + "document.body.removeChild(ta);"
+            + "return ok;"
+            + "}"
+            + "if (navigator.clipboard && navigator.clipboard.writeText) {"
+            + "return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return fallback(); });"
+            + "}"
+            + "return fallback();"
+            + "})()";
     }
 }

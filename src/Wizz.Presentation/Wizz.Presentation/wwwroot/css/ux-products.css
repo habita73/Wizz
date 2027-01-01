@@ -1,0 +1,532 @@
+/* ux-products — تحسينات صفحة إدارة المنتجات (حزمة مستقلة)
+   تعتمد على متغيرات الثيم في site.css لتتوافق مع الفاتح/الدافئ/النعناعي/الداكن. */
+
+/* ============ شريط البحث والتصفية الموحّد ============ */
+.uxp-toolbar {
+  background: var(--wizz-surface);
+  border: 1px solid var(--wizz-border);
+  border-radius: var(--wizz-radius);
+  box-shadow: var(--wizz-shadow);
+  margin-bottom: 1rem;
+}
+
+.uxp-toolbar-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+}
+
+.uxp-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.uxp-search-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.uxp-search-icon {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--wizz-text-muted);
+  pointer-events: none;
+}
+
+.uxp-search-input {
+  width: 100%;
+  min-width: 0;
+  padding-inline-start: 2.35rem;
+  padding-inline-end: 2.5rem;
+  background: var(--wizz-surface);
+  color: var(--wizz-text);
+}
+
+.uxp-search-input::-webkit-search-cancel-button,
+.uxp-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.uxp-search-clear {
+  position: absolute;
+  inset-inline-end: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wizz-text-muted);
+  cursor: pointer;
+}
+
+.uxp-search-clear:hover {
+  background: var(--wizz-surface-hover);
+  color: var(--wizz-text);
+}
+
+.uxp-search-clear:focus-visible {
+  outline: 2px solid var(--wizz-primary);
+  outline-offset: 1px;
+}
+
+.uxp-search-submit {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.uxp-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.uxp-filter-field {
+  flex: 0 1 11rem;
+  min-width: 8rem;
+  max-width: 13rem;
+}
+
+.uxp-filter-label {
+  margin-bottom: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--wizz-text-secondary);
+}
+
+.uxp-lowstock-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.uxp-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+  min-width: 0;
+}
+
+.uxp-toolbar-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.uxp-scan-btn {
+  font-weight: 600;
+}
+
+/* شرائح الفلاتر النشطة */
+.uxp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--wizz-border);
+}
+
+.uxp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 0.2rem 0.3rem 0.2rem 0.7rem;
+  padding-inline: 0.3rem 0.7rem;
+  border: 1px solid var(--wizz-border);
+  border-radius: 999px;
+  background: var(--wizz-primary-light);
+  color: var(--wizz-text);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.uxp-chip > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.uxp-chip-x {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wizz-text-secondary);
+  cursor: pointer;
+}
+
+.uxp-chip-x:hover {
+  background: var(--wizz-surface-hover);
+  color: var(--wizz-text);
+}
+
+.uxp-chip-x:focus-visible {
+  outline: 2px solid var(--wizz-primary);
+  outline-offset: 1px;
+}
+
+.uxp-chip-clear-all {
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--wizz-accent-ink);
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.uxp-chip-clear-all:hover {
+  color: var(--wizz-accent-ink-hover);
+}
+
+.uxp-chip-clear-all:focus-visible {
+  outline: 2px solid var(--wizz-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.uxp-results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.uxp-feedback {
+  align-items: center;
+}
+
+/* ============ صور المنتجات الرمزية ============ */
+.uxp-thumb {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+  overflow: hidden;
+}
+
+.uxp-thumb-initials {
+  font-weight: 700;
+  line-height: 1;
+}
+
+.uxp-thumb-tone-0 {
+  background: var(--wizz-primary-light);
+  color: var(--wizz-accent-ink);
+  border-color: var(--wizz-primary-light);
+}
+
+.uxp-thumb-tone-1 {
+  background: var(--wizz-success-light);
+  color: var(--wizz-success-ink);
+}
+
+.uxp-thumb-tone-2 {
+  background: var(--wizz-warning-light);
+  color: var(--wizz-warning-ink);
+}
+
+.uxp-thumb-tone-3 {
+  background: var(--wizz-danger-light);
+  color: var(--wizz-danger-ink);
+}
+
+.uxp-thumb-tone-4 {
+  background: var(--wizz-info-light);
+  color: var(--wizz-info-text);
+}
+
+.uxp-thumb-tone-5 {
+  background: var(--wizz-secondary-light);
+  color: var(--wizz-text-secondary);
+}
+
+.uxp-thumb-service {
+  border-style: dashed;
+  border-color: var(--wizz-border);
+}
+
+.uxp-name-cell {
+  min-width: 0;
+}
+
+.uxp-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.uxp-name-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.uxp-table {
+  margin-bottom: 0.5rem;
+}
+
+.uxp-actions {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+
+.uxp-actions .btn {
+  white-space: nowrap;
+}
+
+/* ============ نوافذ التعديل السريع والمسح ============ */
+.uxp-modal .modal-content {
+  background: var(--wizz-surface);
+  color: var(--wizz-text);
+  border: 1px solid var(--wizz-border);
+  border-radius: var(--wizz-radius);
+  overflow: hidden;
+}
+
+.uxp-modal .modal-header,
+.uxp-modal .modal-footer {
+  border-color: var(--wizz-border);
+}
+
+.uxp-modal .modal-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  font-size: 1.02rem;
+  overflow-wrap: anywhere;
+}
+
+.uxp-quick-dialog {
+  width: auto;
+  max-width: min(34rem, calc(100vw - 1.5rem));
+  margin: 0.75rem auto;
+}
+
+.uxp-scan-dialog {
+  width: auto;
+  max-width: min(38rem, calc(100vw - 1.5rem));
+  margin: 0.75rem auto;
+}
+
+.uxp-quick-product,
+.uxp-scan-product {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.uxp-quick-product {
+  margin-bottom: 0.9rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--wizz-border);
+  border-radius: var(--wizz-radius-sm);
+  background: var(--wizz-surface-hover);
+}
+
+.uxp-scan-form .uxp-scan-input-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.uxp-scan-input-row .form-control {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--wizz-surface);
+  color: var(--wizz-text);
+}
+
+.uxp-scan-input-row .btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.uxp-scan-result {
+  padding: 0.85rem;
+  border: 1px solid var(--wizz-border);
+  border-radius: var(--wizz-radius-sm);
+  background: var(--wizz-surface-hover);
+  color: var(--wizz-text);
+  overflow-wrap: anywhere;
+}
+
+.uxp-scan-found {
+  border-color: var(--wizz-success);
+  background: var(--wizz-success-light);
+}
+
+.uxp-scan-notfound {
+  border-color: var(--wizz-warning);
+  background: var(--wizz-warning-light);
+}
+
+.uxp-scan-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.uxp-scan-meta .badge {
+  white-space: normal;
+  text-align: start;
+  line-height: 1.5;
+}
+
+.uxp-scan-meta .bg-light {
+  background: var(--wizz-surface) !important;
+  color: var(--wizz-text) !important;
+  border: 1px solid var(--wizz-border);
+}
+
+.uxp-scan-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.uxp-scan-result-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+/* ============ الهاتف والشاشات الضيقة ============ */
+@media (max-width: 767.98px) {
+  .uxp-toolbar-body {
+    padding: 0.75rem;
+    gap: 0.65rem;
+  }
+
+  .uxp-search-row {
+    gap: 0.4rem;
+  }
+
+  .uxp-search-submit span {
+    display: none;
+  }
+
+  .uxp-search-submit {
+    min-width: 2.75rem;
+    padding-inline: 0.65rem;
+  }
+
+  .uxp-filters-row {
+    align-items: stretch;
+  }
+
+  .uxp-filter-field {
+    flex: 1 1 7.5rem;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .uxp-lowstock-btn {
+    flex: 1 1 7.5rem;
+  }
+
+  .uxp-toolbar-actions {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .uxp-toolbar-actions .btn {
+    flex: 1 1 9rem;
+    white-space: normal;
+  }
+
+  .uxp-chips {
+    gap: 0.35rem;
+  }
+
+  .uxp-table.wizz-stack .uxp-name-cell {
+    align-items: center;
+  }
+
+  .uxp-table.wizz-stack .uxp-name-wrap {
+    flex: 1 1 auto;
+    justify-content: flex-start;
+  }
+
+  .uxp-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .uxp-quick-dialog,
+  .uxp-scan-dialog {
+    max-width: calc(100vw - 1rem);
+    margin: 0.5rem auto;
+  }
+
+  .uxp-scan-input-row {
+    flex-wrap: wrap;
+  }
+
+  .uxp-scan-input-row .btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uxp-thumb,
+  .uxp-chip-x,
+  .uxp-search-clear {
+    transition: none;
+  }
+}

@@ -25,12 +25,13 @@
 @inject Wizz.Presentation.Services.ISerialBarcodeScanner SerialScanner
 @inject Wizz.Presentation.Services.BarcodeReaderSettingsStore ReaderSettings
 
-<h2 class="d-flex align-items-center gap-2">
+<PageTitle>بيع جديد — Wizz</PageTitle>
+<h1 class="h2 d-flex align-items-center gap-2">
     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
         <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .49.598l-1 5a.5.5 0 0 1-.465.401l-9.397.472L4.415 11H13a.5.5 0 0 1 0 1H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M3.102 4l.84 4.479 9.144-.459L13.89 4zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2" />
     </svg>
     بيع جديد
-</h2>
+</h1>
 
 @if (draftRestored)
 {
@@ -160,7 +161,7 @@
             <div class="fw-bold">نص من مساعد قراءة المستندات — راجعه قبل التطبيق</div>
             <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ClearOcrDraft">إزالة النص</button>
         </div>
-        <textarea class="form-control" rows="4" readonly dir="rtl">@ocrDraftText</textarea>
+        <textarea class="form-control" rows="4" readonly dir="rtl" aria-label="نص مسودة القراءة من مساعد المستندات">@ocrDraftText</textarea>
         @if (ocrDraftLines is { Count: > 0 })
         {
             <div class="mt-2">
@@ -234,9 +235,10 @@
                     الاستثناءات (@scanExceptions.Items.Count)
                 </button>
                 <div style="max-width: 360px;">
-                    <input type="text" @bind="searchQuery" @bind:event="oninput" @bind:after="ApplyFilter"
+                    <input type="search" id="sale-search" @bind="searchQuery" @bind:event="oninput" @bind:after="ApplyFilter"
                            @ref="searchInput"
-                           placeholder="بحث بالاسم أو الباركود… (Enter إضافة)"
+                           placeholder="ابحث بالاسم أو الباركود…"
+                           aria-label="بحث المنتجات بالاسم أو الباركود"
                            class="form-control" @onkeydown="OnSearchKeyDown" />
                 </div>
             </div>
@@ -266,7 +268,7 @@
 
                 @if (!string.IsNullOrWhiteSpace(justAdded))
                 {
-                    <div class="alert alert-success py-1 px-2 small mb-2 d-flex align-items-center gap-2">
+                    <div class="alert alert-success py-1 px-2 small mb-2 d-flex align-items-center gap-2 wizz-pos-toast" role="status" aria-live="polite" aria-atomic="true">
                         <WizzIcon Icon="check-circle" Size="16" />
                         <span>تمت إضافة «@justAdded» إلى السلة.</span>
                     </div>
@@ -336,25 +338,50 @@
                 }
                 else
                 {
-                    <div class="row g-2" style="max-height: 340px; overflow-y: auto;">
+                    <div class="row g-2 product-grid">
                         @foreach (var product in filteredProducts)
                         {
+                            var cartLine = FindCartLineForProduct(product.Id);
                             <div class="col-6 col-md-4 col-xl-3">
-                                <button type="button" class="btn btn-outline-secondary border w-100 h-100 p-2 text-start"
-                                        style="white-space: normal;" @onclick="() => AddToCart(product)">
-                                    <div class="fw-bold text-truncate" title="@product.Name">@product.Name</div>
-                                    <div class="small text-muted text-truncate">@(product.Barcode ?? "بدون باركود")</div>
-                                    <div class="small mt-1">
-                                        <span class="fw-bold text-success">@product.RetailPrice.ToString("N2") د.ج</span>
-                                        <span class="text-muted">/ @(product.BaseUnit?.Symbol ?? "قطعة")</span>
-                                    </div>
-                                    @if (inventoryEnabled && !product.IsService)
+                                <div class="product-tile @(cartLine is not null ? "is-in-cart" : "")">
+                                    <button type="button" class="btn btn-outline-secondary border w-100 h-100 p-2 text-start product-card"
+                                            style="white-space: normal;" @onclick="() => AddToCart(product)">
+                                        <div class="fw-bold product-name" title="@product.Name">@product.Name</div>
+                                        <div class="small text-muted text-truncate">@(product.Barcode ?? "بدون باركود")</div>
+                                        <div class="small mt-1">
+                                            <span class="fw-bold text-success">@product.RetailPrice.ToString("N2") د.ج</span>
+                                            <span class="text-muted">/ @(product.BaseUnit?.Symbol ?? "قطعة")</span>
+                                        </div>
+                                        @if (inventoryEnabled && !product.IsService)
+                                        {
+                                            <div class="small mt-1 @(product.IsOutOfStock ? "text-danger" : "text-muted")">
+                                                المتوفر: @product.StockQuantity.ToString("N2") @(product.BaseUnit?.Symbol ?? "")
+                                            </div>
+                                        }
+                                    </button>
+                                    @if (cartLine is not null)
                                     {
-                                        <div class="small mt-1 @(product.IsOutOfStock ? "text-danger" : "text-muted")">
-                                            المتوفر: @product.StockQuantity.ToString("N2") @(product.BaseUnit?.Symbol ?? "")
+                                        var line = cartLine;
+                                        <div class="product-quick-controls" role="group" aria-label="@($"الكمية السريعة لـ {product.Name}")">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary wizz-qty-btn product-qty-btn"
+                                                    aria-label="@($"إنقاص كمية {product.Name}")" title="إنقاص الكمية"
+                                                    @onclick="() => DecrementCartLineAsync(line)">
+                                                <span aria-hidden="true">−</span>
+                                            </button>
+                                            <span class="product-qty-value" role="status" aria-live="polite">@line.Quantity.ToString("0.###")</span>
+                                            <button type="button" class="btn btn-sm btn-outline-primary wizz-qty-btn product-qty-btn"
+                                                    aria-label="@($"زيادة كمية {product.Name}")" title="زيادة الكمية"
+                                                    @onclick="() => IncrementProductInCartAsync(product)">
+                                                <span aria-hidden="true">+</span>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger wizz-qty-btn product-qty-btn product-remove-btn"
+                                                    aria-label="@($"حذف {product.Name} من السلة")" title="حذف من السلة"
+                                                    @onclick="() => RemoveFromCart(line)">
+                                                <WizzIcon Icon="trash" Size="15" />
+                                            </button>
                                         </div>
                                     }
-                                </button>
+                                </div>
                             </div>
                         }
                     </div>
@@ -369,7 +396,18 @@
                 <h5 class="mb-0">السلة (@cartItems.Count)</h5>
                 @if (cartItems.Count > 0)
                 {
-                    <button class="btn btn-sm btn-outline-danger" @onclick="ClearCart">تفريغ السلة</button>
+                    @if (!clearCartConfirmPending)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-danger" @onclick="RequestClearCart">تفريغ السلة</button>
+                    }
+                    else
+                    {
+                        <span class="d-inline-flex align-items-center flex-wrap gap-2 small" role="alert">
+                            <span>تفريغ السلة كاملة؟</span>
+                            <button type="button" class="btn btn-sm btn-danger" @onclick="ConfirmClearCartAsync">نعم، فرّغ</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="CancelClearCart">إلغاء</button>
+                        </span>
+                    }
                 }
             </div>
             <div class="card-body">
@@ -380,7 +418,7 @@
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table table-sm align-middle sale-cart-table">
+                        <table class="table table-sm align-middle sale-cart-table wizz-stack">
                             <thead class="table-light">
                                 <tr>
                                     <th style="min-width: 11rem;">المنتج</th>
@@ -395,7 +433,7 @@
                                 @foreach (var item in cartItems)
                                 {
                                     <tr class="@(inventoryEnabled && item.ExceedsStock ? "table-warning" : "")">
-                                        <td>
+                                        <td data-label="المنتج">
                                             <div>@item.ProductName</div>
                                             @if (inventoryEnabled)
                                             {
@@ -408,23 +446,36 @@
                                                 </div>
                                             }
                                         </td>
-                                        <td>@item.UnitSymbol</td>
-                                        <td class="text-center">
-                                            <input type="number" step="0.001" min="0.001" class="form-control form-control-sm text-center mx-auto" style="max-width: 6rem; width: 100%;"
-                                                   @bind="item.Quantity" @bind:event="oninput" @bind:after="() => UpdateCartItem(item)" />
+                                        <td data-label="الوحدة">@item.UnitSymbol</td>
+                                        <td class="text-center" data-label="الكمية">
+                                            <div class="cart-qty-control">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary wizz-qty-btn"
+                                                        aria-label="@($"إنقاص كمية {item.ProductName}")" title="إنقاص الكمية"
+                                                        @onclick="() => DecrementCartLineAsync(item)">
+                                                    <span aria-hidden="true">−</span>
+                                                </button>
+                                                <input type="number" inputmode="decimal" step="0.001" min="0.001" class="form-control form-control-sm text-center mx-auto" style="max-width: 6rem; width: 100%;"
+                                                       aria-label="@($"كمية {item.ProductName}")"
+                                                       @bind="item.Quantity" @bind:event="oninput" @bind:after="() => UpdateCartItem(item)" />
+                                                <button type="button" class="btn btn-sm btn-outline-secondary wizz-qty-btn"
+                                                        aria-label="@($"زيادة كمية {item.ProductName}")" title="زيادة الكمية"
+                                                        @onclick="() => IncrementCartLineAsync(item)">
+                                                    <span aria-hidden="true">+</span>
+                                                </button>
+                                            </div>
                                         </td>
-                                        <td class="text-center">
+                                        <td class="text-center" data-label="السعر">
                                             <select class="form-select form-select-sm mx-auto" style="max-width: 9.5rem; width: 100%;"
-                                                    data-testid="cart-price-tier" aria-label="فئة السعر"
+                                                    data-testid="cart-price-tier" aria-label="@($"فئة سعر {item.ProductName}")"
                                                     value="@(item.IsWholesale ? "wholesale" : "retail")"
                                                     @onchange="e => OnPriceTierChangedAsync(item, e)">
                                                 <option value="retail">تجزئة (@item.RetailPrice.ToString("N2"))</option>
                                                 <option value="wholesale">جملة (@item.WholesalePrice.ToString("N2"))</option>
                                             </select>
                                         </td>
-                                        <td class="text-end fw-bold" data-testid="cart-line-total">@item.LineTotal.ToString("N2") د.ج</td>
-                                        <td class="text-end">
-                                            <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveFromCart(item)" title="حذف من السلة">
+                                        <td class="text-end fw-bold" data-label="الإجمالي" data-testid="cart-line-total">@item.LineTotal.ToString("N2") د.ج</td>
+                                        <td class="text-end wizz-cell-actions">
+                                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => RemoveFromCart(item)" title="حذف من السلة" aria-label="@($"حذف {item.ProductName} من السلة")">
                                                 <WizzIcon Icon="trash" Size="14" Title="حذف من السلة" />
                                             </button>
                                         </td>
@@ -440,14 +491,28 @@
 
     <!-- Payment & Summary -->
     <div class="col-lg-4">
-        <div class="card sticky-top" style="top: 20px;">
+        <div class="card sticky-top sale-payment-card" id="sale-payment-card" style="top: 20px;">
             <div class="card-header">
-                <h5 class="mb-0">ملخص الدفع</h5>
+                <h2 class="h5 mb-0">ملخص الدفع</h2>
             </div>
             <div class="card-body">
                 <div class="mb-3">
-                    <label class="form-label">طريقة الدفع</label>
-                    <select class="form-select" @bind="paymentMethod" @bind:after="OnPaymentMethodChanged">
+                    <label class="form-label" for="sale-payment-method">طريقة الدفع</label>
+                    <div class="wizz-payment-shortcuts mb-2" role="group" aria-label="اختصارات طريقة الدفع">
+                        <button type="button" class="btn wizz-payment-shortcut @(paymentMethod == 0 ? "btn-primary" : "btn-outline-primary")"
+                                aria-pressed="@(paymentMethod == 0)"
+                                @onclick="() => SelectPaymentMethodAsync(0)">
+                            <WizzIcon Icon="banknote" Size="16" />
+                            <span>نقدي</span>
+                        </button>
+                        <button type="button" class="btn wizz-payment-shortcut @(paymentMethod == 2 ? "btn-primary" : "btn-outline-primary")"
+                                aria-pressed="@(paymentMethod == 2)"
+                                @onclick="() => SelectPaymentMethodAsync(2)">
+                            <WizzIcon Icon="credit" Size="16" />
+                            <span>آجل</span>
+                        </button>
+                    </div>
+                    <select id="sale-payment-method" class="form-select" @bind="paymentMethod" @bind:after="OnPaymentMethodChanged">
                         <option value="0">نقدي</option>
                         <option value="1">بطاقة</option>
                         <option value="2">آجل (دين)</option>
@@ -457,12 +522,12 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">الخصم</label>
-                    <input type="number" step="0.01" min="0" max="@Subtotal" class="form-control"
-                           @bind="discount" @bind:event="oninput" @bind:after="SaveDraftAsync" @onkeydown="OnFormKeyDown" />
+                    <label class="form-label" for="sale-discount">الخصم</label>
+                    <input id="sale-discount" type="number" inputmode="decimal" step="0.01" min="0" max="@Subtotal" class="form-control"
+                           @bind="discount" @bind:event="oninput" @bind:after="OnDiscountChangedAsync" @onkeydown="OnFormKeyDown" />
                     @if (discount > Subtotal)
                     {
-                        <div class="text-danger small mt-1">الخصم لا يمكن أن يتجاوز المجموع الفرعي.</div>
+                        <div class="text-danger small mt-1" role="alert">الخصم لا يمكن أن يتجاوز المجموع الفرعي.</div>
                     }
                 </div>
 
@@ -484,33 +549,59 @@
                 <hr />
 
                 <div class="mb-3">
-                    <label class="form-label">المبلغ المدفوع (المطبَّق على البيع)</label>
-                    <input type="number" step="0.01" min="0" class="form-control form-control-lg fw-bold"
-                           @bind="paidAmount" @bind:event="oninput" @bind:after="SaveDraftAsync" @onkeydown="OnFormKeyDown" />
+                    <label class="form-label" for="sale-paid-amount">المبلغ المدفوع (المطبَّق على البيع)</label>
+                    <input id="sale-paid-amount" type="number" inputmode="decimal" step="0.01" min="0" class="form-control form-control-lg fw-bold"
+                           aria-describedby="sale-paid-help"
+                           @bind="paidAmount" @bind:event="oninput" @bind:after="OnPaidAmountChangedAsync" @onkeydown="OnFormKeyDown" />
+                    <div id="sale-paid-help" class="form-text">
+                        @(paymentMethod == 2
+                            ? "أدخل المبلغ المدفوع نقداً أو 0 إذا كان الدين كاملاً."
+                            : "يُملأ تلقائياً بقيمة الإجمالي. للدفع النقدي استخدم «المبلغ المستلم من الزبون» لحساب الباقي.")
+                    </div>
                     @if (Remaining > 0)
                     {
-                        <div class="text-danger small mt-1">المتبقي: @Remaining.ToString("N2") د.ج</div>
+                        <div class="text-danger small mt-1" role="status">المتبقي: @Remaining.ToString("N2") د.ج</div>
                     }
                     @if (paymentMethod != 2 && paidAmount > Total)
                     {
-                        <div class="text-warning small mt-1">المبلغ المدفوع أكبر من الإجمالي.</div>
+                        <div class="text-danger small mt-1" role="alert">
+                            المبلغ المدفوع أكبر من الإجمالي@(IsCashPayment ? " — أدخل الزيادة في خانة «المبلغ المستلم» لحساب الباقي." : ".")
+                        </div>
                     }
                 </div>
 
                 @if (IsCashPayment)
                 {
-                    <div class="mb-3">
-                        <label class="form-label">المبلغ المستلم من الزبون (اختياري)</label>
-                        <input type="number" step="0.01" min="0" class="form-control"
+                    <div class="mb-3 cash-tender-block">
+                        <label class="form-label" for="sale-cash-tendered">المبلغ المستلم من الزبون (اختياري)</label>
+                        <input id="sale-cash-tendered" type="number" inputmode="decimal" step="0.01" min="0" class="form-control"
                                @bind="cashTenderedAmount" @bind:event="oninput" @bind:after="SaveDraftAsync" @onkeydown="OnFormKeyDown" />
+                        @if (QuickTenderAmounts.Count > 0)
+                        {
+                            <div class="d-flex flex-wrap gap-2 mt-2" role="group" aria-label="مبالغ سريعة للمبلغ المستلم">
+                                @foreach (var amount in QuickTenderAmounts)
+                                {
+                                    <button type="button" class="btn btn-sm @(cashTenderedAmount == amount ? "btn-primary" : "btn-outline-primary")"
+                                            aria-pressed="@(cashTenderedAmount == amount)"
+                                            @onclick="() => ApplyQuickTenderAsync(amount)">
+                                        @(amount == Total ? $"بالضبط ({amount:N2})" : amount.ToString("N2"))
+                                    </button>
+                                }
+                                @if (cashTenderedAmount.HasValue)
+                                {
+                                    <button type="button" class="btn btn-sm btn-link" @onclick="ClearCashTenderedAsync">مسح</button>
+                                }
+                            </div>
+                        }
                         @if (cashTenderedAmount.HasValue && EffectiveTendered < Total)
                         {
-                            <div class="text-danger small mt-1">المبلغ المستلم أقل من الإجمالي.</div>
+                            <div class="text-danger small mt-1" role="alert">المبلغ المستلم أقل من الإجمالي.</div>
                         }
                         else if (cashTenderedAmount.HasValue)
                         {
-                            <div class="small mt-1 @(SmallSettlementDifference > 0 ? "text-warning" : "text-success")">
-                                الباقي للزبون: @CashChangeToReturn.ToString("N2") د.ج
+                            <div class="change-box mt-2 @(SmallSettlementDifference > 0 ? "change-warn" : "change-ok")" role="status" aria-live="polite">
+                                <span>الباقي للزبون</span>
+                                <strong>@CashChangeToReturn.ToString("N2") د.ج</strong>
                             </div>
                             @if (SmallSettlementDifference > 0)
                             {
@@ -519,21 +610,24 @@
                                 </div>
                             }
                         }
-                        <div class="form-text">يُستخدم لحساب الباقي وتسوية الفروق الصغيرة نقدًا فقط؛ لا يغيّر المبلغ المطبَّق على البيع.</div>
+                        <div class="form-text">أدخل ما دفعه الزبون لحساب الباقي؛ يُسجَّل المبلغ المطبَّق على البيع تلقائياً.</div>
                     </div>
                 }
 
                 @if (paymentMethod == 2)
                 {
                     <div class="mb-3">
-                        <label class="form-label">تاريخ الاستحقاق</label>
-                        <input type="date" class="form-control" @bind="dueDate" @bind:after="SaveDraftAsync" @onkeydown="OnFormKeyDown" />
+                        <label class="form-label" for="sale-due-date">تاريخ الاستحقاق</label>
+                        <input id="sale-due-date" type="date" class="form-control" @bind="dueDate" @bind:after="SaveDraftAsync" @onkeydown="OnFormKeyDown" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">اسم الزبون <span class="text-muted fw-normal">(اختياري)</span></label>
+                        <label class="form-label" for="sale-customer-name">اسم الزبون <span class="text-muted fw-normal">(اختياري)</span></label>
                         <div class="position-relative">
-                            <input type="text" class="form-control" maxlength="200" autocomplete="off"
+                            <input id="sale-customer-name" type="text" class="form-control" maxlength="200" autocomplete="off"
                                    placeholder="اكتب أو اختر اسمًا سابقًا"
+                                   role="combobox" aria-autocomplete="list" aria-expanded="@(showCustomerSuggestions && customerSuggestions.Count > 0)"
+                                   aria-controls="customer-suggestion-list"
+                                   aria-activedescendant="@(customerSuggestionIndex >= 0 ? $"customer-option-{customerSuggestionIndex}" : null)"
                                    @bind="customerName" @bind:event="oninput"
                                    @bind:after="OnCustomerNameChangedAsync"
                                    @onfocus="OnCustomerNameFocus"
@@ -541,12 +635,13 @@
                                    @onkeydown="OnCustomerNameKeyDown" />
                             @if (showCustomerSuggestions && customerSuggestions.Count > 0)
                             {
-                                <div class="customer-suggestions list-group position-absolute w-100">
+                                <div class="customer-suggestions list-group position-absolute w-100" id="customer-suggestion-list" role="listbox" aria-label="اقتراحات أسماء الزبائن">
                                     @for (var i = 0; i < customerSuggestions.Count; i++)
                                     {
                                         var suggestion = customerSuggestions[i];
                                         var active = i == customerSuggestionIndex;
                                         <button type="button"
+                                                id="customer-option-@i" role="option" aria-selected="@active"
                                                 class="list-group-item list-group-item-action d-flex justify-content-between align-items-center @(active ? "active" : "")"
                                                 @onmousedown="() => ApplyCustomerSuggestion(suggestion)">
                                             <span>@suggestion.Name</span>
@@ -569,7 +664,7 @@
                     </div>
                 }
 
-                <div class="small text-muted mb-2">
+                <div class="small text-muted mb-2 kbd-hint">
                     <kbd>Enter</kbd> لإتمام البيع · <kbd>Esc</kbd> لمسح البحث
                 </div>
 
@@ -584,6 +679,13 @@
                     </div>
                 }
 
+                @if (SaleBlockReason is not null && !savingSale)
+                {
+                    <div class="small text-muted mb-2 sale-block-reason" role="status" aria-live="polite">
+                        @SaleBlockReason
+                    </div>
+                }
+
                 <div class="d-grid gap-2">
                     <button class="btn btn-success btn-lg" @onclick="CompleteSale" disabled="@(!CanCompleteSale || savingSale)">
                         @if (savingSale)
@@ -595,7 +697,7 @@
                         </svg>
                         إتمام البيع (@Total.ToString("N2") د.ج)
                     </button>
-                    <label class="form-check form-switch small mt-2 d-inline-flex align-items-center gap-2">
+                    <label class="form-check form-switch small mt-2 d-inline-flex align-items-center gap-2" for="receiptAutoPrint">
                         <input class="form-check-input" type="checkbox" role="switch"
                                id="receiptAutoPrint"
                                checked="@autoPrintReceipt"
@@ -648,6 +750,38 @@
     </div>
 </div>
 
+@if (cartItems.Count > 0)
+{
+    <div class="mobile-cart-bar wizz-mobile-cart-bar d-md-none" role="region" aria-label="ملخص السلة">
+        <div class="wizz-mobile-cart-info">
+            <span class="wizz-mobile-cart-count">السلة (@cartItems.Count)</span>
+            <span class="wizz-mobile-cart-total" role="status" aria-live="polite" aria-atomic="true">
+                @Total.ToString("N2") د.ج
+            </span>
+        </div>
+        @if (MobileBarNotice is not null)
+        {
+            <div class="wizz-mobile-cart-reason" id="mobile-sale-block-reason" role="status" aria-live="polite">
+                @MobileBarNotice
+            </div>
+        }
+        <div class="wizz-mobile-cart-actions">
+            <a class="btn btn-sm btn-outline-secondary wizz-mobile-pay-link" href="#sale-payment-card">تفاصيل الدفع</a>
+            <button type="button" class="btn btn-success wizz-mobile-complete-btn"
+                    @onclick="CompleteSale"
+                    disabled="@(!CanCompleteSale || savingSale)"
+                    aria-label="@($"إتمام البيع — الإجمالي {Total:N2} د.ج")"
+                    aria-describedby="@(MobileBarNotice is not null ? "mobile-sale-block-reason" : null)">
+                @if (savingSale)
+                {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                }
+                <span>إتمام البيع</span>
+            </button>
+        </div>
+    </div>
+}
+
 @code {
     private string searchQuery = "";
     private ElementReference searchInput;
@@ -656,11 +790,14 @@
     private List<Wizz.Application.DTOs.ProductDto> allProducts = new();
     private List<Wizz.Application.DTOs.ProductDto> filteredProducts = new();
     private string? justAdded;
+    private CancellationTokenSource? justAddedCts;
+    private const int AddedToastDurationMs = 1500;
     private readonly ScanExceptionBuffer scanExceptions = new();
     private bool exceptionsOnly;
     private List<CartItem> cartItems = new();
     private decimal discount;
     private decimal paidAmount;
+    private bool clearCartConfirmPending;
     private decimal? cashTenderedAmount;
     private decimal smallCashSettlementTolerance = 10m;
     private int paymentMethod;
@@ -742,14 +879,143 @@
         ? decimal.Round(RawCashChange - SmallSettlementDifference, 2, MidpointRounding.AwayFromZero)
         : 0m;
 
-    private bool CanCompleteSale =>
-        cartItems.Count > 0
-        && discount <= Subtotal
-        && paidAmount <= Total
-        && (paymentMethod == 2
-            ? dueDate.Date >= DateTime.Today
-            : paidAmount >= Total)
-        && (!IsCashPayment || !cashTenderedAmount.HasValue || EffectiveTendered >= Total);
+    private string? SaleBlockReason
+    {
+        get
+        {
+            if (cartItems.Count == 0) return "أضف منتجاً إلى السلة أولاً.";
+            if (discount > Subtotal) return "الخصم أكبر من المجموع الفرعي.";
+            if (paymentMethod == 2)
+            {
+                if (dueDate.Date < DateTime.Today) return "تاريخ الاستحقاق يجب أن يكون اليوم أو بعده.";
+            }
+            else
+            {
+                if (paidAmount > Total) return "المبلغ المدفوع أكبر من الإجمالي.";
+                if (paidAmount < Total) return $"المبلغ المدفوع أقل من الإجمالي — المتبقي {Remaining:N2} د.ج.";
+            }
+
+            if (IsCashPayment && cashTenderedAmount.HasValue && EffectiveTendered < Total)
+            {
+                return "المبلغ المستلم من الزبون أقل من الإجمالي.";
+            }
+
+            return null;
+        }
+    }
+
+    private bool CanCompleteSale => SaleBlockReason is null;
+
+    /// <summary>رسالة شريط السلة السفلي: سبب تعطيل الإتمام أو تلميح التأكيد بلمسة ثانية.</summary>
+    private string? MobileBarNotice
+    {
+        get
+        {
+            if (savingSale) return "جارٍ حفظ البيع...";
+            if (SaleBlockReason is { } reason) return reason;
+            if (saleConfirmationPending) return "راجع السلة ثم اضغط «إتمام البيع» مرة أخرى للتأكيد.";
+            return null;
+        }
+    }
+
+    /// <summary>يعرض تأكيداً قصيراً للإضافة (لا يسلب التركيز) ثم يمسحه بعد ~1.5 ثانية.</summary>
+    private void ShowAddedToast(string productName)
+    {
+        justAdded = productName;
+        CancelAddedToastTimer();
+        var cts = new CancellationTokenSource();
+        justAddedCts = cts;
+        _ = ClearAddedToastAfterDelayAsync(cts);
+    }
+
+    private void ClearAddedToast()
+    {
+        justAdded = null;
+        CancelAddedToastTimer();
+    }
+
+    private void CancelAddedToastTimer()
+    {
+        var cts = justAddedCts;
+        justAddedCts = null;
+        if (cts is null)
+        {
+            return;
+        }
+
+        try
+        {
+            cts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // انتهى المؤقت السابق بالفعل.
+        }
+    }
+
+    private async Task ClearAddedToastAfterDelayAsync(CancellationTokenSource cts)
+    {
+        try
+        {
+            await Task.Delay(AddedToastDurationMs, cts.Token);
+            await InvokeAsync(() =>
+            {
+                if (ReferenceEquals(justAddedCts, cts))
+                {
+                    justAdded = null;
+                    justAddedCts = null;
+                    StateHasChanged();
+                }
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            // استُبدل التأكيد بتأكيد أحدث أو أُغلقت الصفحة.
+        }
+        catch (ObjectDisposedException)
+        {
+            // أُغلقت الصفحة أثناء الانتظار.
+        }
+        catch (InvalidOperationException)
+        {
+            // تعذّر تحديث الواجهة بعد التخلص من الدورة.
+        }
+        finally
+        {
+            if (ReferenceEquals(justAddedCts, cts))
+            {
+                justAddedCts = null;
+            }
+
+            cts.Dispose();
+        }
+    }
+
+    /// <summary>يبحث عن سطر السلة المرتبط ببطاقة المنتج (يفضّل سطر التجزئة).</summary>
+    private CartItem? FindCartLineForProduct(Guid productId) =>
+        cartItems.FirstOrDefault(c => c.ProductId == productId && !c.IsWholesale)
+        ?? cartItems.FirstOrDefault(c => c.ProductId == productId);
+
+    private IReadOnlyList<decimal> QuickTenderAmounts
+    {
+        get
+        {
+            var total = Total;
+            if (total <= 0) return Array.Empty<decimal>();
+
+            var values = new List<decimal> { total };
+            foreach (var step in new[] { 100m, 500m, 1000m, 2000m })
+            {
+                var rounded = Math.Ceiling(total / step) * step;
+                if (rounded > total && !values.Contains(rounded))
+                {
+                    values.Add(rounded);
+                }
+                if (values.Count >= 4) break;
+            }
+            return values;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -818,6 +1084,61 @@
     }
 
     /// <summary>Enter في حقول الدفع: تنفيذ الإجراء الافتراضي (إتمام البيع) عند اكتمال الشروط.</summary>
+    /// <summary>يُبقي المبلغ المدفوع مساوياً للإجمالي في المدفوعات غير الآجلة.</summary>
+    private void SyncAutoPaid()
+    {
+        if (cartItems.Count == 0)
+        {
+            paidAmount = 0;
+        }
+        else if (paymentMethod != 2)
+        {
+            paidAmount = Total;
+        }
+    }
+
+    private async Task OnDiscountChangedAsync()
+    {
+        SyncAutoPaid();
+        StateHasChanged();
+        await SaveDraftAsync();
+    }
+
+    private async Task OnPaidAmountChangedAsync()
+    {
+        StateHasChanged();
+        await SaveDraftAsync();
+    }
+
+    private async Task ApplyQuickTenderAsync(decimal amount)
+    {
+        cashTenderedAmount = amount;
+        StateHasChanged();
+        await SaveDraftAsync();
+    }
+
+    private async Task ClearCashTenderedAsync()
+    {
+        cashTenderedAmount = null;
+        StateHasChanged();
+        await SaveDraftAsync();
+    }
+
+    private void RequestClearCart()
+    {
+        clearCartConfirmPending = true;
+    }
+
+    private void CancelClearCart()
+    {
+        clearCartConfirmPending = false;
+    }
+
+    private async Task ConfirmClearCartAsync()
+    {
+        await ClearCart();
+    }
+
     private async Task OnFormKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Enter" && CanCompleteSale && !savingSale)
@@ -959,7 +1280,7 @@
     private void ClearFilter()
     {
         searchQuery = "";
-        justAdded = null;
+        ClearAddedToast();
         scanExceptions.Clear();
         exceptionsOnly = false;
         ApplyFilter();
@@ -969,7 +1290,7 @@
     {
         if (e.Key == "Enter")
         {
-            justAdded = null;
+            ClearAddedToast();
 
             // مطابقة باركود دقيقة أولاً، ثم مطابقة وحيدة
             var barcodeMatch = filteredProducts.FirstOrDefault(p =>
@@ -1147,6 +1468,7 @@
 
         _barcodeRef?.Dispose();
         _barcodeRef = null;
+        CancelAddedToastTimer();
     }
 
     private async Task ApplyScanAsync(string code)
@@ -1181,7 +1503,8 @@
                 {
                     var candidate = result.Candidates[0];
                     AppendToCart(cartItems, candidate, 1m);
-                    justAdded = candidate.Name;
+                    SyncAutoPaid();
+                    ShowAddedToast(candidate.Name);
                     searchQuery = "";
                     ApplyFilter();
                     StateHasChanged();
@@ -1199,7 +1522,8 @@
         // تطابق ناجح لا يمسّ الاستثناءات المعلّقة الأخرى؛ كل استثناء يُحلّ من لوحته.
         var product = result.Product!;
         AppendToCart(cartItems, product, 1m);
-        justAdded = product.Name;
+        SyncAutoPaid();
+        ShowAddedToast(product.Name);
         searchQuery = "";
         ApplyFilter();
         StateHasChanged();
@@ -1226,9 +1550,10 @@
     private async Task AddToCart(Wizz.Application.DTOs.ProductDto product)
     {
         AppendToCart(cartItems, product, 1m);
+        SyncAutoPaid();
 
         // نُبقي شبكة المنتجات ظاهرة بعد الإضافة — لا تُفرَّغ ولا تختفي
-        justAdded = product.Name;
+        ShowAddedToast(product.Name);
         searchQuery = "";
         ApplyFilter();
         StateHasChanged();
@@ -1303,6 +1628,7 @@
             added++;
         }
 
+        SyncAutoPaid();
         ocrDraftLines = null;
         ocrNeedsMergeDecision = false;
         ocrUnmatchedLines = unmatched.Count > 0 ? unmatched : null;
@@ -1328,6 +1654,7 @@
             OcrAliases.Remember(suggestion.Line.Name, suggestion.Product.Name);
             ocrUnmatchedLines = ocrUnmatchedLines?.Where(l => !ReferenceEquals(l, suggestion.Line)).ToArray();
             ocrNearSuggestions = ocrNearSuggestions.Where(s => !ReferenceEquals(s, suggestion.Line)).ToArray();
+            SyncAutoPaid();
             ocrApplyMessage = $"أُضيف {suggestion.Product.Name} بكمية {suggestion.Line.Quantity:0.##} بعد موافقتك، وتعلّمنا الاسم محليًا للمرة القادمة.";
         }
         StateHasChanged();
@@ -1376,7 +1703,62 @@
 
         item.UnitPrice = item.IsWholesale ? item.WholesalePrice : item.RetailPrice;
         item.LineTotal = Math.Round(item.Quantity * item.UnitPrice, 2, MidpointRounding.AwayFromZero);
+        SyncAutoPaid();
         await SaveDraftAsync();
+    }
+
+    /// <summary>زيادة كمية سطر في السلة بمقدار 1 مع إعادة حساب الإجمالي والمبلغ المدفوع التلقائي.</summary>
+    private async Task IncrementCartLineAsync(CartItem item)
+    {
+        await SetCartLineQuantityAsync(item, item.Quantity + 1m);
+    }
+
+    /// <summary>إنقاص كمية سطر بمقدار 1، ويُحذف السطر إذا وصلت الكمية إلى الصفر.</summary>
+    private async Task DecrementCartLineAsync(CartItem item)
+    {
+        var next = item.Quantity - 1m;
+        if (next <= 0m)
+        {
+            await RemoveFromCart(item);
+            return;
+        }
+
+        await SetCartLineQuantityAsync(item, next);
+    }
+
+    private async Task SetCartLineQuantityAsync(CartItem item, decimal quantity)
+    {
+        if (!cartItems.Contains(item))
+        {
+            return;
+        }
+
+        item.Quantity = quantity > 0 ? quantity : 0.001m;
+        item.UnitPrice = item.IsWholesale ? item.WholesalePrice : item.RetailPrice;
+        item.LineTotal = Math.Round(item.Quantity * item.UnitPrice, 2, MidpointRounding.AwayFromZero);
+        SyncAutoPaid();
+        StateHasChanged();
+        await SaveDraftAsync();
+    }
+
+    /// <summary>زر + على بطاقة المنتج: يزيد السطر القائم أو يضيف المنتج إذا لم يكن في السلة.</summary>
+    private async Task IncrementProductInCartAsync(Wizz.Application.DTOs.ProductDto product)
+    {
+        var line = FindCartLineForProduct(product.Id);
+        if (line is null)
+        {
+            await AddToCart(product);
+            return;
+        }
+
+        await SetCartLineQuantityAsync(line, line.Quantity + 1m);
+    }
+
+    /// <summary>اختصار طريقة الدفع: نقدي يملأ المبلغ المدفوع بالإجمالي، وآجل يطبّق سلوك الدين القائم.</summary>
+    private async Task SelectPaymentMethodAsync(int method)
+    {
+        paymentMethod = method is >= 0 and <= 4 ? method : 0;
+        await OnPaymentMethodChanged();
     }
 
     /// <summary>تغيير فئة السعر (تجزئة/جملة) مع إبقاء القيمة المختارة ظاهرة في القائمة.</summary>
@@ -1389,6 +1771,7 @@
     private async Task RemoveFromCart(CartItem item)
     {
         cartItems.Remove(item);
+        SyncAutoPaid();
         StateHasChanged();
         await SaveDraftAsync();
     }
@@ -1399,9 +1782,14 @@
         {
             paidAmount = 0;
         }
-        else if (paidAmount < Total)
+        else
         {
             paidAmount = Total;
+        }
+
+        if (paymentMethod != 0)
+        {
+            cashTenderedAmount = null;
         }
 
         if (paymentMethod != 2)
@@ -1420,12 +1808,14 @@
         cartItems.Clear();
         discount = 0;
         paidAmount = 0;
+        cashTenderedAmount = null;
+        clearCartConfirmPending = false;
         paymentMethod = 0;
         dueDate = DateTime.Today.AddDays(30);
         customerName = null;
         showCustomerSuggestions = false;
         customerSuggestionIndex = -1;
-        justAdded = null;
+        ClearAddedToast();
         searchQuery = "";
         scanExceptions.Clear();
         exceptionsOnly = false;
@@ -1695,6 +2085,10 @@
             paymentMethod = draft.PaymentMethod is >= 0 and <= 4 ? draft.PaymentMethod : 0;
             dueDate = draft.DueDate == default ? DateTime.Today.AddDays(30) : draft.DueDate;
             customerName = draft.CustomerName;
+            if (paymentMethod != 2 && paidAmount <= 0)
+            {
+                paidAmount = Total;
+            }
             draftSkippedCount = skipped;
             draftRestored = true;
             ApplyFilter();

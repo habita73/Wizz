@@ -1,23 +1,27 @@
 ﻿@using System.Security.Claims
+@using Microsoft.AspNetCore.Components
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Nav
 
-<div class="page">
-    <input type="checkbox" id="wizz-nav-toggle" class="wizz-nav-toggle" title="القائمة" aria-label="فتح القائمة" />
-    <label for="wizz-nav-toggle" class="wizz-nav-toggle-button" title="القائمة" aria-label="القائمة">
+<a class="skip-link" href="#wizz-main-content">تخطَّ إلى المحتوى الرئيسي</a>
+<div class="page @(IsPosRoute ? "wizz-pos-route" : null)">
+    <button type="button" id="wizz-nav-toggle" class="wizz-nav-toggle-button" title="القائمة"
+            aria-label="فتح القائمة" aria-controls="wizz-sidebar" aria-expanded="false" data-wizz-nav-toggle>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <line x1="4" y1="7" x2="20" y2="7" />
             <line x1="4" y1="12" x2="20" y2="12" />
             <line x1="4" y1="17" x2="20" y2="17" />
         </svg>
-    </label>
-    <label for="wizz-nav-toggle" class="wizz-nav-backdrop" aria-hidden="true"></label>
+    </button>
+    <div class="wizz-nav-backdrop" data-wizz-nav-close aria-hidden="true"></div>
 
-    <div class="sidebar">
+    <div class="sidebar" id="wizz-sidebar">
         <NavMenu />
     </div>
 
-    <main>
-        <div class="top-row px-4">
+    <div class="main-column">
+        <header class="top-row px-4">
             <span class="app-status" title="وضع محلي">
                 <span class="status-dot"></span>
                 <span class="app-status-text">وضع محلي</span>
@@ -53,15 +57,104 @@
                     <span class="app-user">زائر</span>
                 </NotAuthorized>
             </AuthorizeView>
-        </div>
+        </header>
 
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
+        <main id="wizz-main-content" tabindex="-1">
+            <article class="content px-4">
+                @Body
+            </article>
+        </main>
+    </div>
+
+    @* شريط التنقل السفلي للهاتف: يظهر على الشاشات الضيقة فقط، ويُخفى في صفحة «بيع جديد»
+       لأن لها شريط سلة وإتمام خاصًا بها. الأصناف تتبع نفس سياسات الصلاحيات المستخدمة في القائمة الجانبية،
+       وزر «المزيد» يستخدم نفس آلية فتح الدرج في nav.js عبر السمة data-wizz-nav-toggle. *@
+    <AuthorizeView>
+        <Authorized Context="mobileNav">
+            <nav class="wizz-bottom-nav" aria-label="التنقل السريع للهاتف">
+                <NavLink class="wizz-bottom-nav-item" href="" Match="NavLinkMatch.All" aria-label="الرئيسية">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+                        <polyline points="9 22 9 12 15 12 15 22" />
+                    </svg>
+                    <span class="wizz-bottom-nav-label">الرئيسية</span>
+                </NavLink>
+
+                <AuthorizeView Policy="@PermissionPolicy.CreateSale">
+                    <Authorized Context="saleNav">
+                        <NavLink class="wizz-bottom-nav-item wizz-bottom-nav-sale" href="sales/new" aria-label="بيع جديد">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="9" cy="20" r="1.4" />
+                                <circle cx="18" cy="20" r="1.4" />
+                                <path d="M2 3h2.5l2.2 11.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.5-1.2L20 7H5" />
+                                <line x1="12" y1="9" x2="12" y2="13" />
+                                <line x1="10" y1="11" x2="14" y2="11" />
+                            </svg>
+                            <span class="wizz-bottom-nav-label">بيع جديد</span>
+                        </NavLink>
+                    </Authorized>
+                </AuthorizeView>
+
+                <AuthorizeView Policy="@PermissionPolicy.ViewProducts">
+                    <Authorized Context="productsNav">
+                        <NavLink class="wizz-bottom-nav-item" href="products" aria-label="المنتجات">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                                <line x1="12" y1="22.08" x2="12" y2="12" />
+                            </svg>
+                            <span class="wizz-bottom-nav-label">المنتجات</span>
+                        </NavLink>
+                    </Authorized>
+                    <NotAuthorized Context="productsFallback">
+                        <AuthorizeView Policy="@PermissionPolicy.ViewReports">
+                            <Authorized Context="reportsNav">
+                                <NavLink class="wizz-bottom-nav-item" href="reports" aria-label="التقارير">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <line x1="18" y1="20" x2="18" y2="9" />
+                                        <line x1="12" y1="20" x2="12" y2="4" />
+                                        <line x1="6" y1="20" x2="6" y2="14" />
+                                    </svg>
+                                    <span class="wizz-bottom-nav-label">التقارير</span>
+                                </NavLink>
+                            </Authorized>
+                            <NotAuthorized Context="reportsFallback">
+                                <NavLink class="wizz-bottom-nav-item" href="debts" aria-label="الديون">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="2" y="6" width="20" height="12" rx="2" />
+                                        <circle cx="12" cy="12" r="2" />
+                                        <path d="M6 12h.01M18 12h.01" />
+                                    </svg>
+                                    <span class="wizz-bottom-nav-label">الديون</span>
+                                </NavLink>
+                            </NotAuthorized>
+                        </AuthorizeView>
+                    </NotAuthorized>
+                </AuthorizeView>
+
+                <button type="button"
+                        class="wizz-bottom-nav-item wizz-bottom-nav-more"
+                        data-wizz-nav-toggle
+                        data-wizz-nav-label-closed="المزيد — فتح القائمة"
+                        data-wizz-nav-label-open="إغلاق القائمة"
+                        title="المزيد — فتح القائمة"
+                        aria-label="المزيد — فتح القائمة"
+                        aria-controls="wizz-sidebar"
+                        aria-expanded="false">
+                    <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
+                        <circle cx="5" cy="12" r="1.7" />
+                        <circle cx="12" cy="12" r="1.7" />
+                        <circle cx="19" cy="12" r="1.7" />
+                    </svg>
+                    <span class="wizz-bottom-nav-label">المزيد</span>
+                </button>
+            </nav>
+        </Authorized>
+    </AuthorizeView>
 </div>
 
 <QuickSettingsPanel />
+<FirstRunSetup />
 
 @* جزيرة تفاعلية مستقلة: التخطيط نفسه يُرسم ثابتًا، وهذا المكوّن يسمع القراءات الخارجية. *@
 <ExternalScanRelay @rendermode="InteractiveServer" />
@@ -72,7 +165,119 @@
     <span class="dismiss">×</span>
 </div>
 
+@* مزامنة بسيطة (مرة واحدة) بين حالة الدرج الجانبي في nav.js وزر «المزيد» في الشريط السفلي:
+   nav.js يضبط aria-expanded على أول زر فقط، وهذا السكربت يزامن بقية الأزرار ويمنع بقاء الشريط
+   السفلي ظاهرًا في صفحة «بيع جديد» لو تغيّر المسار دون إعادة رسم التخطيط. *@
+<script>
+    (function () {
+        if (window.wizzMobileNavSync) return;
+        window.wizzMobileNavSync = true;
+
+        var setAttr = function (el, name, value) {
+            if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+        };
+
+        var sync = function () {
+            var page = document.querySelector('.page');
+            if (!page) return;
+
+            var isOpen = page.classList.contains('nav-open');
+            var isPos = /\/sales\/new\/?$/i.test(window.location.pathname || '');
+            if (page.classList.contains('wizz-pos-route') !== isPos) {
+                page.classList.toggle('wizz-pos-route', isPos);
+            }
+
+            var extras = document.querySelectorAll('[data-wizz-nav-toggle]:not(#wizz-nav-toggle)');
+            for (var i = 0; i !== extras.length; i++) {
+                var btn = extras[i];
+                var closedLabel = btn.getAttribute('data-wizz-nav-label-closed') || 'فتح القائمة';
+                var openLabel = btn.getAttribute('data-wizz-nav-label-open') || 'إغلاق القائمة';
+                setAttr(btn, 'aria-expanded', isOpen ? 'true' : 'false');
+                setAttr(btn, 'aria-label', isOpen ? openLabel : closedLabel);
+                setAttr(btn, 'title', isOpen ? openLabel : closedLabel);
+            }
+        };
+
+        var scheduleSync = function () { window.setTimeout(sync, 0); };
+        document.addEventListener('click', scheduleSync);
+        document.addEventListener('keyup', function (event) {
+            if (event.key === 'Escape') scheduleSync();
+        });
+        window.addEventListener('popstate', scheduleSync);
+        window.addEventListener('resize', scheduleSync);
+
+        if (typeof MutationObserver === 'function') {
+            new MutationObserver(sync).observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ['class'],
+                childList: true,
+                subtree: true
+            });
+        }
+
+        sync();
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', sync);
+        }
+    })();
+</script>
+
 @code {
+    private bool IsPosRoute { get; set; }
+
+    protected override void OnInitialized()
+    {
+        IsPosRoute = ComputeIsPosRoute(Nav.Uri);
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    protected override void OnParametersSet()
+    {
+        IsPosRoute = ComputeIsPosRoute(Nav.Uri);
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        var next = ComputeIsPosRoute(e.Location);
+        if (next == IsPosRoute)
+        {
+            return;
+        }
+
+        IsPosRoute = next;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static bool ComputeIsPosRoute(string? uri)
+    {
+        if (string.IsNullOrWhiteSpace(uri))
+        {
+            return false;
+        }
+
+        string path;
+        if (Uri.TryCreate(uri, UriKind.Absolute, out var absolute))
+        {
+            path = absolute.AbsolutePath;
+        }
+        else
+        {
+            path = uri.Split('?', '#')[0];
+        }
+
+        if (!path.StartsWith('/'))
+        {
+            path = "/" + path;
+        }
+
+        return path.TrimEnd('/').EndsWith("/sales/new", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+
     private static string RoleText(string? role) => role switch
     {
         nameof(UserRole.Admin) => "مدير نظام",

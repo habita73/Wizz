@@ -1,0 +1,256 @@
+/* ux-pos — تحسينات سرعة نقطة البيع (حزمة 1: شريط السلة، أزرار الكمية، اختصارات الدفع) */
+
+/* ============================================================
+   1) بطاقات المنتجات + أزرار الكمية السريعة (أهداف لمس 44px)
+   ============================================================ */
+.product-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  height: 100%;
+  min-width: 0;
+}
+
+/* البطاقة تتمدد داخل البلاطة وأزرار الكمية تأخذ صفها أسفلها بلا قص */
+.product-tile > .product-card.h-100 {
+  flex: 1 1 auto;
+  height: auto !important;
+  min-width: 0;
+}
+
+.product-tile.is-in-cart .product-card {
+  border-color: var(--wizz-primary) !important;
+  box-shadow: inset 0 0 0 1px var(--wizz-primary-light);
+}
+
+.product-quick-controls {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem 2.75rem;
+  align-items: center;
+  gap: 0.1rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.wizz-qty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border-radius: var(--wizz-radius-sm, 8px);
+  font-weight: 700;
+  line-height: 1;
+  touch-action: manipulation;
+}
+
+.product-qty-value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wizz-text);
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  .product-quick-controls {
+    gap: 0;
+  }
+
+  .product-qty-value {
+    font-size: 0.85rem;
+  }
+}
+
+/* ============================================================
+   2) أزرار الكمية داخل سطور السلة
+   ============================================================ */
+.cart-qty-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+
+.sale-cart-table .cart-qty-control .form-control {
+  flex: 0 0 auto;
+  width: 4.5rem !important;
+  max-width: 4.5rem !important;
+  min-width: 0;
+}
+
+/* ============================================================
+   3) تأكيد الإضافة القصير (توست لا يسلب التركيز)
+   ============================================================ */
+.wizz-pos-toast {
+  position: fixed;
+  top: 4.25rem;
+  left: 50%;
+  z-index: 1055;
+  width: max-content;
+  max-width: min(24rem, calc(100vw - 2rem));
+  margin: 0 !important;
+  background: var(--wizz-success-light);
+  border-color: var(--wizz-success);
+  color: var(--wizz-text);
+  box-shadow: var(--wizz-shadow);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: wizz-pos-toast-in 0.18s ease-out;
+}
+
+.wizz-pos-toast > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wizz-pos-toast .wizz-icon {
+  flex: 0 0 auto;
+  color: var(--wizz-success-ink);
+}
+
+@keyframes wizz-pos-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -0.4rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* ============================================================
+   4) اختصارات طريقة الدفع (نقدي / آجل)
+   ============================================================ */
+.wizz-payment-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.wizz-payment-shortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  font-weight: 700;
+}
+
+.wizz-payment-shortcut[aria-pressed="true" i] {
+  box-shadow: 0 0 0 2px var(--wizz-surface), 0 0 0 4px var(--wizz-primary);
+}
+
+.wizz-payment-shortcut:focus-visible {
+  outline: 3px solid var(--wizz-primary);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   5) شريط السلة السفلي الثابت على الهاتف
+   ============================================================ */
+@media (max-width: 767.98px) {
+  /* مساحة سفلية تمنع الشريط من تغطية آخر عنصر أو زر الإتمام بشكل دائم */
+  .content:has(.mobile-cart-bar) {
+    padding-bottom: calc(11rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .sale-payment-card,
+  .sale-cart-table {
+    scroll-margin-bottom: 10rem;
+  }
+
+  .mobile-cart-bar.wizz-mobile-cart-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+    padding: 0.55rem 0.9rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
+    background: var(--wizz-surface);
+    border-top: 1px solid var(--wizz-border);
+    color: var(--wizz-text);
+    box-shadow: 0 -8px 22px -14px rgba(15, 23, 42, 0.45);
+    transition: transform 0.18s ease, opacity 0.18s ease, visibility 0.18s ease;
+  }
+
+  /* عند التركيز على حقل إدخال/اختيار (خصوصاً مع لوحة المفاتيح الافتراضية)
+     ينسحب الشريط مؤقتاً كي لا يغطي الحقل المركّز عليه. البحث مستثنى لأنه أعلى الصفحة. */
+  body:has(input:not([type="checkbox"]):not([type="radio"]):not(#sale-search):focus, select:focus, textarea:focus) .mobile-cart-bar.wizz-mobile-cart-bar {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(110%);
+  }
+
+  .wizz-mobile-cart-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .wizz-mobile-cart-count {
+    color: var(--wizz-text-secondary);
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .wizz-mobile-cart-total {
+    color: var(--wizz-text);
+    font-size: 1.1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .wizz-mobile-cart-reason {
+    overflow-wrap: anywhere;
+    color: var(--wizz-danger-ink, var(--wizz-danger));
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .wizz-mobile-cart-actions {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .wizz-mobile-pay-link {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    white-space: nowrap;
+  }
+
+  .wizz-mobile-complete-btn {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .table.wizz-stack td > .cart-qty-control {
+    margin-inline-start: auto;
+  }
+}

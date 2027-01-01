@@ -17,25 +17,26 @@
 @inject IJSRuntime JS
 @using System.Globalization
 
-<h2 class="d-flex align-items-center gap-2">
+<PageTitle>المبيعات — Wizz</PageTitle>
+<h1 class="h2 d-flex align-items-center gap-2">
     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
         <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .49.598l-1 5a.5.5 0 0 1-.465.401l-9.397.472L4.415 11H13a.5.5 0 0 1 0 1H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M3.102 4l.84 4.479 9.144-.459L13.89 4zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2" />
     </svg>
     المبيعات
-</h2>
+</h1>
 
 <div class="row mb-3 g-2">
     <div class="col-md-4">
-        <label class="form-label small mb-1">من تاريخ</label>
-        <input type="date" class="form-control" @bind="fromDate" @bind:after="Reload" />
+        <label class="form-label small mb-1" for="history-from-date">من تاريخ</label>
+        <input id="history-from-date" type="date" class="form-control" @bind="fromDate" @bind:after="Reload" />
     </div>
     <div class="col-md-4">
-        <label class="form-label small mb-1">إلى تاريخ</label>
-        <input type="date" class="form-control" @bind="toDate" @bind:after="Reload" />
+        <label class="form-label small mb-1" for="history-to-date">إلى تاريخ</label>
+        <input id="history-to-date" type="date" class="form-control" @bind="toDate" @bind:after="Reload" />
     </div>
     <div class="col-md-4">
-        <label class="form-label small mb-1">الحالة</label>
-        <select class="form-select" @bind="statusFilter" @bind:after="Reload">
+        <label class="form-label small mb-1" for="history-status">الحالة</label>
+        <select id="history-status" class="form-select" @bind="statusFilter" @bind:after="Reload">
             <option value="">كل الحالات</option>
             <option value="0">قيد الإنشاء</option>
             <option value="1">مكتملة</option>
@@ -46,9 +47,9 @@
 </div>
 <div class="row mb-3 g-2">
     <div class="col-md-6">
-        <label class="form-label small mb-1">بحث برقم البيع أو التاريخ أو الكاشير أو المبلغ</label>
+        <label class="form-label small mb-1" for="history-search">بحث برقم البيع أو التاريخ أو الكاشير أو المبلغ</label>
         <div class="input-group">
-            <input type="search" class="form-control" placeholder="مثال: 6726FBC0 أو 2026-11-28 أو 1022.47"
+            <input id="history-search" type="search" class="form-control" placeholder="مثال: 6726FBC0 أو 2026-11-28 أو 1022.47"
                    @bind="searchTerm" @bind:event="oninput" @bind:after="Reload" />
             @if (!string.IsNullOrWhiteSpace(searchTerm))
             {
@@ -65,7 +66,7 @@
             </svg>
             بيع جديد
         </a>
-        <button class="btn btn-outline-secondary w-100 d-inline-flex align-items-center justify-content-center gap-1" @onclick="Reload">
+        <button type="button" class="btn btn-outline-secondary w-100 d-inline-flex align-items-center justify-content-center gap-1" @onclick="Reload">
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
                 <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z" />
                 <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466" />
@@ -82,7 +83,7 @@
 else
 {
     <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
+        <table class="table table-striped table-hover align-middle wizz-stack" aria-label="قائمة المبيعات">
             <thead class="table-dark">
                 <tr>
                     <th>الرقم</th>
@@ -101,49 +102,59 @@ else
                 @foreach (var sale in sales)
                 {
                     <tr class="@(sale.Status == SaleStatus.Cancelled ? "table-danger" : sale.Status == SaleStatus.Corrected ? "table-warning" : "")">
-                        <td class="font-monospace">@sale.Id.ToString("N")[..8].ToUpperInvariant()</td>
-                        <td>@sale.SaleDate.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
-                        <td>
+                        <td data-label="الرقم" class="font-monospace">@sale.Id.ToString("N")[..8].ToUpperInvariant()</td>
+                        <td data-label="التاريخ" dir="ltr">@sale.SaleDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td data-label="الحالة">
                             <span class="badge @GetStatusBadge(sale.Status)">@GetStatusText(sale.Status)</span>
                         </td>
-                        <td class="text-center">@sale.Items.Count</td>
-                        <td class="text-end fw-bold">@sale.Total.ToString("N2") د.ج</td>
-                        <td class="text-end">@sale.Paid.ToString("N2") د.ج</td>
-                        <td class="text-end @(sale.Remaining > 0 ? "text-danger" : "text-success") fw-bold">@sale.Remaining.ToString("N2") د.ج</td>
-                        <td>@GetPaymentMethodText(sale.PaymentMethod)</td>
-                        <td>@GetCashierName(sale.CashierId)</td>
-                        <td class="text-end">
-                            <div class="btn-group btn-group-sm wizz-table-actions">
-                                <button class="btn btn-outline-primary" @onclick="() => ViewReceipt(sale.Id)" title="عرض الإيصال">
-                                    <WizzIcon Icon="eye" Size="16" Title="عرض الإيصال" />
+                        <td data-label="الأصناف" class="text-center">@sale.Items.Count</td>
+                        <td data-label="الإجمالي" class="text-end fw-bold">@sale.Total.ToString("N2") د.ج</td>
+                        <td data-label="المدفوع" class="text-end">@sale.Paid.ToString("N2") د.ج</td>
+                        <td data-label="المتبقي" class="text-end @(sale.Remaining > 0 ? "text-danger" : "text-success") fw-bold">@sale.Remaining.ToString("N2") د.ج</td>
+                        <td data-label="طريقة الدفع">@GetPaymentMethodText(sale.PaymentMethod)</td>
+                        <td data-label="الكاشير">@GetCashierName(sale.CashierId)</td>
+                        <td class="wizz-cell-actions">
+                            <div class="wizz-actions">
+                                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => ViewReceipt(sale.Id)" title="عرض الإيصال">
+                                    <WizzIcon Icon="eye" Size="16" />
+                                    <span>عرض</span>
                                 </button>
-                                <button class="btn btn-outline-secondary" @onclick="() => PrintReceipt(sale.Id)" title="طباعة">
-                                    <WizzIcon Icon="printer" Size="16" Title="طباعة" />
-                                </button>
-                                @if (sale.Status == SaleStatus.Completed)
-                                {
-                                    <AuthorizeView Policy="@PermissionPolicy.ModifySale">
-                                        <Authorized>
-                                            <button class="btn btn-outline-warning" @onclick="() => ModifySale(sale.Id)" title="تعديل">
-                                                <WizzIcon Icon="edit" Size="16" Title="تعديل" />
-                                            </button>
-                                        </Authorized>
-                                    </AuthorizeView>
-                                    <AuthorizeView Policy="@PermissionPolicy.CancelSale">
-                                        <Authorized>
-                                            <button class="btn btn-outline-danger" @onclick="() => OpenCancelSale(sale.Id)" title="إلغاء">
-                                                <WizzIcon Icon="ban" Size="16" Title="إلغاء" />
-                                            </button>
-                                        </Authorized>
-                                    </AuthorizeView>
-                                    <AuthorizeView Policy="@PermissionPolicy.ModifySale">
-                                        <Authorized>
-                                            <button class="btn btn-outline-info" @onclick="() => OpenSalesReturn(sale)" title="مرتجع (إرجاع أصناف إلى المخزون)">
-                                                <WizzIcon Icon="undo" Size="16" Title="مرتجع" />
-                                            </button>
-                                        </Authorized>
-                                    </AuthorizeView>
-                                }
+                                <details class="wizz-overflow">
+                                    <summary class="btn btn-sm btn-outline-secondary" aria-label="@($"إجراءات أخرى للبيع {sale.Id.ToString("N")[..8].ToUpperInvariant()}")" title="إجراءات أخرى">⋯</summary>
+                                    <div class="wizz-overflow-menu">
+                                        <button type="button" class="wizz-overflow-item" @onclick="() => PrintReceipt(sale.Id)" title="طباعة">
+                                            <WizzIcon Icon="printer" Size="16" />
+                                            <span>طباعة</span>
+                                        </button>
+                                        @if (sale.Status == SaleStatus.Completed)
+                                        {
+                                            <AuthorizeView Policy="@PermissionPolicy.ModifySale">
+                                                <Authorized>
+                                                    <button type="button" class="wizz-overflow-item" @onclick="() => ModifySale(sale.Id)" title="تعديل">
+                                                        <WizzIcon Icon="edit" Size="16" />
+                                                        <span>تعديل البيع</span>
+                                                    </button>
+                                                </Authorized>
+                                            </AuthorizeView>
+                                            <AuthorizeView Policy="@PermissionPolicy.ModifySale">
+                                                <Authorized>
+                                                    <button type="button" class="wizz-overflow-item" @onclick="() => OpenSalesReturn(sale)" title="مرتجع (إرجاع أصناف إلى المخزون)">
+                                                        <WizzIcon Icon="undo" Size="16" />
+                                                        <span>مرتجع</span>
+                                                    </button>
+                                                </Authorized>
+                                            </AuthorizeView>
+                                            <AuthorizeView Policy="@PermissionPolicy.CancelSale">
+                                                <Authorized>
+                                                    <button type="button" class="wizz-overflow-item text-danger" @onclick="() => OpenCancelSale(sale.Id)" title="إلغاء">
+                                                        <WizzIcon Icon="ban" Size="16" />
+                                                        <span>إلغاء البيع</span>
+                                                    </button>
+                                                </Authorized>
+                                            </AuthorizeView>
+                                        }
+                                    </div>
+                                </details>
                             </div>
                         </td>
                     </tr>
@@ -167,12 +178,12 @@ else
 
 @if (modifyingSaleId.HasValue && saleBeingModified != null && editLines.Count > 0)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="modify-sale-title">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">تحرير البيع بالكامل — @saleBeingModified.Id.ToString("N")[..8].ToUpperInvariant()</h5>
-                    <button type="button" class="btn-close" @onclick="CloseModifySale"></button>
+                    <h5 class="modal-title" id="modify-sale-title">تحرير البيع بالكامل — @saleBeingModified.Id.ToString("N")[..8].ToUpperInvariant()</h5>
+                    <button type="button" class="btn-close" aria-label="إغلاق" @onclick="CloseModifySale"></button>
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-info small mb-3">
@@ -180,8 +191,8 @@ else
                     </div>
                     <div class="row mb-3">
                         <div class="col-md-4">
-                            <label class="form-label">طريقة الدفع</label>
-                            <select class="form-select" @bind="editPaymentMethodString">
+                            <label class="form-label" for="edit-payment-method">طريقة الدفع</label>
+                            <select id="edit-payment-method" class="form-select" @bind="editPaymentMethodString">
                                 <option value="0">نقدي</option>
                                 <option value="1">بطاقة</option>
                                 <option value="2">آجل</option>
@@ -190,33 +201,33 @@ else
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">الخصم</label>
-                            <input type="text" class="form-control" @bind="editDiscountString" />
+                            <label class="form-label" for="edit-discount">الخصم</label>
+                            <input id="edit-discount" type="text" inputmode="decimal" class="form-control" @bind="editDiscountString" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">المبلغ المدفوع</label>
-                            <input type="text" class="form-control" @bind="editPaidString" />
+                            <label class="form-label" for="edit-paid">المبلغ المدفوع</label>
+                            <input id="edit-paid" type="text" inputmode="decimal" class="form-control" @bind="editPaidString" />
                         </div>
                     </div>
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label class="form-label">تاريخ الاستحقاق (للبيع الآجل)</label>
-                            <input type="text" class="form-control" @bind="editDueDateString" placeholder="YYYY-MM-DD" />
+                            <label class="form-label" for="edit-due-date">تاريخ الاستحقاق (للبيع الآجل)</label>
+                            <input id="edit-due-date" type="text" class="form-control" dir="ltr" @bind="editDueDateString" placeholder="YYYY-MM-DD" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">البيع آجل</label>
-                            <div class="form-check mt-4">
-                                <input class="form-check-input" type="checkbox" @bind="editIsCreditSale" />
-                                <label class="form-check-label">نعم، بيع آجل</label>
+                            <span class="form-label d-block">البيع آجل</span>
+                            <div class="form-check mt-2">
+                                <input id="edit-is-credit" class="form-check-input" type="checkbox" @bind="editIsCreditSale" />
+                                <label class="form-check-label" for="edit-is-credit">نعم، بيع آجل</label>
                             </div>
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">سبب التعديل <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" @bind="modificationReason" placeholder="سبب التعديل يُحفظ في سجل البيع" />
+                        <label class="form-label" for="edit-reason">سبب التعديل <span class="text-danger">*</span></label>
+                        <input id="edit-reason" type="text" class="form-control" @bind="modificationReason" placeholder="سبب التعديل يُحفظ في سجل البيع" />
                     </div>
                     <div class="table-responsive mb-3">
-                        <table class="table table-sm table-bordered">
+                        <table class="table table-sm table-bordered" aria-label="أصناف البيع">
                             <thead class="table-light">
                                 <tr>
                                     <th>المنتج</th>
@@ -235,10 +246,12 @@ else
                                         <td class="text-center">@line.UnitSymbol</td>
                                         <td class="text-center">
                                             <input type="number" step="0.01" min="0" class="form-control form-control-sm text-center"
+                                                   aria-label="@($"كمية {line.ProductName}")"
                                                    @bind="editLines[i].Quantity" />
                                         </td>
                                         <td class="text-end">
                                             <input type="number" step="0.01" min="0" class="form-control form-control-sm text-end"
+                                                   aria-label="@($"سعر وحدة {line.ProductName}")"
                                                    @bind="editLines[i].UnitPrice" />
                                         </td>
                                         <td class="text-end fw-bold">@editLines[i].LineTotal.ToString("N2") د.ج</td>
@@ -265,18 +278,18 @@ else
 
 @if (cancellingSaleId.HasValue)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="cancel-sale-title">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">إلغاء البيع</h5>
-                    <button type="button" class="btn-close" @onclick="CloseCancelSale"></button>
+                    <h5 class="modal-title" id="cancel-sale-title">إلغاء البيع</h5>
+                    <button type="button" class="btn-close" aria-label="إغلاق" @onclick="CloseCancelSale"></button>
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-warning small">سيُلغى البيع ويُعاد المخزون تلقائياً مع تسجيل حركة الإلغاء.</div>
                     <div class="mb-3">
-                        <label class="form-label">سبب الإلغاء <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" @bind="cancellationReason" placeholder="أدخل سبب الإلغاء" />
+                        <label class="form-label" for="cancel-reason">سبب الإلغاء <span class="text-danger">*</span></label>
+                        <input id="cancel-reason" type="text" class="form-control" @bind="cancellationReason" placeholder="أدخل سبب الإلغاء" />
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -293,11 +306,11 @@ else
 
 @if (returningSaleId.HasValue && saleBeingReturned != null)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="sales-return-title">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">
+                    <h5 class="modal-title" id="sales-return-title">
                         @if (completedReturn is not null)
                         {
                             <span>تم تسجيل المرتجع — @completedReturn.ReturnNumber</span>
@@ -307,7 +320,7 @@ else
                             <span>مرتجع البيع — @returningSaleId.Value.ToString("N")[..8].ToUpperInvariant()</span>
                         }
                     </h5>
-                    <button type="button" class="btn-close" @onclick="CloseSalesReturn"></button>
+                    <button type="button" class="btn-close" aria-label="إغلاق" @onclick="CloseSalesReturn"></button>
                 </div>
                 <div class="modal-body">
                     @if (completedReturn is not null)
@@ -318,7 +331,7 @@ else
                         </div>
                         <div class="mb-2 small text-muted">
                             البيع الأصلي: <span class="font-monospace">@completedReturn.SaleNumber</span>
-                            — التاريخ: <span dir="ltr" class="d-inline-block">@completedReturn.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                            — التاريخ: <span dir="ltr" class="d-inline-block">@completedReturn.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
                         </div>
                         <table class="table table-sm table-bordered align-middle mb-2">
                             <thead class="table-light">
@@ -375,6 +388,7 @@ else
                                                 <td class="text-center">@returnLine.SoldQuantity.ToString("0.###")</td>
                                                 <td class="text-center" style="max-width: 9rem;">
                                                     <input id="return-qty-@i" type="number" step="0.001" min="0" max="@returnLine.SoldQuantity"
+                                                           aria-label="@($"الكمية المرتجعة من {returnLine.ProductName}")"
                                                            class="form-control form-control-sm text-center" @bind="returnLine.Quantity" />
                                                 </td>
                                             </tr>
@@ -383,7 +397,7 @@ else
                                 </table>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label">سبب المرتجع <span class="text-danger">*</span></label>
+                                <label class="form-label" for="return-reason">سبب المرتجع <span class="text-danger">*</span></label>
                                 <input id="return-reason" type="text" class="form-control" placeholder="مثال: الزبون أرجع المنتج" @bind="returnReason" />
                             </div>
                         }
@@ -415,12 +429,12 @@ else
 
 @if (receipt != null)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="sale-receipt-title">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">إيصال @receipt.SaleNumber</h5>
-                    <button type="button" class="btn-close" @onclick="() => receipt = null"></button>
+                    <h5 class="modal-title" id="sale-receipt-title">إيصال @receipt.SaleNumber</h5>
+                    <button type="button" class="btn-close" aria-label="إغلاق" @onclick="() => receipt = null"></button>
                 </div>
                 <div class="modal-body">
                     <div class="text-center mb-2">
@@ -429,7 +443,7 @@ else
                         <small class="text-muted">@receipt.Store.Phone</small>
                     </div>
                     <div class="d-flex justify-content-between small text-muted">
-                        <span>@receipt.SaleDate.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                        <span dir="ltr">@receipt.SaleDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
                         <span>@GetPaymentMethodText((Wizz.Domain.PaymentMethod)receipt.PaymentMethod)</span>
                     </div>
                     <hr />

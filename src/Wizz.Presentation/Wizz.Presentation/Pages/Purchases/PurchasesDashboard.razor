@@ -18,10 +18,11 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
-<h2 class="d-flex align-items-center gap-2">
+<PageTitle>المشتريات — Wizz</PageTitle>
+<h1 class="h2 d-flex align-items-center gap-2">
     <WizzIcon Icon="box" Size="24" />
     <span>المشتريات</span>
-</h2>
+</h1>
 
 @if (!string.IsNullOrWhiteSpace(errorMessage))
 {
@@ -43,7 +44,7 @@
             <div class="fw-bold">نص من مساعد قراءة المستندات — راجعه قبل التطبيق</div>
             <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ClearOcrDraft">إزالة النص</button>
         </div>
-        <textarea class="form-control" rows="4" readonly dir="rtl">@ocrDraftText</textarea>
+        <textarea class="form-control" rows="4" readonly dir="rtl" aria-label="نص مسودة القراءة من مساعد المستندات">@ocrDraftText</textarea>
         @if (ocrDraftLines is { Count: > 0 })
         {
             <div class="mt-2">
@@ -137,20 +138,20 @@
 @if (canViewCosts)
 {
 <div class="card mb-4">
-    <div class="card-header"><h5 class="mb-0">شراء جديد (مستند SHR)</h5></div>
+    <div class="card-header"><h2 class="h5 mb-0">شراء جديد — فاتورة شراء</h2></div>
     <div class="card-body">
         <div class="row g-3 mb-3">
             <div class="col-md-3">
-                <label class="form-label">تاريخ المستند</label>
-                <input type="date" class="form-control" @bind="documentDate" />
+                <label class="form-label" for="purchase-document-date">تاريخ المستند</label>
+                <input id="purchase-document-date" type="date" class="form-control" @bind="documentDate" />
             </div>
             <div class="col-md-4">
-                <label class="form-label">المورد (اختياري)</label>
-                <input class="form-control" @bind="supplierName" />
+                <label class="form-label" for="purchase-supplier-name">المورد (اختياري)</label>
+                <input id="purchase-supplier-name" class="form-control" @bind="supplierName" />
             </div>
             <div class="col-md-3">
-                <label class="form-label">رقم فاتورة المورد (اختياري)</label>
-                <input class="form-control" @bind="supplierInvoiceNumber" />
+                <label class="form-label" for="purchase-supplier-invoice">رقم فاتورة المورد (اختياري)</label>
+                <input id="purchase-supplier-invoice" class="form-control" @bind="supplierInvoiceNumber" />
             </div>
         </div>
 
@@ -181,18 +182,18 @@
             </div>
         </div>
 
-        <h6>الأصناف</h6>
+        <h3 class="h6">الأصناف</h3>
         <div class="table-responsive">
-            <table class="table table-sm">
+            <table class="table table-sm wizz-stack" aria-label="أصناف فاتورة الشراء">
                 <thead class="table-dark">
-                    <tr><th>المنتج</th><th>الوحدة</th><th class="text-end">الكمية</th><th class="text-end">سعر الوحدة</th><th class="text-end">الإجمالي</th><th></th></tr>
+                    <tr><th>المنتج</th><th>الوحدة</th><th class="text-end">الكمية</th><th class="text-end">سعر الوحدة</th><th class="text-end">الإجمالي</th><th><span class="visually-hidden">إجراءات</span></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var line in lines)
                     {
                         <tr>
-                            <td>
-                                <select class="form-select form-select-sm" data-testid="purchase-line-product" @bind="line.ProductId" @bind:after="() => OnProductChanged(line)">
+                            <td data-label="المنتج">
+                                <select class="form-select form-select-sm" aria-label="المنتج" data-testid="purchase-line-product" @bind="line.ProductId" @bind:after="() => OnProductChanged(line)">
                                     <option value="@Guid.Empty">— اختر منتجًا —</option>
                                     @foreach (var product in products)
                                     {
@@ -200,49 +201,49 @@
                                     }
                                 </select>
                             </td>
-                            <td>
-                                <select class="form-select form-select-sm" @bind="line.UnitId">
+                            <td data-label="الوحدة">
+                                <select class="form-select form-select-sm" aria-label="وحدة القياس" @bind="line.UnitId">
                                     @foreach (var unit in UnitsOf(line))
                                     {
                                         <option value="@unit.Id">@unit.Name</option>
                                     }
                                 </select>
                             </td>
-                            <td><input type="number" class="form-control form-control-sm" min="0.0001" step="0.0001" @bind="line.Quantity" /></td>
-                            <td><input type="number" class="form-control form-control-sm" min="0" step="0.01" @bind="line.UnitCost" /></td>
-                            <td class="text-end">@LineTotal(line).ToString("N2") د.ج</td>
-                            <td><button class="btn btn-sm btn-outline-danger" @onclick="() => lines.Remove(line)">حذف</button></td>
+                            <td data-label="الكمية"><input type="number" inputmode="decimal" aria-label="الكمية" class="form-control form-control-sm" min="0.0001" step="0.0001" @bind="line.Quantity" /></td>
+                            <td data-label="سعر الوحدة"><input type="number" inputmode="decimal" aria-label="سعر الوحدة" class="form-control form-control-sm" min="0" step="0.01" @bind="line.UnitCost" /></td>
+                            <td data-label="الإجمالي" class="text-end">@LineTotal(line).ToString("N2") د.ج</td>
+                            <td class="wizz-cell-actions"><button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => lines.Remove(line)">حذف</button></td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
 
-        <button class="btn btn-sm btn-outline-secondary mb-3" @onclick="AddLine">إضافة صنف</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary mb-3" @onclick="AddLine">إضافة صنف</button>
 
         <div class="d-flex justify-content-between align-items-center">
             <div class="fw-bold">الإجمالي الحي: @LiveTotal.ToString("N2") د.ج</div>
-            <button class="btn btn-primary" @onclick="SavePurchaseAsync">حفظ مستند الشراء</button>
+            <button type="button" class="btn btn-primary" @onclick="SavePurchaseAsync">حفظ مستند الشراء</button>
         </div>
         <div class="form-text">لا يُحتسب ربح أو تكلفة مبيعات؛ هذا الرقم هو إجمالي الشراء فقط. لا يمكن تعديل المستند بعد إنشائه.</div>
     </div>
 </div>
 }
 
-<h4>قائمة المشتريات</h4>
+<h2 class="h4">قائمة المشتريات</h2>
 <div class="row mb-3">
     <div class="col-md-4">
-        <label class="form-label">من تاريخ</label>
-        <input type="date" class="form-control" @bind="fromDate" @bind:after="LoadPurchasesAsync" />
+        <label class="form-label" for="purchases-from-date">من تاريخ</label>
+        <input id="purchases-from-date" type="date" class="form-control" @bind="fromDate" @bind:after="LoadPurchasesAsync" />
     </div>
     <div class="col-md-4">
-        <label class="form-label">إلى تاريخ</label>
-        <input type="date" class="form-control" @bind="toDate" @bind:after="LoadPurchasesAsync" />
+        <label class="form-label" for="purchases-to-date">إلى تاريخ</label>
+        <input id="purchases-to-date" type="date" class="form-control" @bind="toDate" @bind:after="LoadPurchasesAsync" />
     </div>
 </div>
 
 <div class="table-responsive">
-    <table class="table table-sm table-striped">
+    <table class="table table-sm table-striped" aria-label="قائمة مستندات الشراء">
         <thead class="table-dark">
             <tr>
                 <th>الرقم</th><th>التاريخ</th><th>المورد</th>
@@ -255,7 +256,7 @@
             {
                 <tr>
                     <td>@document.Number</td>
-                    <td>@document.DocumentDate.ToString("yyyy-MM-dd")</td>
+                    <td dir="ltr">@document.DocumentDate.ToString("dd/MM/yyyy")</td>
                     <td>@(document.SupplierName ?? "—")</td>
                     @if (canViewCosts) { <td class="text-end">@document.TotalCost.ToString("N2") د.ج</td> }
                     <td>
@@ -264,10 +265,10 @@
                         </span>
                     </td>
                     <td class="text-nowrap">
-                        <button class="btn btn-sm btn-outline-info" @onclick="() => ToggleDetails(document.Id)">تفاصيل</button>
+                        <button type="button" class="btn btn-sm btn-outline-info" @onclick="() => ToggleDetails(document.Id)" aria-expanded="@(selectedDocumentId == document.Id)">تفاصيل</button>
                         @if (!document.IsVoided)
                         {
-                            <button class="btn btn-sm btn-outline-danger" @onclick="() => BeginVoid(document.Id)">إلغاء</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => BeginVoid(document.Id)">إلغاء</button>
                         }
                     </td>
                 </tr>
@@ -312,11 +313,11 @@
                     <tr>
                         <td colspan="@(canViewCosts ? 6 : 5)">
                             <div class="p-2 border rounded">
-                                <label class="form-label">سبب الإلغاء (إلزامي)</label>
+                                <label class="form-label" for="void-reason-@document.Id">سبب الإلغاء (إلزامي)</label>
                                 <div class="input-group">
-                                    <input class="form-control" @bind="voidReason" />
-                                    <button class="btn btn-danger" @onclick="() => ConfirmVoidAsync(document.Id)">تأكيد الإلغاء</button>
-                                    <button class="btn btn-outline-secondary" @onclick="() => voidingDocumentId = null">تراجع</button>
+                                    <input id="void-reason-@document.Id" class="form-control" @bind="voidReason" />
+                                    <button type="button" class="btn btn-danger" @onclick="() => ConfirmVoidAsync(document.Id)">تأكيد الإلغاء</button>
+                                    <button type="button" class="btn btn-outline-secondary" @onclick="() => voidingDocumentId = null">تراجع</button>
                                 </div>
                             </div>
                         </td>

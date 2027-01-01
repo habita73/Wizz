@@ -5,7 +5,16 @@ $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $dir) { $dir = (Get-Location).Path }
 Set-Location -LiteralPath $dir
 
-$url = 'http://127.0.0.1:5183'
+# المنفذ يُقرأ من إعدادات الشبكة المحلية إن وُجدت (افتراضي 5183)، وعناوين الاستماع يقررها التطبيق نفسه.
+$port = 5183
+try {
+    $netPath = Join-Path $env:LOCALAPPDATA 'Wizz\network-settings.json'
+    if (Test-Path -LiteralPath $netPath) {
+        $net = Get-Content -LiteralPath $netPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($net.port -and $net.port -ge 1024 -and $net.port -le 65535) { $port = [int]$net.port }
+    }
+} catch { }
+$url = "http://127.0.0.1:$port"
 $exe = Join-Path $dir 'Wizz.Presentation.exe'
 $dirFull = [System.IO.Path]::GetFullPath($dir).TrimEnd('\')
 
@@ -78,9 +87,9 @@ if (-not (Test-Path -LiteralPath $exe)) {
 
 $useWindow = Test-WebView2Runtime
 if ($useWindow) {
-    Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList '--window', '--urls', $url -WindowStyle Hidden
+    Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList '--window' -WindowStyle Hidden
 } else {
-    Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList '--urls', $url -WindowStyle Hidden
+    Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden
 }
 
 for ($i = 0; $i -lt 30; $i++) {

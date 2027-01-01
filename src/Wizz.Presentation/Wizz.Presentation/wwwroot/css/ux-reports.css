@@ -1,0 +1,538 @@
+/* ux-reports — تحسينات واجهة صفحة التقارير (حزمة مستقلة)
+   تعتمد كليًا على متغيرات السمة --wizz-* لتعمل مع الوضع الفاتح والداكن وكل سمات الألوان. */
+
+/* ============================================================
+   1. قائمة التصدير الموحدة
+   ============================================================ */
+.uxr-export-row {
+  min-width: 0;
+}
+
+.uxr-export-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.uxr-export-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.uxr-export-trigger.disabled {
+  opacity: 0.6;
+}
+
+.uxr-export-items {
+  /* تنفتح القائمة ناحية مساحة الصفحة (يسارًا في RTL) بدل عبور الشريط الجانبي */
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  min-width: 12.5rem;
+}
+
+.uxr-export-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: start;
+}
+
+.uxr-export-item .wizz-icon {
+  flex: 0 0 auto;
+  color: var(--wizz-text-secondary);
+}
+
+.uxr-export-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.uxr-export-item:disabled:hover,
+.uxr-export-item:disabled:focus-visible {
+  background: transparent;
+}
+
+/* ============================================================
+   2. لوحات التحليلات
+   ============================================================ */
+.uxr-analytics {
+  min-width: 0;
+}
+
+.uxr-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  background: var(--wizz-card-bg, var(--wizz-surface));
+  border: 1px solid var(--wizz-border);
+  border-radius: var(--wizz-radius);
+  box-shadow: var(--wizz-shadow);
+}
+
+.uxr-panel-head,
+.uxr-compare-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem 0.9rem;
+  min-width: 0;
+}
+
+.uxr-panel-heading {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+
+.uxr-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.2rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--wizz-text);
+}
+
+.uxr-panel-title .wizz-icon {
+  flex: 0 0 auto;
+  color: var(--wizz-accent-ink);
+}
+
+.uxr-panel-sub {
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--wizz-text-muted);
+}
+
+.uxr-panel-sub > span[dir="ltr"] {
+  display: inline-block;
+  unicode-bidi: isolate;
+}
+
+.uxr-total-badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--wizz-primary-light);
+  color: var(--wizz-accent-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.uxr-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.9rem 0.75rem;
+  border: 1px dashed var(--wizz-border);
+  border-radius: var(--wizz-radius-sm);
+  background: var(--wizz-surface-hover);
+  color: var(--wizz-text-muted);
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.uxr-empty .wizz-icon {
+  flex: 0 0 auto;
+  color: var(--wizz-text-muted);
+}
+
+/* ============================================================
+   3. مقارنة الفترة السابقة
+   ============================================================ */
+.uxr-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.uxr-trend .wizz-icon {
+  flex: 0 0 auto;
+}
+
+.uxr-trend-up {
+  color: var(--wizz-success-ink);
+  background: var(--wizz-success-light);
+}
+
+.uxr-trend-down {
+  color: var(--wizz-danger-ink);
+  background: var(--wizz-danger-light);
+}
+
+.uxr-trend-flat {
+  color: var(--wizz-text-secondary);
+  background: var(--wizz-surface-hover);
+  border-color: var(--wizz-border);
+}
+
+.uxr-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.uxr-compare-cell {
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  background: var(--wizz-surface-hover);
+  border: 1px solid var(--wizz-border);
+  border-radius: var(--wizz-radius-sm);
+}
+
+.uxr-compare-cell dt {
+  margin-bottom: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--wizz-text-muted);
+}
+
+.uxr-compare-cell dd {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--wizz-text);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.uxr-delta-up {
+  color: var(--wizz-success-ink) !important;
+}
+
+.uxr-delta-down {
+  color: var(--wizz-danger-ink) !important;
+}
+
+.uxr-compare-vs {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--wizz-text-muted);
+}
+
+.uxr-compare-note {
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: var(--wizz-text-secondary);
+}
+
+/* ============================================================
+   4. رسم أعمدة مبيعات آخر 7 أيام (HTML/CSS فقط)
+   ============================================================ */
+.uxr-chart-figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.uxr-chart {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+  /* مساحة علوية لظهور قيمة العمود فوقه عند التمرير أو التركيز */
+  padding: 1.9rem 0.15rem 0;
+}
+
+.uxr-bar-col {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.uxr-bar-hit {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 150px;
+  border-radius: var(--wizz-radius-sm);
+  outline: none;
+}
+
+.uxr-bar-hit:focus-visible {
+  box-shadow: 0 0 0 2px var(--wizz-primary);
+}
+
+.uxr-bar {
+  position: relative;
+  width: min(100%, 2rem);
+  min-height: 4px;
+  border-radius: 6px 6px 3px 3px;
+  background: var(--wizz-primary);
+  transition: height 0.22s ease, filter 0.15s ease;
+}
+
+.uxr-bar.is-zero {
+  background: var(--wizz-border);
+}
+
+.uxr-bar-hit:hover .uxr-bar,
+.uxr-bar-hit:focus-visible .uxr-bar {
+  filter: brightness(1.12);
+}
+
+/* قيمة العمود: تظهر عند التمرير أو التركيز، ومخفية بصريًا في الوضع العادي */
+.uxr-bar-value {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  transform: translateX(-50%) translateY(0.2rem);
+  z-index: 3;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: var(--wizz-text);
+  color: var(--wizz-surface);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+  font-variant-numeric: tabular-nums;
+}
+
+.uxr-bar-hit:hover .uxr-bar-value,
+.uxr-bar-hit:focus .uxr-bar-value,
+.uxr-bar-hit:focus-visible .uxr-bar-value {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* محاذاة قيمة أول عمود (أقصى اليمين في RTL) وآخر عمود (أقصى اليسار) ناحية الداخل
+   كي لا تخرج عن حدود اللوحة أو تسبب تمريرًا أفقيًا على الهاتف. */
+.uxr-bar-col:first-child .uxr-bar-value {
+  left: auto;
+  right: 0;
+  transform: translateY(0.2rem);
+}
+
+.uxr-bar-col:first-child .uxr-bar-hit:hover .uxr-bar-value,
+.uxr-bar-col:first-child .uxr-bar-hit:focus .uxr-bar-value,
+.uxr-bar-col:first-child .uxr-bar-hit:focus-visible .uxr-bar-value {
+  transform: translateY(0);
+}
+
+.uxr-bar-col:last-child .uxr-bar-value {
+  left: 0;
+  right: auto;
+  transform: translateY(0.2rem);
+}
+
+.uxr-bar-col:last-child .uxr-bar-hit:hover .uxr-bar-value,
+.uxr-bar-col:last-child .uxr-bar-hit:focus .uxr-bar-value,
+.uxr-bar-col:last-child .uxr-bar-hit:focus-visible .uxr-bar-value {
+  transform: translateY(0);
+}
+
+.uxr-bar-label {
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: var(--wizz-text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   5. قائمة أفضل المنتجات مبيعًا
+   ============================================================ */
+.uxr-top-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.uxr-top-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.uxr-rank {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 999px;
+  background: var(--wizz-primary-light);
+  color: var(--wizz-accent-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.uxr-top-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.uxr-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem 0.5rem;
+  min-width: 0;
+}
+
+.uxr-top-name {
+  display: -webkit-box;
+  flex: 1 1 7rem;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--wizz-text);
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.uxr-top-revenue {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--wizz-text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.uxr-top-meta {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--wizz-text-muted);
+}
+
+.uxr-top-meta strong {
+  color: var(--wizz-text-secondary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.uxr-top-track {
+  height: 0.35rem;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  background: var(--wizz-primary-light);
+  overflow: hidden;
+}
+
+.uxr-top-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--wizz-primary);
+}
+
+/* ============================================================
+   6. الاستجابة للشاشات الصغيرة (حتى 390px بلا تمرير أفقي)
+   ============================================================ */
+@media (max-width: 767.98px) {
+  .uxr-panel {
+    gap: 0.75rem;
+    padding: 0.85rem 0.8rem;
+  }
+
+  .uxr-panel-head,
+  .uxr-compare-head {
+    gap: 0.5rem;
+  }
+
+  .uxr-compare-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .uxr-compare-cell {
+    padding: 0.5rem 0.6rem;
+  }
+
+  .uxr-compare-cell dd {
+    font-size: 0.9rem;
+  }
+
+  .uxr-trend {
+    padding: 0.2rem 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  .uxr-total-badge {
+    font-size: 0.76rem;
+  }
+
+  .uxr-chart {
+    gap: 0.2rem;
+    padding-top: 1.75rem;
+  }
+
+  .uxr-bar-hit {
+    height: 118px;
+  }
+
+  .uxr-bar {
+    width: min(100%, 1.5rem);
+  }
+
+  .uxr-export-items {
+    min-width: 11.5rem;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .uxr-chart {
+    gap: 0.1rem;
+  }
+
+  .uxr-bar-label {
+    font-size: 0.64rem;
+  }
+}
+
+/* ============================================================
+   7. الطباعة — إخفاء عناصر التحليلات والتصدير
+   ============================================================ */
+@media print {
+  .uxr-analytics,
+  .uxr-export-row,
+  .uxr-export-menu {
+    display: none !important;
+  }
+}

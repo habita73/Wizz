@@ -7,6 +7,7 @@
 @using Wizz.Application.AI.History
 @using Wizz.Application.AI.Perception
 @using Wizz.Application.AI.Routing
+@using System.Text.Json
 @inject Wizz.Application.AI.QueryAiUseCase QueryAiUseCase
 @inject DocumentCaptureService CaptureService
 @inject IOcrTextReader OcrReader
@@ -29,7 +30,27 @@
 @inject IOcrAliasStore OcrAliases
 @inject IOcrEvaluationService OcrEvaluator
 
-<h2 class="d-flex align-items-center gap-2 mb-3"><WizzIcon Icon="brain" Size="24" /><span>مساعد Wizz الذكي</span></h2>
+<PageTitle>المساعد الذكي — Wizz</PageTitle>
+<h1 class="h2 d-flex align-items-center gap-2 mb-3"><WizzIcon Icon="brain" Size="24" /><span>مساعد Wizz الذكي</span></h1>
+
+@* شريط واحد مختصر للخصوصية والتنبيهات بدل تكرار التحذيرات داخل البطاقات. *@
+<details class="ai-privacy-bar">
+    <summary class="ai-privacy-summary">
+        <WizzIcon Icon="shield" Size="16" />
+        <span class="ai-privacy-short">بيانات متجرك تبقى على جهازك — لا إرسال للسحابة إلا باختيارك وتأكيدك.</span>
+        <span class="ai-privacy-toggle-text">التفاصيل والتنبيهات</span>
+        <WizzIcon Icon="chevron-down" Size="14" Class="ai-privacy-chevron" />
+    </summary>
+    <div class="ai-privacy-body">
+        <ul class="ai-privacy-list">
+            <li><strong>المساعد المدمج:</strong> يعمل دون نموذج أو إنترنت ويجيب من بيانات متجرك مباشرة؛ أسئلة المبيعات والديون والأسعار يجيب عنها المدمج دائماً لضمان الدقة.</li>
+            <li><strong>النموذج المحلي (Ollama):</strong> يعمل داخل جهازك بلا إرسال. <strong>السحابة:</strong> خدمة اختيارية تُفعَّل من الإعدادات، وعند اختيارك لها تُرسل بيانات سؤالك أو صورتك خارج المتجر.</li>
+            <li><strong>ماسح المستندات (للمراجعة فقط):</strong> قراءة عربية مطبوعة بلا كتابة ولا إرسال. القارئ المضمّن للمقارنة اليدوية فقط، والمسار المحلي لا يُخرج الصورة من الجهاز (يحتاج نموذج رؤية مثبّتًا عبر <code>ollama pull llava</code>)، والمسار السحابي المجاني يرسل الصورة بعد تأكيدك فقط. لا يعمل أي مسار تلقائيًا عند الرفع، ولا يُطبَّق نص أو مسودة إلا بقرارك، ولا يُحفظ شيء قبل تأكيدك.</li>
+            <li><strong>التحسين والتصحيح:</strong> تحسين الصورة يعمل داخل الجهاز بـOpenCV بلا نماذج ولا اتصال، وتصحيح النص المحلي لا ينزّل نماذج ولا يرسل شيئًا للخارج؛ الاقتراح للمراجعة فقط ولا يُطبَّق تلقائيًا. التقرير للعرض المؤقت فقط ولا يُحتفظ به بعد إغلاق البطاقة.</li>
+            <li><strong>المحادثات السابقة:</strong> تُحفظ في متصفح هذا الجهاز فقط (localStorage) ويمكنك حذفها في أي وقت.</li>
+        </ul>
+    </div>
+</details>
 
 <div class="row">
     <div class="col-lg-8">
@@ -37,8 +58,13 @@
            حين تكبر بطاقة «تحكيم نص مستند» بعد قراءة صورة (تمدد صف Bootstrap). *@
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <h5 class="mb-0 d-inline-flex align-items-center gap-2"><WizzIcon Icon="message" Size="18" /><span>المحادثة</span></h5>
-                <div class="d-flex gap-2 align-items-center">
+                <h2 class="h5 mb-0 d-inline-flex align-items-center gap-2"><WizzIcon Icon="message" Size="18" /><span>المحادثة</span></h2>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <button type="button" class="btn btn-sm btn-outline-primary ai-new-chat-btn"
+                            @onclick="StartNewConversationAsync" disabled="@sending"
+                            title="بدء محادثة جديدة فارغة — تُحفظ المحادثة الحالية في المحادثات السابقة">
+                        <WizzIcon Icon="plus" Size="14" /> محادثة جديدة
+                    </button>
                     <span class="badge bg-success" title="يعمل دون نموذج أو إنترنت"><WizzIcon Icon="zap" Size="12" /> المدمج جاهز</span>
                     <span class="badge @(routeStatus.RouteCount > 1 ? "bg-primary" : "bg-secondary")">
                         <WizzIcon Icon="route" Size="12" />
@@ -105,8 +131,10 @@
                                    OnAsk="SendQuickQuestion" />
 
                 <div class="ai-composer input-group">
-                    <textarea class="form-control" rows="1" @bind="userInput" @bind:event="oninput"
-                              placeholder="اكتب سؤالك هنا… (Enter إرسال · Shift+Enter سطر جديد · Esc مسح)"
+                    <label class="visually-hidden" for="ai-chat-input">اكتب سؤالك للمساعد</label>
+                    <textarea id="ai-chat-input" class="form-control" rows="1" @bind="userInput" @bind:event="oninput"
+                              placeholder="اكتب سؤالك هنا…"
+                              aria-label="اكتب سؤالك للمساعد"
                               @onkeydown="OnInputKeyDown" disabled="@sending"></textarea>
 
                     <!-- مجموعة أزرار موحدة: محدد الجهة + زر الإرسال -->
@@ -135,7 +163,7 @@
                         <span class="text-muted" title="ترتيب الأولوية المحفوظ">الأولوية: @PriorityOrderText</span>
                     }
                     <span class="text-muted" title="المبيعات والديون والأسعار للمدمج دائماً"><WizzIcon Icon="shield" Size="13" /></span>
-                    <span class="text-muted" title="@ChatKeymap.Hint"><WizzIcon Icon="keyboard" Size="14" /></span>
+                    <span class="text-muted kbd-hint" title="@ChatKeymap.Hint"><WizzIcon Icon="keyboard" Size="14" /></span>
                     @if (routeStatus.BuiltInAvailable && routeStatus.RouteCount == 1)
                     {
                         <span class="text-danger"><WizzIcon Icon="info" Size="13" /> المدمج فقط</span>
@@ -167,13 +195,10 @@
         {
         <div class="card mt-3">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <h6 class="mb-0 d-inline-flex align-items-center gap-2"><WizzIcon Icon="image" Size="16" /><span>ماسح المستندات</span></h6>
+                <h2 class="h6 mb-0 d-inline-flex align-items-center gap-2"><WizzIcon Icon="image" Size="16" /><span>ماسح المستندات</span></h2>
                 <span class="badge bg-warning text-dark" title="للمراجعة البشرية فقط">مراجعة فقط</span>
             </div>
             <div class="card-body">
-                <div class="alert alert-light border small py-2 mb-3">
-                    <WizzIcon Icon="eye" Size="13" /> للمراجعة فقط — عربي مطبوع — لا كتابة ولا إرسال.
-                </div>
                 <label class="small fw-bold mb-1" for="captureInput">ألصق النص أو ارفع صورة أدناه</label>
                 <textarea id="captureInput" class="form-control" rows="3" @bind="captureInput"
                           placeholder="مثال: حليب 12.5&#10;خبز 5" disabled="@capturing"></textarea>
@@ -213,9 +238,8 @@
                         </button>
                     </div>
                     <div class="small text-muted mb-2">
-                        القارئ المضمّن للمقارنة اليدوية فقط، بلا إرسال. المسار المحلي لا يُخرج الصورة من الجهاز
-                        (يحتاج نموذج رؤية مثبّتًا عبر <code>ollama pull llava</code>)؛ والمسار السحابي يرسل الصورة
-                        بعد تأكيدك، ويسمح بالنماذج المجانية فقط. لا يعمل أي مسار تلقائيًا.
+                        المسار المحلي لا يُخرج الصورة من الجهاز، والسحابي يرسل الصورة بعد تأكيدك فقط.
+                        <span class="text-muted">التفاصيل في شريط الخصوصية أعلى الصفحة.</span>
                     </div>
 
                     @if (originalPreviewUrl is not null)
@@ -280,19 +304,19 @@
                         </div>
                     }
                     <div class="small text-muted mt-1">
-                        التحسين يعمل داخل الجهاز بـOpenCV بلا نماذج ولا اتصال، وله ثلاث شِدّات تضبطها من «إعدادات التحسين».
-                        لا يغيّر القارئ الافتراضي، ولا تقرأ الصورة تلقائيًا عند الرفع؛ اضغط «اقرأ الورقة» عند اختيارك.
+                        التحسين يعمل داخل جهازك وله ثلاث شِدّات تضبطها من «إعدادات التحسين».
+                        لا يغيّر القارئ الافتراضي، ولا تُقرأ الصورة تلقائيًا عند الرفع؛ اضغط «اقرأ الورقة» عند اختيارك.
                         تُحفظ هذه الخيارات تلقائيًا في ملف محلي.
                     </div>
 
                     @if (showEnhanceSettingsModal)
                     {
-                        <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+                        <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="ai-enhance-title">
                             <div class="modal-dialog">
                                 <div class="modal-content">
                                     <div class="modal-header">
-                                        <h5 class="modal-title">إعدادات تحسين الصورة</h5>
-                                        <button type="button" class="btn-close" @onclick="() => showEnhanceSettingsModal = false"></button>
+                                        <h5 class="modal-title" id="ai-enhance-title">إعدادات تحسين الصورة</h5>
+                                        <button type="button" class="btn-close" aria-label="إغلاق" @onclick="() => showEnhanceSettingsModal = false"></button>
                                     </div>
                                     <div class="modal-body">
                                         <div class="small text-muted mb-2">
@@ -330,8 +354,7 @@
                     <div class="small fw-bold mb-1">تصحيح النص المستخرج محليًا (اختياري)</div>
                     <div class="small text-muted mb-2">
                         يختلف عن قراءة الصورة: يعمل على النص الموجود في المربع أعلاه فقط، ويستخدم نموذج Ollama
-                        المحلي لتصحيح الحروف والأرقام، دون قراءة الصورة. لا تُنزَّل نماذج، ولا يُرسل شيء للخارج،
-                        ولا يُغيَّر النص الأصلي؛ يظهر اقتراح تقرّر أنت وحدك اعتماده.
+                        المحلي لتصحيح الحروف والأرقام دون قراءة الصورة، ولا يُغيَّر النص الأصلي؛ يظهر اقتراح تقرّر أنت وحدك اعتماده.
                     </div>
                     <button type="button" class="btn btn-outline-secondary btn-sm"
                             @onclick="RunAssistAsync"
@@ -349,8 +372,8 @@
                     @if (!string.IsNullOrWhiteSpace(assistSuggestion))
                     {
                         <div class="mt-2">
-                            <label class="small fw-bold mb-1">الاقتراح (للمراجعة فقط)</label>
-                            <textarea class="form-control" rows="3" readonly dir="rtl">@assistSuggestion</textarea>
+                            <span class="small fw-bold mb-1 d-block">الاقتراح (للمراجعة فقط)</span>
+                            <textarea class="form-control" rows="3" readonly dir="rtl" aria-label="اقتراح تصحيح النص المحلي">@assistSuggestion</textarea>
                             <button type="button" class="btn btn-outline-success btn-sm mt-2"
                                     @onclick="AcceptAssistSuggestion">
                                 نسخ الاقتراح إلى مربع النص
@@ -382,7 +405,7 @@
                             <button type="button" class="btn btn-outline-primary btn-sm"
                                     @onclick="CopyExtractedTextAsync">نسخ النص المستخرج</button>
                         </div>
-                        <textarea class="form-control" rows="4" readonly dir="rtl">@lastExtractedText</textarea>
+                        <textarea class="form-control" rows="4" readonly dir="rtl" aria-label="النص المستخرج من الصورة">@lastExtractedText</textarea>
                         <div class="small text-muted mt-1">هذا ما أخرجه القارئ حرفيًا؛ لم تُصحَّح الكلمات أو الأرقام، ولا يُكتب شيء تلقائيًا.</div>
                         @if (evalResult is not null)
                         {
@@ -677,6 +700,52 @@
     </div>
 
     <div class="col-lg-4">
+        <div class="card ai-history-card mb-3">
+            <div class="card-header py-2">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <span class="fw-bold small d-inline-flex align-items-center gap-1"><WizzIcon Icon="clock" Size="15" /><span>المحادثات السابقة</span></span>
+                    <span class="badge bg-secondary" title="عدد المحادثات المحفوظة في هذا المتصفح">@savedConversations.Count</span>
+                </div>
+            </div>
+            <div class="card-body py-2">
+                <button type="button" class="btn btn-outline-primary btn-sm w-100 ai-new-chat-btn mb-2"
+                        @onclick="StartNewConversationAsync" disabled="@sending"
+                        title="بدء محادثة جديدة فارغة — تُحفظ المحادثة الحالية في المحادثات السابقة">
+                    <WizzIcon Icon="plus" Size="14" /> محادثة جديدة
+                </button>
+                @if (!string.IsNullOrWhiteSpace(conversationHistoryNotice))
+                {
+                    <div class="small text-warning mb-2" role="status">@conversationHistoryNotice</div>
+                }
+                @if (savedConversations.Count == 0)
+                {
+                    <div class="small text-muted">لا توجد محادثات محفوظة بعد. ستُحفظ محادثاتك تلقائيًا هنا ويمكنك فتحها لاحقًا.</div>
+                }
+                else
+                {
+                    <div class="ai-history-list" role="list" aria-label="المحادثات السابقة">
+                        @foreach (var conv in savedConversations)
+                        {
+                            <div class="ai-history-item @(conv.Id == currentConversationId ? "is-active" : "")" role="listitem" @key="conv.Id">
+                                <button type="button" class="ai-history-open" @onclick="() => OpenConversationAsync(conv)"
+                                        disabled="@sending"
+                                        title="فتح: @conv.Title" aria-label="فتح المحادثة: @conv.Title">
+                                    <span class="ai-history-title">@conv.Title</span>
+                                    <span class="ai-history-meta">@conv.UpdatedAt.ToString("dd/MM HH:mm") · @conv.Messages.Count رسالة</span>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger ai-history-delete"
+                                        @onclick="() => DeleteConversationAsync(conv)" disabled="@sending"
+                                        title="حذف المحادثة" aria-label="حذف المحادثة: @conv.Title">
+                                    <WizzIcon Icon="trash" Size="14" />
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+                <div class="small text-muted mt-2">تُحفظ المحادثات في متصفح هذا الجهاز فقط (localStorage)، ولا تُرسل لأي جهة.</div>
+            </div>
+        </div>
+
         <AiStatusPanel Status="routeStatus"
                        Loading="loadingStatus"
                        OnRefresh="RefreshStatus" />
@@ -709,7 +778,7 @@
                             </div>
                         }
                     </div>
-                    <button class="btn btn-outline-secondary btn-sm w-100 mt-2" @onclick="ClearDecisionLog"><WizzIcon Icon="x-circle" Size="14" /> مسح السجل</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm w-100 mt-2" @onclick="ClearDecisionLog"><WizzIcon Icon="x-circle" Size="14" /> مسح السجل</button>
                 }
             </div>
         </div>
@@ -725,9 +794,9 @@
                 </div>
             </div>
             <div class="card-body py-2 d-grid gap-2">
-                <button class="btn btn-outline-danger btn-sm" @onclick="ClearChat"><WizzIcon Icon="trash" Size="14" /> مسح المحادثة</button>
-                <button class="btn btn-outline-secondary btn-sm" @onclick="ClearHistory"><WizzIcon Icon="x-circle" Size="14" /> مسح سجل الأسئلة</button>
-                <button class="btn btn-outline-secondary btn-sm"
+                <button type="button" class="btn btn-outline-danger btn-sm" @onclick="ClearChat"><WizzIcon Icon="trash" Size="14" /> مسح المحادثة</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="ClearHistory"><WizzIcon Icon="x-circle" Size="14" /> مسح سجل الأسئلة</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm"
                         title="يمسح ما يحفظه المساعد من محادثة سابقة ومن آخر منتج تذكّره — لا يمسح تفضيلاتك (من الإعدادات)"
                         @onclick="ClearMemory"><WizzIcon Icon="brain" Size="14" /> مسح الذاكرة</button>
                 @if (!string.IsNullOrWhiteSpace(rememberedSubject))
@@ -760,7 +829,30 @@
     private ChatArtifact? exportArtifact;
     private string storeName = "Wizz";
 
-    private IReadOnlyList<string> quickQuestions = Array.Empty<string>();
+    // المحادثات السابقة: لقطات محفوظة في localStorage الخاص بهذا المتصفح فقط.
+    private const string ConversationStorageKey = "wizz.ai.chats.v1";
+    private const int MaxSavedConversations = 25;
+    private const int MaxMessagesPerSnapshot = 200;
+    private const int MaxConversationStorageChars = 1_500_000;
+    private static readonly JsonSerializerOptions ConversationJsonOptions = new();
+    private List<ConversationSnapshot> savedConversations = new();
+    private string? currentConversationId;
+    private DateTime currentConversationCreatedAt;
+    private bool conversationHistoryLoaded;
+    private string? conversationHistoryNotice;
+
+    // أسئلة جاهزة أساسية مدعومة في المساعد المدمج، تُستخدم لإكمال القائمة حتى 6 شرائح.
+    private static readonly string[] CoreQuickQuestions =
+    {
+        "مبيعات اليوم",
+        "أفضل 5 منتجات مبيعاً",
+        "الديون المتأخرة",
+        "مبيعات آخر 7 أيام",
+        "قائمة المنتجات",
+        "قائمة الديون"
+    };
+
+    private IReadOnlyList<string> quickQuestions = CoreQuickQuestions;
     private AiHistoryService? history;
     private string? rememberedSubject;
     private RouteDecision? lastDecision;
@@ -841,7 +933,17 @@
         await RefreshModels();
         await LoadHistoryAsync();
         await LoadMemoryAsync();
+        await LoadConversationsAsync();
         RefreshRecentDecisions();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // التمهيد المسبق لا يسمح باستدعاء JS؛ نعيد محاولة قراءة المحادثات المحفوظة بعد أول عرض تفاعلي.
+        if (firstRender && !conversationHistoryLoaded)
+        {
+            await LoadConversationsAsync();
+        }
     }
 
     private void LoadAliases() => learnedAliases = OcrAliases.GetAll();
@@ -988,16 +1090,29 @@
         catch
         {
             history = new AiHistoryService();
-            quickQuestions = QuickQuestionSuggestions.Build(QuickQuestionSuggestions.Context.General, null);
+            quickQuestions = CoreQuickQuestions;
         }
     }
 
-    /// <summary>يعيد بناء الأسئلة الجاهزة من التاريخ + السياق.</summary>
+    /// <summary>يعيد بناء الأسئلة الجاهزة من التاريخ + السياق، ويكملها إلى 6 أسئلة مدعومة.</summary>
     private void RefreshQuickQuestions()
     {
-        quickQuestions = QuickQuestionSuggestions.Build(
+        var built = QuickQuestionSuggestions.Build(
             QuickQuestionSuggestions.Context.General,
             history);
+        var merged = built.ToList();
+        var seen = new HashSet<string>(merged.Select(q => AiHistoryService.KeyOf(AiHistoryService.Clean(q))));
+        foreach (var candidate in CoreQuickQuestions)
+        {
+            if (merged.Count >= 6) break;
+            var key = AiHistoryService.KeyOf(AiHistoryService.Clean(candidate));
+            if (key.Length > 0 && seen.Add(key))
+            {
+                merged.Add(candidate);
+            }
+        }
+
+        quickQuestions = merged.Take(6).ToList();
     }
 
     /// <summary>نقرة على سؤال جاهز = إرسال فوري.</summary>
@@ -1189,6 +1304,7 @@
         finally
         {
             sending = false;
+            await SaveCurrentConversationAsync();
             StateHasChanged();
             ScrollToBottom();
         }
@@ -1336,13 +1452,268 @@
         StateHasChanged();
     }
 
-    private void ClearChat()
+    /// <summary>يبدأ محادثة جديدة فارغة بعد حفظ المحادثة الحالية (إن وُجدت) في المحادثات السابقة.</summary>
+    private async Task StartNewConversationAsync()
+    {
+        if (sending) return;
+        if (messages.Count > 0)
+        {
+            await SaveCurrentConversationAsync();
+        }
+        ResetConversationView();
+        StateHasChanged();
+    }
+
+    private async Task ClearChat()
+    {
+        await StartNewConversationAsync();
+    }
+
+    /// <summary>يفرّغ عرض المحادثة الحالية دون مسح المحادثات المحفوظة.</summary>
+    private void ResetConversationView()
     {
         messages.Clear();
         nextSequence = 0;
+        userInput = string.Empty;
+        currentConversationId = null;
+        currentConversationCreatedAt = default;
         lastRouteType = RouteType.BuiltIn;
         lastRouteTypeLabel = "المساعد المدمج";
+        lastDecision = null;
+        lastWorkMode = null;
+        lastTransparency = null;
+    }
+
+    /// <summary>يقرأ المحادثات المحفوظة في localStorage مرة واحدة.</summary>
+    private async Task LoadConversationsAsync()
+    {
+        if (conversationHistoryLoaded) return;
+
+        string? raw;
+        try
+        {
+            raw = await JS.InvokeAsync<string?>("eval", $"localStorage.getItem('{ConversationStorageKey}')");
+            conversationHistoryLoaded = true;
+        }
+        catch
+        {
+            // التمهيد المسبق أو تعطّل JS — نعيد المحاولة بعد أول عرض تفاعلي.
+            conversationHistoryLoaded = false;
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            try
+            {
+                var loaded = JsonSerializer.Deserialize<List<ConversationSnapshot>>(raw, ConversationJsonOptions);
+                if (loaded is not null)
+                {
+                    savedConversations = loaded
+                        .Where(c => c is not null && !string.IsNullOrWhiteSpace(c.Id) && c.Messages is { Count: > 0 })
+                        .OrderByDescending(c => c.UpdatedAt)
+                        .Take(MaxSavedConversations)
+                        .ToList();
+                }
+            }
+            catch
+            {
+                // بيانات محلية تالفة — نتجاهلها دون تعطيل الصفحة.
+                savedConversations = new List<ConversationSnapshot>();
+            }
+        }
+
         StateHasChanged();
+    }
+
+    /// <summary>يحفظ المحادثة الحالية كاملة (سؤال/رد) في قائمة المحادثات السابقة.</summary>
+    private async Task SaveCurrentConversationAsync()
+    {
+        if (messages.Count == 0) return;
+        try
+        {
+            var ordered = messages.OrderBy(m => m.Sequence).ToList();
+            var firstUser = ordered.FirstOrDefault(m => m.IsUser);
+            var now = DateTime.Now;
+            if (string.IsNullOrEmpty(currentConversationId))
+            {
+                currentConversationId = Guid.NewGuid().ToString("N");
+                currentConversationCreatedAt = firstUser?.Timestamp ?? now;
+            }
+            if (currentConversationCreatedAt == default)
+            {
+                currentConversationCreatedAt = firstUser?.Timestamp ?? now;
+            }
+
+            var snapshot = new ConversationSnapshot
+            {
+                Id = currentConversationId!,
+                Title = BuildConversationTitle(firstUser?.Content),
+                CreatedAt = currentConversationCreatedAt,
+                UpdatedAt = now,
+                Messages = ordered.TakeLast(MaxMessagesPerSnapshot).Select(m => new ConversationMessage
+                {
+                    Id = m.Id,
+                    ParentId = m.ParentId,
+                    IsUser = m.IsUser,
+                    Content = m.Content,
+                    Timestamp = m.Timestamp,
+                    Provider = m.Provider,
+                    Route = m.Route,
+                    IsWebAnswer = m.IsWebAnswer,
+                    CanRegenerate = m.CanRegenerate,
+                    Sequence = m.Sequence
+                }).ToList()
+            };
+
+            savedConversations.RemoveAll(c => c.Id == snapshot.Id);
+            savedConversations.Insert(0, snapshot);
+            if (savedConversations.Count > MaxSavedConversations)
+            {
+                savedConversations = savedConversations.Take(MaxSavedConversations).ToList();
+            }
+
+            await PersistConversationsAsync();
+        }
+        catch
+        {
+            // الحفظ المحلي لا يجب أن يعطّل المحادثة.
+        }
+    }
+
+    /// <summary>يكتب قائمة المحادثات في localStorage عبر eval (النمط الموجود في الصفحة).</summary>
+    private async Task PersistConversationsAsync()
+    {
+        try
+        {
+            string payload;
+            while (true)
+            {
+                payload = JsonSerializer.Serialize(savedConversations, ConversationJsonOptions);
+                if (payload.Length <= MaxConversationStorageChars || savedConversations.Count <= 1)
+                {
+                    break;
+                }
+                // تجاوز حد التخزين: نسقط الأقدم أولاً بدل فقدان المحادثة الحالية.
+                savedConversations.RemoveAt(savedConversations.Count - 1);
+            }
+
+            var literal = JsonSerializer.Serialize(payload);
+            await JS.InvokeVoidAsync("eval", $"localStorage.setItem('{ConversationStorageKey}', {literal})");
+            conversationHistoryNotice = null;
+        }
+        catch
+        {
+            conversationHistoryNotice = "تعذّر حفظ المحادثة في التخزين المحلي للمتصفح (قد تكون المساحة ممتلئة).";
+        }
+        StateHasChanged();
+    }
+
+    /// <summary>يفتح محادثة محفوظة ويعيد رسائلها إلى واجهة المحادثة.</summary>
+    private async Task OpenConversationAsync(ConversationSnapshot snapshot)
+    {
+        if (sending || snapshot is null) return;
+        if (snapshot.Id == currentConversationId) return;
+
+        if (messages.Count > 0)
+        {
+            await SaveCurrentConversationAsync();
+        }
+
+        var target = savedConversations.FirstOrDefault(c => c.Id == snapshot.Id) ?? snapshot;
+        var ordered = target.Messages.OrderBy(m => m.Sequence).ToList();
+        var usedIds = new HashSet<Guid>();
+        messages.Clear();
+        var sequence = 0;
+        foreach (var item in ordered)
+        {
+            var id = item.Id == Guid.Empty || !usedIds.Add(item.Id) ? Guid.NewGuid() : item.Id;
+            usedIds.Add(id);
+            messages.Add(new ChatItem
+            {
+                Id = id,
+                ParentId = item.ParentId,
+                IsUser = item.IsUser,
+                Content = item.Content,
+                Timestamp = item.Timestamp,
+                Provider = item.Provider,
+                Route = item.Route,
+                IsWebAnswer = item.IsWebAnswer,
+                CanRegenerate = item.CanRegenerate,
+                Sequence = sequence++,
+                CleanContent = null,
+                Artifacts = new List<ChatArtifact>()
+            });
+        }
+
+        nextSequence = messages.Count;
+        currentConversationId = target.Id;
+        currentConversationCreatedAt = target.CreatedAt;
+        lastDecision = null;
+        lastWorkMode = null;
+        lastTransparency = null;
+        var lastAssistant = messages.LastOrDefault(m => !m.IsUser);
+        if (lastAssistant is not null && Enum.TryParse<RouteType>(lastAssistant.Route, out var savedRoute))
+        {
+            lastRouteType = savedRoute;
+            lastRouteTypeLabel = savedRoute switch
+            {
+                RouteType.Local => "النموذج المحلي",
+                RouteType.Cloud => "السحابة المجانية",
+                _ => "المساعد المدمج"
+            };
+        }
+
+        StateHasChanged();
+        ScrollToBottom();
+    }
+
+    /// <summary>يحذف محادثة محفوظة؛ إن كانت هي المفتوحة يفرّغ العرض لتفادي إعادة حفظها.</summary>
+    private async Task DeleteConversationAsync(ConversationSnapshot snapshot)
+    {
+        if (sending || snapshot is null) return;
+        var wasActive = snapshot.Id == currentConversationId;
+        savedConversations.RemoveAll(c => c.Id == snapshot.Id);
+        if (wasActive)
+        {
+            ResetConversationView();
+        }
+        await PersistConversationsAsync();
+        StateHasChanged();
+    }
+
+    private static string BuildConversationTitle(string? question)
+    {
+        var text = (question ?? string.Empty).Trim();
+        if (text.Length == 0) return "محادثة";
+        text = string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (text.Length == 0) return "محادثة";
+        return text.Length <= 42 ? text : text[..42].TrimEnd() + "…";
+    }
+
+    /// <summary>لقطة محادثة محفوظة محليًا (العنوان والوقت وقائمة الرسائل).</summary>
+    private sealed class ConversationSnapshot
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set; }
+        public DateTime UpdatedAt { get; set; }
+        public List<ConversationMessage> Messages { get; set; } = new();
+    }
+
+    /// <summary>رسالة داخل لقطة المحادثة (المعرّف والدور والمحتوى والوقت).</summary>
+    private sealed class ConversationMessage
+    {
+        public Guid Id { get; set; }
+        public Guid? ParentId { get; set; }
+        public bool IsUser { get; set; }
+        public string Content { get; set; } = string.Empty;
+        public DateTime Timestamp { get; set; }
+        public string Provider { get; set; } = string.Empty;
+        public string? Route { get; set; }
+        public bool IsWebAnswer { get; set; }
+        public bool CanRegenerate { get; set; } = true;
+        public int Sequence { get; set; }
     }
 
     /// <summary>يحفظ ذاكرة المحادثة والتفضيلات في التخزين المحلي.</summary>

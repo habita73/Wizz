@@ -25,15 +25,17 @@
 @inject Wizz.Presentation.Services.DirectReceiptPrinter ReceiptPrinter
 @inject Wizz.Presentation.Services.BarcodeReaderSettingsStore ReaderSettings
 @inject Wizz.Presentation.Services.ISerialBarcodeScanner SerialScanner
+@inject Wizz.Presentation.Services.NetworkAccessSettingsStore NetworkSettings
 
-<h2>
+<PageTitle>الإعدادات — Wizz</PageTitle>
+<h1 class="h2">
     <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="3"/>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2v-1a2 2 0 0 1-2-2v-5a1.65 1.65 0 0 0-1-1.51l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H19a1.65 1.65 0 0 0 1.5-1 1.65 1.65 0 0 0-.33-1Z"/>
         <line x1="12" y1="15" x2="12.01" y2="15"/>
     </svg>
     الإعدادات
-</h2>
+</h1>
 
 <div class="wizz-settings-hint">
     <span class="wizz-settings-hint-icon"><WizzIcon Icon="settings" Size="18" /></span>
@@ -47,6 +49,46 @@
     </button>
 </div>
 
+<div class="wizz-settings-search" role="search">
+    <span class="wizz-settings-search-icon" aria-hidden="true"><WizzIcon Icon="search" Size="18" /></span>
+    <label class="visually-hidden" for="settings-search-input">ابحث في الإعدادات</label>
+    <input id="settings-search-input"
+           type="search"
+           class="wizz-settings-search-input"
+           placeholder="ابحث عن إعداد… مثل: الطابعة، النسخ الاحتياطي، العملة"
+           autocomplete="off"
+           value="@searchQuery"
+           @oninput="OnSearchInput"
+           @onkeydown="OnSearchKeyDown" />
+    @if (IsSearching)
+    {
+        <button type="button" class="wizz-settings-search-clear" @onclick="ClearSearch" title="مسح البحث" aria-label="مسح البحث">
+            <WizzIcon Icon="x" Size="14" />
+            <span>مسح</span>
+        </button>
+    }
+</div>
+@if (IsSearching)
+{
+    <div class="wizz-settings-search-status" role="status" aria-live="polite">
+        @if (SearchMatchCount == 0)
+        {
+            <span class="text-danger fw-semibold">لا توجد نتائج مطابقة لـ «@searchQuery.Trim()».</span>
+        }
+        else
+        {
+            <span>عرض @SearchMatchCount من @VisibleCardCount مجموعة — اضغط Enter للانتقال إلى أول نتيجة.</span>
+        }
+    </div>
+    @if (SearchMatchCount == 0)
+    {
+        <div class="alert alert-info wizz-settings-empty">
+            <span>لا توجد نتائج مطابقة لـ «@searchQuery.Trim()». جرّب كلمة أبسط أو امسح البحث لعرض كل الإعدادات.</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" @onclick="ClearSearch">مسح البحث</button>
+        </div>
+    }
+}
+
 <div class="wizz-settings-toolbar">
     <span class="wizz-settings-toolbar-title">المجموعات المفتوحة: @ExpandedCardCount من @VisibleCardCount</span>
     <div class="btn-group btn-group-sm" role="group" aria-label="طي أو توسيع كل المجموعات">
@@ -55,21 +97,41 @@
     </div>
 </div>
 
+<nav class="wizz-settings-index" aria-label="فهرس مجموعات الإعدادات">
+    <button type="button" class="wizz-settings-chip" @onclick="@(() => JumpToCardAsync("store"))">المتجر</button>
+    <button type="button" class="wizz-settings-chip" @onclick="@(() => JumpToCardAsync("printer"))">الطباعة</button>
+    <button type="button" class="wizz-settings-chip" @onclick="@(() => JumpToCardAsync("barcode-reader"))">قارئ الباركود</button>
+    <button type="button" class="wizz-settings-chip" @onclick="@(() => JumpToCardAsync("network"))">الشبكة المحلية</button>
+    <AuthorizeView Policy="@PermissionPolicy.ManageUsers">
+        <Authorized>
+            <button type="button" class="wizz-settings-chip" @onclick="@(() => JumpToCardAsync("users"))">المستخدمون</button>
+        </Authorized>
+    </AuthorizeView>
+    <AuthorizeView Policy="@PermissionPolicy.BackupRestore">
+        <Authorized>
+            <button type="button" class="wizz-settings-chip" @onclick="@(() => JumpToCardAsync("backup"))">النسخ الاحتياطي</button>
+        </Authorized>
+    </AuthorizeView>
+    <button type="button" class="wizz-settings-chip" @onclick="@(() => JumpToCardAsync("system"))">معلومات النظام</button>
+    <button type="button" class="wizz-settings-chip" @onclick="@(() => JumpToCardAsync("modules"))">الوحدات الاختيارية</button>
+    <button type="button" class="wizz-settings-chip" @onclick="@(() => JumpToCardAsync("ai"))">المساعد الذكي</button>
+</nav>
+
 <div class="row g-4 wizz-settings-grid">
     <!-- إعدادات المتجر -->
     <div class="col-12 col-md-6">
-        <div class="card h-100">
+        <div class="card h-100 @CardVisibilityClass("store")" id="settings-section-store" data-settings-key="store">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 d-flex align-items-center gap-2">
                     <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
                     <span>إعدادات المتجر</span>
-                </h5>
+                </h2>
                 <button type="button" class="wizz-settings-toggle"
                         @onclick="ToggleStoreCard"
-                        aria-expanded="@(!IsCollapsed("store") ? "true" : "false")"
+                        aria-expanded="@(IsCardExpanded("store") ? "true" : "false")"
                         aria-controls="settings-card-store"
-                        title="@(IsCollapsed("store") ? "توسيع إعدادات المتجر" : "طي إعدادات المتجر")">
-                    <WizzIcon Icon="@(IsCollapsed("store") ? "chevron-down" : "chevron-up")" Size="16" />
+                        title="@(IsCardExpanded("store") ? "طي إعدادات المتجر" : "توسيع إعدادات المتجر")">
+                    <WizzIcon Icon="@(IsCardExpanded("store") ? "chevron-up" : "chevron-down")" Size="16" />
                 </button>
             </div>
             <div id="settings-card-store" class="@CardBodyClass("store")">
@@ -81,31 +143,31 @@
                 else
                 {
                     <div class="mb-3">
-                        <label class="form-label">اسم المتجر <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" @bind="storeForm.Name" />
+                        <label class="form-label" for="set-field-1">اسم المتجر <span class="text-danger">*</span></label>
+                        <input id="set-field-1" type="text" class="form-control" @bind="storeForm.Name" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">العنوان</label>
-                        <textarea class="form-control" rows="2" @bind="storeForm.Address"></textarea>
+                        <label class="form-label" for="set-field-2">العنوان</label>
+                        <textarea id="set-field-2" class="form-control" rows="2" @bind="storeForm.Address"></textarea>
                     </div>
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label class="form-label">الهاتف</label>
-                            <input type="text" class="form-control" @bind="storeForm.Phone" />
+                            <label class="form-label" for="set-field-3">الهاتف</label>
+                            <input id="set-field-3" type="text" class="form-control" @bind="storeForm.Phone" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">العملة</label>
-                            <input type="text" class="form-control" maxlength="3" @bind="storeForm.Currency" />
+                            <label class="form-label" for="set-field-4">العملة</label>
+                            <input id="set-field-4" type="text" class="form-control" maxlength="3" @bind="storeForm.Currency" />
                         </div>
                     </div>
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label class="form-label">الرقم الضريبي (NIF)</label>
-                            <input type="text" class="form-control" @bind="storeForm.TaxNumber" />
+                            <label class="form-label" for="set-field-5">الرقم الضريبي (NIF)</label>
+                            <input id="set-field-5" type="text" class="form-control" @bind="storeForm.TaxNumber" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">السجل التجاري</label>
-                            <input type="text" class="form-control" @bind="storeForm.CommercialRegister" />
+                            <label class="form-label" for="set-field-6">السجل التجاري</label>
+                            <input id="set-field-6" type="text" class="form-control" @bind="storeForm.CommercialRegister" />
                         </div>
                     </div>
                     <div class="form-check mb-3">
@@ -127,15 +189,15 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">حدّ فرق الصندوق المسموح به (د.ج)</label>
-                        <input type="number" class="form-control" min="0" step="0.01" @bind="storeForm.CashDifferenceTolerance" />
+                        <label class="form-label" for="set-field-7">حدّ فرق الصندوق المسموح به (د.ج)</label>
+                        <input id="set-field-7" type="number" class="form-control" min="0" step="0.01" @bind="storeForm.CashDifferenceTolerance" />
                         <div class="form-text">
                             فرق الإغلاق الذي يتجاوز هذا الحد يتطلب ملاحظة؛ القيمة الافتراضية صفر.
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">حدّ تسوية الفروق الصغيرة للنقد (د.ج)</label>
-                        <input type="number" class="form-control" min="0" step="0.01" @bind="storeForm.SmallCashSettlementTolerance" />
+                        <label class="form-label" for="set-field-8">حدّ تسوية الفروق الصغيرة للنقد (د.ج)</label>
+                        <input id="set-field-8" type="number" class="form-control" min="0" step="0.01" @bind="storeForm.SmallCashSettlementTolerance" />
                         <div class="form-text">
                             إذا كان الفرق بين المبلغ المستلم وإجمالي البيع النقدي ضمن هذا الحد، يُسجَّل كتسوية فروق صغيرة على المتجر ولا يُمنع الإغلاق. الافتراضي 10 د.ج.
                         </div>
@@ -147,6 +209,21 @@
                         }
                         حفظ الإعدادات
                     </button>
+                    <div class="wizz-activity-pref mt-4 pt-3 border-top">
+                        <label class="form-label" for="settings-business-activity">نوع النشاط (تفضيل هذا الجهاز)</label>
+                        <select id="settings-business-activity" class="form-select wizz-activity-select" @bind="businessActivity" @bind:after="SaveBusinessActivityAsync">
+                            <option value="">غير محدد</option>
+                            <option value="cafe">مقهى</option>
+                            <option value="bakery">مخبزة</option>
+                            <option value="grocery">بقالة</option>
+                            <option value="restaurant">مطعم / وجبات سريعة</option>
+                            <option value="general">متجر عام / أخرى</option>
+                        </select>
+                        <div class="form-text">
+                            يُحفظ هذا الاختيار محليًا على هذا الجهاز فقط، ولا يغيّر وحدات المتجر ولا بياناته.
+                            يُستعمل حاليًا للاقتراح والتذكير؛ وتخصيص الوحدات بحسب النشاط قادم لاحقًا.
+                        </div>
+                    </div>
                 }
             </div>
         </div>
@@ -154,20 +231,20 @@
 
     <!-- الطباعة -->
     <div class="col-12 col-md-6">
-        <div class="card h-100">
+        <div class="card h-100 @CardVisibilityClass("printer")" id="settings-section-printer" data-settings-key="printer">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 d-flex align-items-center gap-2">
                     <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/>
                     </svg>
                     <span>الطباعة</span>
-                </h5>
+                </h2>
                 <button type="button" class="wizz-settings-toggle"
                         @onclick="TogglePrinterCard"
-                        aria-expanded="@(!IsCollapsed("printer") ? "true" : "false")"
+                        aria-expanded="@(IsCardExpanded("printer") ? "true" : "false")"
                         aria-controls="settings-card-printer"
-                        title="@(IsCollapsed("printer") ? "توسيع إعدادات الطباعة" : "طي إعدادات الطباعة")">
-                    <WizzIcon Icon="@(IsCollapsed("printer") ? "chevron-down" : "chevron-up")" Size="16" />
+                        title="@(IsCardExpanded("printer") ? "طي إعدادات الطباعة" : "توسيع إعدادات الطباعة")">
+                    <WizzIcon Icon="@(IsCardExpanded("printer") ? "chevron-up" : "chevron-down")" Size="16" />
                 </button>
             </div>
             <div id="settings-card-printer" class="@CardBodyClass("printer")">
@@ -178,8 +255,8 @@
                 else
                 {
                     <div class="mb-3">
-                        <label class="form-label">وجهة الطباعة المباشرة</label>
-                        <select class="form-select" @bind="storeForm.PrinterName">
+                        <label class="form-label" for="set-field-9">وجهة الطباعة المباشرة</label>
+                        <select id="set-field-9" class="form-select" @bind="storeForm.PrinterName">
                             <option value="">طابعة النظام الافتراضية@(string.IsNullOrWhiteSpace(defaultPrinterName) ? "" : $" ({defaultPrinterName})")</option>
                             @foreach (var printer in printerNames)
                             {
@@ -189,8 +266,8 @@
                         <div class="form-text">تُعرض طابعات Windows المثبتة على هذا الجهاز.</div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">بروتوكول الطباعة</label>
-                        <select class="form-select" @bind="storeForm.PrintProtocol">
+                        <label class="form-label" for="set-field-10">بروتوكول الطباعة</label>
+                        <select id="set-field-10" class="form-select" @bind="storeForm.PrintProtocol">
                             <option value="Utf8">نص UTF-8</option>
                             <option value="Tspl">TSPL / TSPL-EZ</option>
                         </select>
@@ -200,12 +277,12 @@
                     </div>
                     <div class="row mb-3">
                         <div class="col-6">
-                            <label class="form-label">عرض الورقة (ملم)</label>
-                            <input type="number" class="form-control" min="40" max="120" @bind="storeForm.PaperWidthMm" />
+                            <label class="form-label" for="set-field-11">عرض الورقة (ملم)</label>
+                            <input id="set-field-11" type="number" class="form-control" min="40" max="120" @bind="storeForm.PaperWidthMm" />
                         </div>
                         <div class="col-6">
-                            <label class="form-label">طول القص (ملم)</label>
-                            <input type="number" class="form-control" min="10" max="200" @bind="storeForm.CutLengthMm" />
+                            <label class="form-label" for="set-field-12">طول القص (ملم)</label>
+                            <input id="set-field-12" type="number" class="form-control" min="10" max="200" @bind="storeForm.CutLengthMm" />
                         </div>
                     </div>
                     <div class="alert alert-light border small">
@@ -227,20 +304,20 @@
 
     <!-- قارئ الباركود -->
     <div class="col-12 col-md-6">
-        <div class="card h-100">
+        <div class="card h-100 @CardVisibilityClass("barcode-reader")" id="settings-section-barcode-reader" data-settings-key="barcode-reader">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 d-flex align-items-center gap-2">
                     <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 5v14"/><path d="M6 5v14"/><path d="M9 5v14"/><path d="M12 5v14"/><path d="M15 5v14"/><path d="M18 5v14"/><path d="M21 5v14"/>
                     </svg>
                     <span>قارئ الباركود</span>
-                </h5>
+                </h2>
                 <button type="button" class="wizz-settings-toggle"
                         @onclick="ToggleBarcodeReaderCard"
-                        aria-expanded="@(!IsCollapsed("barcode-reader") ? "true" : "false")"
+                        aria-expanded="@(IsCardExpanded("barcode-reader") ? "true" : "false")"
                         aria-controls="settings-card-barcode-reader"
-                        title="@(IsCollapsed("barcode-reader") ? "توسيع إعدادات قارئ الباركود" : "طي إعدادات قارئ الباركود")">
-                    <WizzIcon Icon="@(IsCollapsed("barcode-reader") ? "chevron-down" : "chevron-up")" Size="16" />
+                        title="@(IsCardExpanded("barcode-reader") ? "طي إعدادات قارئ الباركود" : "توسيع إعدادات قارئ الباركود")">
+                    <WizzIcon Icon="@(IsCardExpanded("barcode-reader") ? "chevron-up" : "chevron-down")" Size="16" />
                 </button>
             </div>
             <div id="settings-card-barcode-reader" class="@CardBodyClass("barcode-reader")">
@@ -356,16 +433,107 @@
         </div>
     </div>
 
+    <!-- الاتصال بالشبكة المحلية -->
+    <div class="col-12 col-md-6">
+        <div class="card h-100 @CardVisibilityClass("network")" id="settings-section-network" data-settings-key="network">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2 class="h5 mb-0 d-flex align-items-center gap-2">
+                    <WizzIcon Icon="globe" Size="18" />
+                    <span>الاتصال بالشبكة المحلية</span>
+                </h2>
+                <button type="button" class="wizz-settings-toggle"
+                        @onclick="ToggleNetworkCard"
+                        aria-expanded="@(IsCardExpanded("network") ? "true" : "false")"
+                        aria-controls="settings-card-network"
+                        title="@(IsCardExpanded("network") ? "طي إعدادات الشبكة" : "توسيع إعدادات الشبكة")">
+                    <WizzIcon Icon="@(IsCardExpanded("network") ? "chevron-up" : "chevron-down")" Size="16" />
+                </button>
+            </div>
+            <div id="settings-card-network" class="@CardBodyClass("network")">
+                <div class="alert alert-secondary py-2 small mb-3" role="status">
+                    <div class="d-flex flex-wrap gap-3">
+                        <span>الحالة: @(networkAllowLan ? "مفتوح للشبكة المحلية" : "محلي فقط (هذا الجهاز)")</span>
+                        <span>الرابط المحلي: <code dir="ltr">@NetworkLocalUrl</code></span>
+                    </div>
+                    @if (networkAllowLan)
+                    {
+                        <div class="mt-2">
+                            <div>روابط الهاتف على نفس الشبكة (واي فاي):</div>
+                            @if (networkAddresses.Count == 0)
+                            {
+                                <div class="text-danger small">لم يُعثر على عنوان شبكة محلي متصل.</div>
+                            }
+                            else
+                            {
+                                <ul class="mb-0 ps-3">
+                                    @foreach (var address in networkAddresses)
+                                    {
+                                        <li><code dir="ltr">http://@address:@networkPort</code></li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="form-check form-switch mb-3">
+                    <input type="checkbox" class="form-check-input" id="networkAllowLan" @bind="networkAllowLan" />
+                    <label class="form-check-label" for="networkAllowLan">السماح بالاتصال من أجهزة الشبكة المحلية</label>
+                    <div class="form-text">
+                        عند التفعيل يستمع التطبيق على كل عناوين الجهاز (0.0.0.0) فيمكن فتح Wizz من الهاتف على نفس الشبكة.
+                        أغلق الخيار للبقاء محليًا فقط (الافتراضي). يُطبَّق التغيير بعد إعادة تشغيل التطبيق.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="networkPort">منفذ HTTP</label>
+                    <input id="networkPort" type="number" class="form-control" min="1024" max="65535" @bind="networkPort" />
+                    <div class="form-text">الافتراضي 5183. تغيير المنفذ يحتاج إعادة تشغيل التطبيق.</div>
+                </div>
+
+                @if (networkAllowLan)
+                {
+                    <div class="alert alert-warning small mb-3">
+                        تنبيه: يُفتح للشبكة المحلية فقط بما في ذلك جدار الحماية. لا تفتحه لشبكات عامة أو غير موثوقة؛
+                        يجب أن تكون لكل مستخدم كلمة مرور قوية.
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(networkMessage))
+                {
+                    <div class="alert alert-info py-2 small" role="status">@networkMessage</div>
+                }
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary" @onclick="SaveNetworkSettings" disabled="@savingNetwork">
+                        @if (savingNetwork)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                        }
+                        حفظ إعدادات الشبكة
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" @onclick="AllowNetworkFirewall" disabled="@savingNetwork">
+                        <WizzIcon Icon="shield" Size="16" />
+                        السماح في جدار الحماية
+                    </button>
+                </div>
+                <div class="form-text mt-2">
+                    تُحفظ هذه الإعدادات في ملف محلي على هذا الجهاز ولا تغيّر قاعدة البيانات.
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- المستخدمون -->
     <AuthorizeView Policy="@PermissionPolicy.ManageUsers">
         <Authorized>
     <div class="col-12 col-md-6">
-        <div class="card h-100">
+        <div class="card h-100 @CardVisibilityClass("users")" id="settings-section-users" data-settings-key="users">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 d-flex align-items-center gap-2">
                     <WizzIcon Icon="users" Size="18" />
                     <span>المستخدمون</span>
-                </h5>
+                </h2>
                 <div class="d-flex align-items-center gap-2">
                     <button class="btn btn-sm btn-success" @onclick="NewUser">
                         <WizzIcon Icon="plus" Size="14" />
@@ -373,10 +541,10 @@
                     </button>
                     <button type="button" class="wizz-settings-toggle"
                             @onclick="ToggleUsersCard"
-                            aria-expanded="@(!IsCollapsed("users") ? "true" : "false")"
+                            aria-expanded="@(IsCardExpanded("users") ? "true" : "false")"
                             aria-controls="settings-card-users"
-                            title="@(IsCollapsed("users") ? "توسيع المستخدمين" : "طي المستخدمين")">
-                        <WizzIcon Icon="@(IsCollapsed("users") ? "chevron-down" : "chevron-up")" Size="16" />
+                            title="@(IsCardExpanded("users") ? "طي المستخدمين" : "توسيع المستخدمين")">
+                        <WizzIcon Icon="@(IsCardExpanded("users") ? "chevron-up" : "chevron-down")" Size="16" />
                     </button>
                 </div>
             </div>
@@ -388,7 +556,7 @@
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table table-sm table-hover align-middle">
+                        <table class="table table-sm table-hover align-middle wizz-stack" aria-label="قائمة المستخدمين">
                             <thead class="table-dark">
                                 <tr>
                                     <th>اسم المستخدم</th>
@@ -396,35 +564,36 @@
                                     <th>الدور</th>
                                     <th>الحالة</th>
                                     <th>آخر دخول</th>
-                                    <th></th>
+                                    <th><span class="visually-hidden">إجراءات</span></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach (var user in users)
                                 {
                                     <tr>
-                                        <td>@user.Username</td>
-                                        <td>@user.FullName</td>
-                                        <td><span class="badge @GetRoleBadge(user.Role)">@GetRoleText(user.Role)</span></td>
-                                        <td>
+                                        <td data-label="اسم المستخدم">@user.Username</td>
+                                        <td data-label="الاسم الكامل">@user.FullName</td>
+                                        <td data-label="الدور"><span class="badge @GetRoleBadge(user.Role)">@GetRoleText(user.Role)</span></td>
+                                        <td data-label="الحالة">
                                             <span class="badge @(user.IsActive ? "bg-success" : "bg-secondary")">
                                                 @(user.IsActive ? "نشط" : "معطل")
                                             </span>
                                         </td>
-                                        <td>@(user.LastLoginAt?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
-                                        <td>
-                                            <div class="btn-group btn-group-sm wizz-table-actions">
-                                                <button class="btn btn-outline-primary" title="تعديل" @onclick="() => EditUser(user)">
-                                                    <WizzIcon Icon="edit" Size="16" Title="تعديل" />
-                                                </button>
-                                                <button class="btn btn-outline-warning" title="إعادة تعيين كلمة المرور" @onclick="() => ResetPassword(user)">
-                                                    <WizzIcon Icon="key" Size="16" Title="إعادة تعيين كلمة المرور" />
-                                                </button>
-                                                <button class="btn btn-outline-@(user.IsActive ? "danger" : "success")"
-                                                        title="@(user.IsActive ? "تعطيل" : "تفعيل")"
-                                                        @onclick="() => ToggleUserActive(user)">
-                                                    <WizzIcon Icon="@(user.IsActive ? "ban" : "check-circle")" Size="16" Title="@(user.IsActive ? "تعطيل" : "تفعيل")" />
-                                                </button>
+                                        <td data-label="آخر دخول" dir="ltr">@(user.LastLoginAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                                        <td data-label="إجراءات" class="wizz-cell-actions">
+                                            <div class="wizz-actions">
+                                                <button type="button" class="btn btn-sm btn-outline-primary" title="تعديل" @onclick="() => EditUser(user)">تعديل</button>
+                                                <details class="wizz-overflow">
+                                                    <summary class="btn btn-sm btn-outline-secondary" title="إجراءات أخرى" aria-label="إجراءات أخرى للمستخدم @user.Username">⋯</summary>
+                                                    <div class="wizz-overflow-menu">
+                                                        <button type="button" class="wizz-overflow-item" title="إعادة تعيين كلمة المرور" @onclick="() => ResetPassword(user)">إعادة تعيين كلمة المرور</button>
+                                                        <button type="button" class="wizz-overflow-item @(user.IsActive ? "text-danger" : "text-success")"
+                                                                title="@(user.IsActive ? "تعطيل" : "تفعيل")"
+                                                                @onclick="() => ToggleUserActive(user)">
+                                                            @(user.IsActive ? "تعطيل الحساب" : "تفعيل الحساب")
+                                                        </button>
+                                                    </div>
+                                                </details>
                                             </div>
                                         </td>
                                     </tr>
@@ -443,12 +612,12 @@
     <AuthorizeView Policy="@PermissionPolicy.BackupRestore">
         <Authorized>
     <div class="col-12 col-md-6">
-        <div class="card h-100">
+        <div class="card h-100 @CardVisibilityClass("backup")" id="settings-section-backup" data-settings-key="backup">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 d-flex align-items-center gap-2">
                     <WizzIcon Icon="save" Size="18" />
                     <span>النسخ الاحتياطي</span>
-                </h5>
+                </h2>
                 <div class="d-flex align-items-center gap-2">
                     <button class="btn btn-sm btn-primary" @onclick="CreateBackup" disabled="@backupInProgress">
                         @if (backupInProgress)
@@ -466,14 +635,52 @@
                     </button>
                     <button type="button" class="wizz-settings-toggle"
                             @onclick="ToggleBackupCard"
-                            aria-expanded="@(!IsCollapsed("backup") ? "true" : "false")"
+                            aria-expanded="@(IsCardExpanded("backup") ? "true" : "false")"
                             aria-controls="settings-card-backup"
-                            title="@(IsCollapsed("backup") ? "توسيع النسخ الاحتياطي" : "طي النسخ الاحتياطي")">
-                        <WizzIcon Icon="@(IsCollapsed("backup") ? "chevron-down" : "chevron-up")" Size="16" />
+                            title="@(IsCardExpanded("backup") ? "طي النسخ الاحتياطي" : "توسيع النسخ الاحتياطي")">
+                        <WizzIcon Icon="@(IsCardExpanded("backup") ? "chevron-up" : "chevron-down")" Size="16" />
                     </button>
                 </div>
             </div>
             <div id="settings-card-backup" class="@CardBodyClass("backup")">
+                <div class="wizz-backup-panel">
+                    <div class="wizz-backup-panel-row">
+                        <button type="button" class="btn btn-primary wizz-backup-now" @onclick="CreateBackup" disabled="@backupInProgress">
+                            @if (backupInProgress)
+                            {
+                                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            }
+                            else
+                            {
+                                <WizzIcon Icon="save" Size="18" />
+                            }
+                            <span>@(backupInProgress ? "جارٍ إنشاء النسخة…" : "نسخ احتياطي الآن")</span>
+                        </button>
+                        <div class="wizz-backup-last">
+                            @if (LastBackup is not null)
+                            {
+                                <div class="wizz-backup-last-title">آخر نسخة احتياطية</div>
+                                <div class="wizz-backup-last-meta">
+                                    <span>التاريخ: <span dir="ltr">@LastBackup.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></span>
+                                    <span>الحجم: @FormatBytes(LastBackup.SizeBytes)</span>
+                                    <span>عدد النسخ: @backups.Count</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="wizz-backup-last-title">لا توجد نسخة احتياطية بعد</div>
+                                <div class="wizz-backup-last-meta">
+                                    <span>اضغط «نسخ احتياطي الآن» لإنشاء أول نسخة.</span>
+                                    <span>عدد النسخ: 0</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(backupMessage))
+                    {
+                        <div class="alert @(backupMessageIsError ? "alert-danger" : "alert-success") py-2 mb-0 wizz-backup-feedback" role="status">@backupMessage</div>
+                    }
+                </div>
                 <div class="small text-muted mb-2">تصدير البيانات الأساسية في ملف ZIP يضم جداول CSV عربية، دون كلمات المرور أو المفاتيح.</div>
                 @if (!string.IsNullOrWhiteSpace(exportMessage))
                 {
@@ -486,22 +693,22 @@
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table table-sm table-hover align-middle">
+                        <table class="table table-sm table-hover align-middle wizz-stack" aria-label="قائمة النسخ الاحتياطية">
                             <thead class="table-dark">
                                 <tr>
                                     <th>الوصف</th>
                                     <th>التاريخ</th>
                                     <th class="text-end">الحجم</th>
-                                    <th></th>
+                                    <th><span class="visually-hidden">إجراءات</span></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach (var backup in backups)
                                 {
                                     <tr>
-                                        <td>@backup.Description</td>
-                                        <td>@backup.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
-                                        <td class="text-end">@FormatBytes(backup.SizeBytes)</td>
+                                        <td data-label="الوصف">@backup.Description</td>
+                                        <td data-label="التاريخ" dir="ltr">@backup.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td data-label="الحجم" class="text-end">@FormatBytes(backup.SizeBytes)</td>
                                         <td>
                                             <div class="btn-group btn-group-sm wizz-table-actions">
                                                 <button class="btn btn-outline-success" title="استعادة" @onclick="() => RestoreBackup(backup.Path)">
@@ -526,18 +733,18 @@
 
     <!-- معلومات النظام -->
     <div class="col-12 col-md-6">
-        <div class="card h-100">
+        <div class="card h-100 @CardVisibilityClass("system")" id="settings-section-system" data-settings-key="system">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 d-flex align-items-center gap-2">
                     <WizzIcon Icon="info" Size="18" />
                     <span>معلومات النظام</span>
-                </h5>
+                </h2>
                 <button type="button" class="wizz-settings-toggle"
                         @onclick="ToggleSystemCard"
-                        aria-expanded="@(!IsCollapsed("system") ? "true" : "false")"
+                        aria-expanded="@(IsCardExpanded("system") ? "true" : "false")"
                         aria-controls="settings-card-system"
-                        title="@(IsCollapsed("system") ? "توسيع معلومات النظام" : "طي معلومات النظام")">
-                    <WizzIcon Icon="@(IsCollapsed("system") ? "chevron-down" : "chevron-up")" Size="16" />
+                        title="@(IsCardExpanded("system") ? "طي معلومات النظام" : "توسيع معلومات النظام")">
+                    <WizzIcon Icon="@(IsCardExpanded("system") ? "chevron-up" : "chevron-down")" Size="16" />
                 </button>
             </div>
             <div id="settings-card-system" class="@CardBodyClass("system")">
@@ -557,18 +764,18 @@
 
     <!-- الوحدات الاختيارية -->
     <div class="col-12" id="modules-settings">
-        <div class="card h-100">
+        <div class="card h-100 @CardVisibilityClass("modules")" id="settings-section-modules" data-settings-key="modules">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 d-flex align-items-center gap-2">
                     <WizzIcon Icon="settings" Size="18" />
                     <span>الوحدات الاختيارية</span>
-                </h5>
+                </h2>
                 <button type="button" class="wizz-settings-toggle"
                         @onclick="ToggleModulesCard"
-                        aria-expanded="@(!IsCollapsed("modules") ? "true" : "false")"
+                        aria-expanded="@(IsCardExpanded("modules") ? "true" : "false")"
                         aria-controls="settings-card-modules"
-                        title="@(IsCollapsed("modules") ? "توسيع الوحدات الاختيارية" : "طي الوحدات الاختيارية")">
-                    <WizzIcon Icon="@(IsCollapsed("modules") ? "chevron-down" : "chevron-up")" Size="16" />
+                        title="@(IsCardExpanded("modules") ? "طي الوحدات الاختيارية" : "توسيع الوحدات الاختيارية")">
+                    <WizzIcon Icon="@(IsCardExpanded("modules") ? "chevron-up" : "chevron-down")" Size="16" />
                 </button>
             </div>
             <div id="settings-card-modules" class="@CardBodyClass("modules")">
@@ -644,19 +851,19 @@
 
     <!-- إعدادات الذكاء الاصطناعي (بسيط) -->
     <div class="col-12" id="ai-settings">
-        <div class="card h-100">
+        <div class="card h-100 @CardVisibilityClass("ai")" id="settings-section-ai" data-settings-key="ai">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 d-flex align-items-center gap-2"><WizzIcon Icon="sparkles" Size="18" /><span>المساعد الذكي</span></h5>
+                <h2 class="h5 mb-0 d-flex align-items-center gap-2"><WizzIcon Icon="sparkles" Size="18" /><span>المساعد الذكي</span></h2>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge @(aiCloudEnabled && aiCloudSharingEnabled ? "bg-success" : "bg-secondary")">
                         @(aiCloudEnabled && aiCloudSharingEnabled ? "سحابي مجاني مفعل" : "محلي فقط")
                     </span>
                     <button type="button" class="wizz-settings-toggle"
                             @onclick="ToggleAiCard"
-                            aria-expanded="@(!IsCollapsed("ai") ? "true" : "false")"
+                            aria-expanded="@(IsCardExpanded("ai") ? "true" : "false")"
                             aria-controls="settings-card-ai"
-                            title="@(IsCollapsed("ai") ? "توسيع إعدادات المساعد" : "طي إعدادات المساعد")">
-                        <WizzIcon Icon="@(IsCollapsed("ai") ? "chevron-down" : "chevron-up")" Size="16" />
+                            title="@(IsCardExpanded("ai") ? "طي إعدادات المساعد" : "توسيع إعدادات المساعد")">
+                        <WizzIcon Icon="@(IsCardExpanded("ai") ? "chevron-up" : "chevron-down")" Size="16" />
                     </button>
                 </div>
             </div>
@@ -690,10 +897,10 @@
                 @if (aiCloudEnabled)
                 {
                     <div class="mb-3">
-                        <label class="form-label">مفتاح API (اختياري - للصق من OpenRouter)</label>
+                        <label class="form-label" for="cloud-api-key">مفتاح API (اختياري - للصق من OpenRouter)</label>
                         <div class="input-group">
-                            <input type="password" class="form-control" @bind="cloudApiKey" @bind:event="oninput"
-                                   autocomplete="off" spellcheck="false" placeholder="sk-or-... (اختياري)" />
+                            <input id="cloud-api-key" type="password" class="form-control" @bind="cloudApiKey" @bind:event="oninput"
+                                   autocomplete="off" spellcheck="false" placeholder="sk-or-... (اختياري)" aria-label="مفتاح API السحابي" />
                             <span class="input-group-text">
                                 <a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer" class="text-decoration-none">
                                     <WizzIcon Icon="link" Size="14" /> احصل على مفتاح مجاني
@@ -708,8 +915,8 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">اسم نموذج الرؤية المجاني (لاستخراج النص من الصورة)</label>
-                        <input class="form-control" list="freeVisionModels" @bind="cloudVisionModel"
+                        <label class="form-label" for="set-field-13">اسم نموذج الرؤية المجاني (لاستخراج النص من الصورة)</label>
+                        <input id="set-field-13" class="form-control" list="freeVisionModels" @bind="cloudVisionModel"
                                placeholder="اختر من القائمة أو الصق اسم نموذج ينتهي بـ :free" />
                         <datalist id="freeVisionModels">
                             <option value="nvidia/nemotron-3.5-super-vl:free"></option>
@@ -734,8 +941,8 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">اسم نموذج المحادثة المجاني (عند طلب السحابة)</label>
-                        <input class="form-control" list="freeChatModels" @bind="cloudChatModel"
+                        <label class="form-label" for="set-field-14">اسم نموذج المحادثة المجاني (عند طلب السحابة)</label>
+                        <input id="set-field-14" class="form-control" list="freeChatModels" @bind="cloudChatModel"
                                placeholder="اتركه فارغًا لاستخدام إعداد الملف، أو اختر نموذجًا مجانيًا" />
                         <datalist id="freeChatModels">
                             <option value="baidu/ernie-5.5-flash-preview:free"></option>
@@ -775,7 +982,7 @@
                             </button>
                             @if (catalogSnapshot is not null)
                             {
-                                <span class="small text-muted">آخر قراءة: @catalogSnapshot.FetchedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                                <span class="small text-muted">آخر قراءة: <span dir="ltr">@catalogSnapshot.FetchedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></span>
                             }
                         </div>
                         @if (!string.IsNullOrWhiteSpace(catalogStatus))
@@ -814,8 +1021,8 @@
                     <summary class="small text-muted" style="cursor: pointer;">النموذج المحلي (متقدم — اختياري)</summary>
                     <div class="mt-3">
                 <div class="mb-3">
-                    <label class="form-label">مستوى المساعد المحلي حسب جهازك</label>
-                    <select class="form-select form-select-sm" @bind="localModelLevel">
+                    <label class="form-label" for="set-field-15">مستوى المساعد المحلي حسب جهازك</label>
+                    <select id="set-field-15" class="form-select form-select-sm" @bind="localModelLevel">
                         <option value="light">خفيف (للأجهزة الضعيفة - 4 جيجابايت ذاكرة)</option>
                         <option value="medium">متوسط (للأجهزة العادية - 8 جيجابايت ذاكرة أو أكثر)</option>
                     </select>
@@ -846,7 +1053,7 @@
                         <span class="text-muted" title="النموذج الذي يستخدمه Ollama داخل المتجر. اختر النموذج ثم اضغط «تطبيق». نسخ «coder» غير مخصصة للمحادثة العربية."><WizzIcon Icon="help" Size="14" /></span>
                     </label>
                     <div class="input-group input-group-sm">
-                        <select class="form-select" @bind="preferredLocalModel" disabled="@(localModels.Count == 0)">
+                        <select class="form-select" aria-label="النموذج المحلي المفضّل" @bind="preferredLocalModel" disabled="@(localModels.Count == 0)">
                             @if (localModels.Count == 0)
                             {
                                 <option value="">لا توجد نماذج مثبتة</option>
@@ -948,8 +1155,8 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">السعر الذي يظهر أولاً في الإجابات</label>
-                    <select class="form-select form-select-sm" @bind="priceMode">
+                    <label class="form-label" for="set-field-16">السعر الذي يظهر أولاً في الإجابات</label>
+                    <select id="set-field-16" class="form-select form-select-sm" @bind="priceMode">
                         <option value="Retail">سعر التجزئة</option>
                         <option value="Wholesale">سعر الجملة</option>
                     </select>
@@ -957,8 +1164,8 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">وحدة القياس المفضّلة (اختياري)</label>
-                    <input type="text" class="form-control form-control-sm" @bind="preferredUnit" placeholder="مثال: كجم أو لتر" />
+                    <label class="form-label" for="set-field-17">وحدة القياس المفضّلة (اختياري)</label>
+                    <input id="set-field-17" type="text" class="form-control form-control-sm" @bind="preferredUnit" placeholder="مثال: كجم أو لتر" />
                     <div class="form-text">تظهر منتجات هذه الوحدة أولاً في قوائم المنتجات التي يعرضها المساعد.</div>
                 </div>
 
@@ -1015,40 +1222,40 @@
 <!-- نافذة المتجر -->
 @if (showStoreModal)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="store-settings-title">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">إعداد المتجر</h5>
-                    <button type="button" class="btn-close" @onclick="() => showStoreModal = false"></button>
+                    <h5 class="modal-title" id="store-settings-title">إعداد المتجر</h5>
+                    <button type="button" class="btn-close" aria-label="إغلاق" @onclick="() => showStoreModal = false"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">اسم المتجر <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" @bind="storeForm.Name" />
+                        <label class="form-label" for="set-field-18">اسم المتجر <span class="text-danger">*</span></label>
+                        <input id="set-field-18" type="text" class="form-control" @bind="storeForm.Name" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">العنوان</label>
-                        <textarea class="form-control" rows="2" @bind="storeForm.Address"></textarea>
+                        <label class="form-label" for="set-field-19">العنوان</label>
+                        <textarea id="set-field-19" class="form-control" rows="2" @bind="storeForm.Address"></textarea>
                     </div>
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label class="form-label">الهاتف</label>
-                            <input type="text" class="form-control" @bind="storeForm.Phone" />
+                            <label class="form-label" for="set-field-20">الهاتف</label>
+                            <input id="set-field-20" type="text" class="form-control" @bind="storeForm.Phone" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">العملة</label>
-                            <input type="text" class="form-control" maxlength="3" @bind="storeForm.Currency" />
+                            <label class="form-label" for="set-field-21">العملة</label>
+                            <input id="set-field-21" type="text" class="form-control" maxlength="3" @bind="storeForm.Currency" />
                         </div>
                     </div>
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label class="form-label">الرقم الضريبي</label>
-                            <input type="text" class="form-control" @bind="storeForm.TaxNumber" />
+                            <label class="form-label" for="set-field-22">الرقم الضريبي</label>
+                            <input id="set-field-22" type="text" class="form-control" @bind="storeForm.TaxNumber" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">السجل التجاري</label>
-                            <input type="text" class="form-control" @bind="storeForm.CommercialRegister" />
+                            <label class="form-label" for="set-field-23">السجل التجاري</label>
+                            <input id="set-field-23" type="text" class="form-control" @bind="storeForm.CommercialRegister" />
                         </div>
                     </div>
                     <div class="form-check">
@@ -1064,8 +1271,8 @@
                         <label class="form-check-label" for="cashDrawerEnabledModal">تفعيل وحدة الصندوق وعدّ النقدية</label>
                     </div>
                     <div class="mt-2">
-                        <label class="form-label">حدّ فرق الصندوق المسموح به (د.ج)</label>
-                        <input type="number" class="form-control" min="0" step="0.01" @bind="storeForm.CashDifferenceTolerance" />
+                        <label class="form-label" for="set-field-24">حدّ فرق الصندوق المسموح به (د.ج)</label>
+                        <input id="set-field-24" type="number" class="form-control" min="0" step="0.01" @bind="storeForm.CashDifferenceTolerance" />
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -1080,32 +1287,32 @@
 <!-- نافذة المستخدم -->
 @if (showUserModal)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">@(editingUser != null ? "تعديل المستخدم" : "مستخدم جديد")</h5>
-                    <button type="button" class="btn-close" @onclick="() => showUserModal = false"></button>
+                    <h5 class="modal-title" id="user-modal-title">@(editingUser != null ? "تعديل المستخدم" : "مستخدم جديد")</h5>
+                    <button type="button" class="btn-close" aria-label="إغلاق" @onclick="() => showUserModal = false"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">اسم المستخدم <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" @bind="userForm.Username" disabled="@(editingUser != null)" />
+                        <label class="form-label" for="set-field-25">اسم المستخدم <span class="text-danger">*</span></label>
+                        <input id="set-field-25" type="text" class="form-control" @bind="userForm.Username" disabled="@(editingUser != null)" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">
+                        <label class="form-label" for="user-password">
                             كلمة المرور
                             @(editingUser != null ? "(اتركها فارغة للإبقاء على الحالية)" : "*")
                         </label>
-                        <input type="password" class="form-control" @bind="userForm.Password" />
+                        <input id="user-password" type="password" class="form-control" @bind="userForm.Password" aria-label="كلمة المرور" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">الاسم الكامل <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" @bind="userForm.FullName" />
+                        <label class="form-label" for="set-field-26">الاسم الكامل <span class="text-danger">*</span></label>
+                        <input id="set-field-26" type="text" class="form-control" @bind="userForm.FullName" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">الدور</label>
-                        <select class="form-select" @bind="userForm.Role">
+                        <label class="form-label" for="set-field-27">الدور</label>
+                        <select id="set-field-27" class="form-select" @bind="userForm.Role">
                             <option value="Cashier">كاشير</option>
                             <option value="Manager">مدير</option>
                             <option value="Admin">مدير نظام</option>
@@ -1142,6 +1349,31 @@
     private bool backupInProgress;
     private bool exportInProgress;
     private string? exportMessage;
+    private string? backupMessage;
+    private bool backupMessageIsError;
+
+    // البحث في الإعدادات — تصفية البطاقات وعرض المطابقة دون المساس بحالة الطي المحفوظة.
+    private string searchQuery = string.Empty;
+
+    // تفضيل نوع النشاط — يُحفظ محليًا على الجهاز فقط (localStorage) ولا يغيّر بيانات المتجر أو وحداته.
+    private string businessActivity = string.Empty;
+    private bool businessActivityLoaded;
+
+    private static readonly string[] BusinessActivityValues = { "", "cafe", "bakery", "grocery", "restaurant", "general" };
+
+    /// <summary>نص البحث المطبَّع لكل بطاقة إعدادات (العنوان + تسميات الحقول والمصطلحات المرتبطة).</summary>
+    private static readonly Dictionary<string, string> SettingsSearchCatalog = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["store"] = "المتجر إعدادات المتجر اسم المتجر العنوان الهاتف العملة الرقم الضريبي NIF السجل التجاري البيع الآجل الدين السماح بالبيع الآجل تتبع المخزون الصندوق عد النقدية فرق الصندوق تسوية الفروق الصغيرة نوع النشاط مقهى مخبزة بقالة مطعم وجبات سريعة متجر عام",
+        ["printer"] = "الطباعة الطابعة وجهة الطباعة المباشرة طابعة النظام الافتراضية بروتوكول الطباعة UTF-8 TSPL عرض الورقة طول القص ملم إيصال باركود QR",
+        ["barcode-reader"] = "قارئ الباركود قارئ الباركود USB Bluetooth HID منفذ TCP عنوان الاستماع منفذ COM سرعة المنفذ baud المسح تأكيد الانتقال شاشة البيع تجاهل التكرار المطابقة الجزئية المنتج الاستثناء",
+        ["network"] = "الاتصال بالشبكة المحلية الشبكة الهاتف واي فاي WiFi LAN المنفذ HTTP عنوان محلي رابط الهاتف 0.0.0.0 127.0.0.1 جدار الحماية أجهزة متعددة",
+        ["users"] = "المستخدمون المستخدم مستخدم جديد اسم المستخدم الاسم الكامل الدور الحالة آخر دخول كلمة المرور كاشير مدير مدير نظام تعطيل الحساب تفعيل الحساب",
+        ["backup"] = "النسخ الاحتياطي نسخة احتياطية نسخ احتياطي الآن نسخة جديدة استعادة حذف تصدير البيانات ZIP CSV آخر نسخة الحجم التاريخ عدد النسخ",
+        ["system"] = "معلومات النظام إصدار التطبيق إطار العمل قاعدة البيانات SQLite الذكاء الاصطناعي اللغة العربية RTL الترخيص MIT",
+        ["modules"] = "الوحدات الاختيارية الوحدة المجموعة الحالة الاحتياجات تفعيل تعطيل باقات أسعار",
+        ["ai"] = "المساعد الذكي الذكاء الاصطناعي السحابة مفتاح API OpenRouter النموذج السحابي النموذج المحلي Ollama النموذج المحلي المفضل تفضيلات المساعد حفظ سياق المحادثة سعر التجزئة سعر الجملة وحدة القياس الإنترنت اختبار الاتصال المسارات",
+    };
 
     // إعدادات الذكاء الاصطناعي
     private bool aiCloudEnabled = false;
@@ -1181,7 +1413,8 @@
     private IReadOnlyList<ModuleStatus> moduleStatuses = Array.Empty<ModuleStatus>();
 
     // طي بطاقات الإعدادات — حالة الصفحة فقط، ولا تُحفظ بين الجلسات.
-    private readonly HashSet<string> collapsedCards = new();
+    // الأقسام المتقدمة مطوية افتراضيًا لتقليل طول الصفحة؛ الإعدادات اليومية تبقى مفتوحة.
+    private readonly HashSet<string> collapsedCards = new() { "ai", "system", "modules" };
 
     // إعدادات الطباعة — تُحفظ في قاعدة المتجر، وقائمة الطابعات تُقرأ من Windows عند فتح الصفحة.
     private IReadOnlyList<string> printerNames = Array.Empty<string>();
@@ -1199,6 +1432,14 @@
     private string readerPartialMatchBehavior = BarcodeReaderPartialMatchBehaviors.Exception;
     private bool savingReader;
     private string readerMessage = string.Empty;
+
+    // إعدادات الاتصال بالشبكة المحلية
+    private bool networkAllowLan;
+    private int networkPort = Wizz.Presentation.Services.NetworkAccessSettings.DefaultPort;
+    private bool savingNetwork;
+    private string networkMessage = string.Empty;
+    private IReadOnlyList<string> networkAddresses = Array.Empty<string>();
+    private string NetworkLocalUrl => $"http://127.0.0.1:{networkPort}";
 
     // تحديث حالة القنوات الحيّة في بطاقة قارئ الباركود.
     private CancellationTokenSource? readerStatusCts;
@@ -1284,6 +1525,7 @@
         printerNames = Printers.ListPrinters();
         defaultPrinterName = Printers.GetDefaultPrinterName();
         LoadBarcodeReaderSettings();
+        LoadNetworkSettings();
         readerStatusCts = new CancellationTokenSource();
         _ = WatchReaderStatusAsync(readerStatusCts.Token);
         await LoadStore();
@@ -1304,6 +1546,112 @@
         readerOtherPage = settings.OtherPageBehavior;
         readerDuplicateWindowMs = settings.DuplicateWindowMs;
         readerPartialMatchBehavior = settings.PartialMatchBehavior;
+    }
+
+    private void LoadNetworkSettings()
+    {
+        var settings = NetworkSettings.Current;
+        networkAllowLan = settings.AllowLan;
+        networkPort = settings.Port;
+        networkAddresses = Wizz.Presentation.Services.NetworkAddressHelper.GetLanAddresses();
+    }
+
+    /// <summary>يحفظ إعدادات الشبكة المحلية في الملف المحلي ويطبّقها فورًا على عناوين الاستماع.</summary>
+    private async Task SaveNetworkSettings()
+    {
+        if (!await EnsurePermissionAsync(
+                Permission.ManageStoreSettings,
+                "محاولة حفظ إعدادات الشبكة المحلية دون صلاحية",
+                "Network"))
+        {
+            return;
+        }
+
+        if (networkPort is < 1024 or > 65535)
+        {
+            await JS.InvokeVoidAsync("alert", "منفذ HTTP يجب أن يكون بين 1024 و65535.");
+            return;
+        }
+
+        savingNetwork = true;
+        try
+        {
+            var saved = NetworkSettings.Save(new Wizz.Presentation.Services.NetworkAccessSettings
+            {
+                AllowLan = networkAllowLan,
+                Port = networkPort,
+            });
+
+            LoadNetworkSettings();
+            networkMessage = "تم حفظ إعدادات الشبكة. أعد تشغيل التطبيق لتطبيق تغيير الاستماع (إغلاق Wizz من أيقونته ثم فتحه من جديد).";
+
+            await Audit.LogAsync(new AuditEntry(
+                AuditAction.StoreSettingsUpdated,
+                AuditOutcome.Success,
+                await CurrentUser.IdAsync(),
+                await CurrentUser.UsernameAsync(),
+                "Network",
+                null,
+                $"إعدادات الشبكة المحلية — الشبكة: {(saved.AllowLan ? "مفتوحة (0.0.0.0)" : "مغلقة (127.0.0.1)")} — المنفذ: {saved.Port}"));
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            networkMessage = $"تعذّر حفظ إعدادات الشبكة: {ex.Message}";
+        }
+        finally
+        {
+            savingNetwork = false;
+        }
+    }
+
+    /// <summary>يفتح نافذة صلاحيات ويندوز لإضافة قاعدة جدار حماية للمنفذ الحالي على الشبكة المحلية فقط.</summary>
+    private async Task AllowNetworkFirewall()
+    {
+        if (!await EnsurePermissionAsync(
+                Permission.ManageStoreSettings,
+                "محاولة السماح في جدار الحماية دون صلاحية",
+                "Network"))
+        {
+            return;
+        }
+
+        try
+        {
+            var port = networkPort;
+            var arguments = "-NoProfile -ExecutionPolicy Bypass -Command \""
+                + "Remove-NetFirewallRule -DisplayName 'Wizz LAN TCP " + port + "' -ErrorAction SilentlyContinue; "
+                + "New-NetFirewallRule -DisplayName 'Wizz LAN TCP " + port + "' -Direction Inbound -Protocol TCP -LocalPort " + port
+                + " -Action Allow -Profile Any -RemoteAddress LocalSubnet | Out-Null\"";
+            var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = arguments,
+                UseShellExecute = true,
+                Verb = "runas",
+                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
+            });
+            if (process is not null)
+            {
+                await process.WaitForExitAsync();
+                networkMessage = process.ExitCode == 0
+                    ? $"تم السماح للمنفذ {port} على الشبكة المحلية في جدار الحماية."
+                    : "لم تكتمل إضافة قاعدة جدار الحماية.";
+            }
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            networkMessage = "أُلغي طلب صلاحيات المسؤول أو تعذّر فتحه.";
+        }
+        catch (Exception ex)
+        {
+            networkMessage = $"تعذّر إضافة قاعدة جدار الحماية: {ex.Message}";
+        }
+        finally
+        {
+            StateHasChanged();
+        }
     }
 
     /// <summary>يحفظ إعدادات قارئ الباركود في الملف المحلي ويطبّقها فورًا على القارئ والسكربت.</summary>
@@ -1400,6 +1748,135 @@
         return false;
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || businessActivityLoaded) return;
+        businessActivityLoaded = true;
+        try
+        {
+            var value = await JS.InvokeAsync<string?>("wizzBusinessActivity.get");
+            if (!string.IsNullOrWhiteSpace(value) && BusinessActivityValues.Contains(value, StringComparer.Ordinal))
+            {
+                businessActivity = value;
+                StateHasChanged();
+            }
+        }
+        catch
+        {
+            // السكربت أو التخزين المحلي غير متاح — يبقى الخيار «غير محدد».
+        }
+    }
+
+    private async Task SaveBusinessActivityAsync()
+    {
+        if (!BusinessActivityValues.Contains(businessActivity, StringComparer.Ordinal))
+        {
+            businessActivity = string.Empty;
+        }
+        try
+        {
+            await JS.InvokeVoidAsync("wizzBusinessActivity.set", businessActivity);
+        }
+        catch
+        {
+            // لا نُفشل الصفحة إن تعذر التخزين المحلي.
+        }
+    }
+
+    private bool IsSearching => !string.IsNullOrWhiteSpace(searchQuery);
+
+    private string[] SearchTokens
+    {
+        get
+        {
+            if (!IsSearching) return Array.Empty<string>();
+            return NormalizeSearchText(searchQuery).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        }
+    }
+
+    /// <summary>يطابق كل كلمات البحث معًا (AND) داخل نص البطاقة المطبَّع.</summary>
+    private bool MatchesSearch(string key)
+    {
+        if (!IsSearching) return true;
+        if (!SettingsSearchCatalog.TryGetValue(key, out var catalog)) return false;
+        var haystack = NormalizeSearchText(catalog);
+        foreach (var token in SearchTokens)
+        {
+            if (!haystack.Contains(token, StringComparison.Ordinal)) return false;
+        }
+        return true;
+    }
+
+    private int SearchMatchCount => IsSearching ? VisibleCardKeys().Count(MatchesSearch) : VisibleCardCount;
+
+    private string CardVisibilityClass(string key) => IsSearching && !MatchesSearch(key) ? "d-none" : string.Empty;
+
+    private static string NormalizeSearchText(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        var builder = new System.Text.StringBuilder(text.Length);
+        foreach (var ch in text.Trim().ToLowerInvariant())
+        {
+            switch (ch)
+            {
+                case 'أ':
+                case 'إ':
+                case 'آ':
+                case 'ٱ':
+                    builder.Append('ا');
+                    break;
+                case 'ى':
+                    builder.Append('ي');
+                    break;
+                case 'ة':
+                    builder.Append('ه');
+                    break;
+                case 'ؤ':
+                    builder.Append('و');
+                    break;
+                case 'ئ':
+                    builder.Append('ي');
+                    break;
+                default:
+                    if (char.IsWhiteSpace(ch))
+                    {
+                        if (builder.Length > 0 && builder[^1] != ' ') builder.Append(' ');
+                    }
+                    else if ((ch >= '\u064B' && ch <= '\u065F') || ch == '\u0670' || ch == '\u0640')
+                    {
+                        // تجاهل التشكيل والتطويل حتى لا يفشل البحث بسببهما.
+                    }
+                    else
+                    {
+                        builder.Append(ch);
+                    }
+                    break;
+            }
+        }
+        return builder.ToString().Trim();
+    }
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        searchQuery = e.Value?.ToString() ?? string.Empty;
+    }
+
+    private void ClearSearch() => searchQuery = string.Empty;
+
+    private async Task OnSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter" || !IsSearching) return;
+        var firstMatch = VisibleCardKeys().FirstOrDefault(MatchesSearch);
+        if (firstMatch is not null)
+        {
+            await ScrollToCardAsync(firstMatch);
+        }
+    }
+
+    /// <summary>آخر نسخة احتياطية حسب تاريخ الإنشاء (القائمة نفسها مرتّبة تنازليًا من الخدمة).</summary>
+    private Wizz.Application.Abstractions.BackupInfo? LastBackup =>
+        backups.Count == 0 ? null : backups.OrderByDescending(b => b.CreatedAt).First();
+
     /// <summary>عدد المجموعات الظاهرة حسب صلاحيات المستخدم الحالي.</summary>
     private int VisibleCardCount => VisibleCardKeys().Count();
 
@@ -1412,6 +1889,7 @@
         yield return "store";
         yield return "printer";
         yield return "barcode-reader";
+        yield return "network";
         if (canManageUsers) yield return "users";
         if (canBackupRestore) yield return "backup";
         yield return "system";
@@ -1421,8 +1899,37 @@
 
     private bool IsCollapsed(string key) => collapsedCards.Contains(key);
 
+    /// <summary>
+    /// أثناء البحث تُعرض البطاقة المطابقة مفتوحة مؤقتًا حتى لو كانت مطوية،
+    /// دون تعديل حالة الطي المحفوظة في collapsedCards.
+    /// </summary>
+    private bool IsCardExpanded(string key) => !IsCollapsed(key) || (IsSearching && MatchesSearch(key));
+
     /// <summary>يُبقي جسم البطاقة في الصفحة ويخفيه فقط، فلا تُفقد أي قيمة غير محفوظة.</summary>
-    private string CardBodyClass(string key) => IsCollapsed(key) ? "card-body d-none" : "card-body";
+    private string CardBodyClass(string key) => IsCardExpanded(key) ? "card-body" : "card-body d-none";
+
+    private void ExpandCard(string key) => collapsedCards.Remove(key);
+
+    private async Task JumpToCardAsync(string key)
+    {
+        // اختيار مجموعة من الفهرس يمسح البحث أولًا حتى تظهر البطاقة دائمًا.
+        searchQuery = string.Empty;
+        collapsedCards.Remove(key);
+        StateHasChanged();
+        await ScrollToCardAsync(key);
+    }
+
+    private async Task ScrollToCardAsync(string key)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("wizzScrollToElement", $"settings-section-{key}");
+        }
+        catch
+        {
+            // لا نُفشل التنقل إن لم يكن السكربت جاهزًا.
+        }
+    }
 
     private void ToggleCard(string key)
     {
@@ -1437,6 +1944,8 @@
     private void TogglePrinterCard() => ToggleCard("printer");
 
     private void ToggleBarcodeReaderCard() => ToggleCard("barcode-reader");
+
+    private void ToggleNetworkCard() => ToggleCard("network");
 
     private void ToggleUsersCard() => ToggleCard("users");
 
@@ -1964,6 +2473,8 @@
         }
 
         backupInProgress = true;
+        backupMessage = null;
+        backupMessageIsError = false;
         try
         {
             var result = await BackupService.CreateBackupAsync();
@@ -1978,7 +2489,7 @@
                     null,
                     $"نسخة احتياطية: {Path.GetFileName(result.BackupPath ?? "")}"));
                 await LoadBackups();
-                await JS.InvokeVoidAsync("alert", $"تم إنشاء النسخة الاحتياطية: {result.BackupPath}");
+                backupMessage = $"تم إنشاء النسخة الاحتياطية بنجاح: {Path.GetFileName(result.BackupPath ?? "")}";
             }
             else
             {
@@ -1990,12 +2501,14 @@
                     "Backup",
                     null,
                     $"فشل إنشاء النسخة: {result.ErrorMessage}"));
-                await JS.InvokeVoidAsync("alert", $"فشل النسخ: {result.ErrorMessage}");
+                backupMessage = $"تعذّر إنشاء النسخة الاحتياطية: {result.ErrorMessage}";
+                backupMessageIsError = true;
             }
         }
         catch (Exception ex)
         {
-            await JS.InvokeVoidAsync("alert", $"خطأ: {ex.Message}");
+            backupMessage = $"تعذّر إنشاء النسخة الاحتياطية: {ex.Message}";
+            backupMessageIsError = true;
         }
         finally
         {

@@ -13,10 +13,11 @@
 @inject Wizz.Application.UseCases.Products.AdjustStockUseCase AdjustStockUseCase
 @inject Wizz.Application.UseCases.StockDocuments.RecordWasteUseCase RecordWasteUseCase
 @inject IJSRuntime JS
-<h2 class="d-flex align-items-center gap-2">
+<PageTitle>إدارة المنتجات — Wizz</PageTitle>
+<h1 class="h2 d-flex align-items-center gap-2">
     <WizzIcon Icon="package" Size="24" />
     <span>إدارة المنتجات</span>
-</h2>
+</h1>
 
 @if (!inventoryEnabled)
 {
@@ -30,50 +31,107 @@
     </div>
 }
 
-<div class="row mb-3">
-    <div class="col-md-5">
-        <div class="input-group">
-            <input type="text" class="form-control" placeholder="بحث بالاسم أو الباركود..." @bind="searchQuery" @bind:event="oninput" @bind:after="SearchProducts" @onkeydown="OnSearchKeyDown" />
-            @if (!string.IsNullOrWhiteSpace(searchQuery))
-            {
-                <button class="btn btn-outline-secondary" @onclick="ClearSearch" title="مسح البحث">
-                    <WizzIcon Icon="x" Size="16" Title="مسح البحث" />
-                </button>
-            }
-            <button class="btn btn-outline-secondary" @onclick="SearchProducts">
+@if (!string.IsNullOrWhiteSpace(pageFeedback))
+{
+    <div class="alert @(pageFeedbackIsError ? "alert-danger" : "alert-success") uxp-feedback d-flex align-items-center gap-2" role="status" aria-live="polite">
+        <WizzIcon Icon="@(pageFeedbackIsError ? "alert" : "check-circle")" Size="18" />
+        <div class="flex-grow-1">@pageFeedback</div>
+        <button type="button" class="btn-close" aria-label="إغلاق الرسالة" @onclick="DismissFeedback"></button>
+    </div>
+}
+
+<section class="uxp-toolbar mb-3" aria-label="بحث وتصفية المنتجات">
+    <div class="uxp-toolbar-body">
+        <div class="uxp-search-row">
+            <div class="uxp-search-field @(string.IsNullOrWhiteSpace(searchQuery) ? "" : "has-clear")">
+                <span class="uxp-search-icon" aria-hidden="true">
+                    <WizzIcon Icon="search" Size="16" />
+                </span>
+                <input type="search" id="products-search" class="form-control uxp-search-input"
+                       aria-label="بحث المنتجات بالاسم أو الباركود"
+                       placeholder="بحث بالاسم أو الباركود..."
+                       @bind="searchQuery" @bind:event="oninput" @bind:after="SearchProducts" @onkeydown="OnSearchKeyDown" />
+                @if (!string.IsNullOrWhiteSpace(searchQuery))
+                {
+                    <button type="button" class="uxp-search-clear" @onclick="ClearSearch" title="مسح البحث" aria-label="مسح البحث">
+                        <WizzIcon Icon="x" Size="16" Title="مسح البحث" />
+                    </button>
+                }
+            </div>
+            <button type="button" class="btn btn-outline-secondary uxp-search-submit" @onclick="SearchProducts">
                 <WizzIcon Icon="search" Size="16" />
                 <span>بحث</span>
             </button>
         </div>
-    </div>
-    <div class="col-md-2">
-        <select class="form-select" @bind="filterActiveString" @bind:after="OnFilterActiveChanged">
-            <option value="">الكل</option>
-            <option value="true">نشط فقط</option>
-            <option value="false">غير نشط فقط</option>
-        </select>
-    </div>
-    <div class="col-md-2">
-        <button class="btn w-100 @(lowStockOnly ? "btn-warning" : "btn-outline-warning")" @onclick="ToggleLowStockFilter"
-                title="عرض المنتجات التي بلغت حد إعادة الطلب">
-            <WizzIcon Icon="alert" Size="16" />
-            <span>مخزون منخفض</span>
-        </button>
-    </div>
-    <div class="col-md-3 text-end">
-        <AuthorizeView Policy="@PermissionPolicy.ManageProducts">
-            <Authorized>
-                <button class="btn btn-success" @onclick="NewProduct">
-                    <WizzIcon Icon="plus" Size="16" />
-                    <span>منتج جديد</span>
-                </button>
-            </Authorized>
-        </AuthorizeView>
-    </div>
-</div>
 
-<div class="d-flex justify-content-between align-items-center mb-2">
-    <span class="small text-muted">@filteredCount منتج — صفحة @currentPage من @totalPages</span>
+        <div class="uxp-filters-row">
+            <div class="uxp-filter-field">
+                <label class="form-label uxp-filter-label" for="products-status-filter">الحالة</label>
+                <select id="products-status-filter" class="form-select" aria-label="تصفية المنتجات حسب الحالة" @bind="filterActiveString" @bind:after="OnFilterActiveChanged">
+                    <option value="">الكل</option>
+                    <option value="true">نشط فقط</option>
+                    <option value="false">غير نشط فقط</option>
+                </select>
+            </div>
+            <button type="button" class="btn uxp-lowstock-btn @(lowStockOnly ? "btn-warning" : "btn-outline-warning")" aria-pressed="@lowStockOnly" @onclick="ToggleLowStockFilter"
+                    title="عرض المنتجات التي بلغت حد إعادة الطلب">
+                <WizzIcon Icon="alert" Size="16" />
+                <span>مخزون منخفض</span>
+            </button>
+            <div class="uxp-toolbar-actions">
+                <button type="button" class="btn btn-outline-primary uxp-scan-btn" @onclick="OpenScanModal" title="مسح بالكاميرا/الباركود">
+                    <WizzIcon Icon="keyboard" Size="16" />
+                    <span>مسح بالكاميرا/الباركود</span>
+                </button>
+                <AuthorizeView Policy="@PermissionPolicy.ManageProducts">
+                    <Authorized>
+                        <button type="button" class="btn btn-success" @onclick="NewProduct">
+                            <WizzIcon Icon="plus" Size="16" />
+                            <span>منتج جديد</span>
+                        </button>
+                    </Authorized>
+                </AuthorizeView>
+            </div>
+        </div>
+
+        @if (HasActiveFilters)
+        {
+            <div class="uxp-chips" aria-label="الفلاتر النشطة">
+                @if (!string.IsNullOrWhiteSpace(searchQuery))
+                {
+                    <span class="uxp-chip">
+                        <span>بحث: @searchQuery.Trim()</span>
+                        <button type="button" class="uxp-chip-x" aria-label="إزالة فلتر البحث" title="إزالة فلتر البحث" @onclick="ClearSearch">
+                            <WizzIcon Icon="x" Size="12" />
+                        </button>
+                    </span>
+                }
+                @if (filterActive.HasValue)
+                {
+                    <span class="uxp-chip">
+                        <span>@(filterActive.Value ? "نشط فقط" : "غير نشط فقط")</span>
+                        <button type="button" class="uxp-chip-x" aria-label="إزالة فلتر الحالة" title="إزالة فلتر الحالة" @onclick="ClearStatusFilter">
+                            <WizzIcon Icon="x" Size="12" />
+                        </button>
+                    </span>
+                }
+                @if (lowStockOnly)
+                {
+                    <span class="uxp-chip">
+                        <span>مخزون منخفض</span>
+                        <button type="button" class="uxp-chip-x" aria-label="إزالة فلتر المخزون المنخفض" title="إزالة فلتر المخزون المنخفض" @onclick="ClearLowStockFilter">
+                            <WizzIcon Icon="x" Size="12" />
+                        </button>
+                    </span>
+                }
+                <button type="button" class="uxp-chip-clear-all" @onclick="ClearAllFilters">مسح كل الفلاتر</button>
+            </div>
+        }
+    </div>
+</section>
+
+<div class="uxp-results-bar">
+    <span class="small text-muted" aria-live="polite">@filteredCount منتج — صفحة @currentPage من @totalPages</span>
 </div>
 
 @if (products.Count == 0)
@@ -87,7 +145,7 @@
 else
 {
     <div class="table-responsive">
-        <table class="table table-striped table-hover">
+        <table class="table table-striped table-hover wizz-stack uxp-table" aria-label="قائمة المنتجات">
             <thead class="table-dark">
                 <tr>
                     <th>الاسم</th>
@@ -106,10 +164,24 @@ else
                 @foreach (var product in products)
                 {
                     <tr class="@(product.IsLowStock ? "table-warning" : "")">
-                        <td>@product.Name</td>
-                        <td>@(product.Barcode ?? "—")</td>
-                        <td>@(product.IsService ? "خدمة" : "منتج")</td>
-                        <td>
+                        <td data-label="الاسم" class="fw-semibold uxp-name-cell">
+                            <div class="uxp-name-wrap">
+                                <span class="@ThumbClass(product)" aria-hidden="true">
+                                    @if (product.IsService)
+                                    {
+                                        <WizzIcon Icon="sparkles" Size="16" />
+                                    }
+                                    else
+                                    {
+                                        <span class="uxp-thumb-initials">@Initials(product.Name)</span>
+                                    }
+                                </span>
+                                <span class="uxp-name-text">@product.Name</span>
+                            </div>
+                        </td>
+                        <td data-label="الباركود">@(product.Barcode ?? "—")</td>
+                        <td data-label="النوع">@(product.IsService ? "خدمة" : "منتج")</td>
+                        <td data-label="المخزون">
                             @if (product.IsService)
                             {
                                 <span class="text-muted">—</span>
@@ -137,41 +209,50 @@ else
                                 }
                             }
                         </td>
-                        <td>@(product.IsService ? "—" : product.ReorderLevel.ToString("N2"))</td>
-                        <td>@product.RetailPrice.ToString("N2") د.ج</td>
-                        <td>@product.WholesalePrice.ToString("N2") د.ج</td>
-                        <td>@(product.BaseUnit?.Symbol ?? "—")</td>
-                        <td>
+                        <td data-label="حد التنبيه">@(product.IsService ? "—" : product.ReorderLevel.ToString("N2"))</td>
+                        <td data-label="سعر التجزئة">@product.RetailPrice.ToString("N2") د.ج</td>
+                        <td data-label="سعر الجملة">@product.WholesalePrice.ToString("N2") د.ج</td>
+                        <td data-label="الوحدة الأساسية">@(product.BaseUnit?.Symbol ?? "—")</td>
+                        <td data-label="الحالة">
                             <span class="badge @(product.IsActive ? "bg-success" : "bg-secondary")">
                                 @(product.IsActive ? "نشط" : "غير نشط")
                             </span>
                         </td>
-                        <td>
-                            <div class="btn-group btn-group-sm wizz-table-actions">
-                                <AuthorizeView Policy="@PermissionPolicy.ManageProducts">
-                                    <Authorized>
-                                        <button class="btn btn-outline-primary" @onclick="() => EditProduct(product)" title="تعديل">
+                        <td class="wizz-cell-actions">
+                            <AuthorizeView Policy="@PermissionPolicy.ManageProducts">
+                                <Authorized>
+                                    <div class="wizz-actions uxp-actions">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => EditProduct(product)" title="تعديل">
                                             <WizzIcon Icon="edit" Size="16" Title="تعديل" />
+                                            <span>تعديل</span>
                                         </button>
-                                        @if (!product.IsService)
-                                        {
-                                            <button class="btn btn-outline-secondary" @onclick="() => OpenAdjust(product)" title="جرد المخزون">
-                                                <WizzIcon Icon="clipboard-check" Size="16" Title="جرد المخزون" />
-                                            </button>
-                                            <button class="btn btn-outline-danger" @onclick="() => OpenWaste(product)" title="تسجيل إتلاف">
-                                                <WizzIcon Icon="trash" Size="16" Title="تسجيل إتلاف" />
-                                            </button>
-                                        }
-                                    </Authorized>
-                                </AuthorizeView>
-                                <AuthorizeView Policy="@PermissionPolicy.ManageProducts">
-                                    <Authorized>
-                                        <button class="btn btn-outline-danger" @onclick="() => ToggleActive(product)" title="@(product.IsActive ? "تعطيل" : "تفعيل")">
-                                            <WizzIcon Icon="@(product.IsActive ? "ban" : "check-circle")" Size="16" Title="@(product.IsActive ? "تعطيل" : "تفعيل")" />
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => OpenQuickEdit(product)" title="تعديل سريع" aria-label="@($"تعديل سريع للمنتج {product.Name}")">
+                                            <WizzIcon Icon="zap" Size="16" />
+                                            <span>سريع</span>
                                         </button>
-                                    </Authorized>
-                                </AuthorizeView>
-                            </div>
+                                        <details class="wizz-overflow">
+                                            <summary class="btn btn-sm btn-outline-secondary" aria-label="@($"إجراءات أخرى للمنتج {product.Name}")" title="إجراءات أخرى">⋯</summary>
+                                            <div class="wizz-overflow-menu">
+                                                @if (!product.IsService)
+                                                {
+                                                    <button type="button" class="wizz-overflow-item" @onclick="() => OpenAdjust(product)" title="جرد المخزون">
+                                                        <WizzIcon Icon="clipboard-check" Size="16" />
+                                                        <span>جرد المخزون</span>
+                                                    </button>
+                                                    <button type="button" class="wizz-overflow-item text-danger" @onclick="() => OpenWaste(product)" title="تسجيل إتلاف">
+                                                        <WizzIcon Icon="trash" Size="16" />
+                                                        <span>تسجيل إتلاف</span>
+                                                    </button>
+                                                }
+                                                <button type="button" class="wizz-overflow-item @(product.IsActive ? "text-danger" : "text-success")" @onclick="() => ToggleActive(product)" title="@(product.IsActive ? "تعطيل" : "تفعيل")">
+                                                    <WizzIcon Icon="@(product.IsActive ? "ban" : "check-circle")" Size="16" />
+                                                    <span>@(product.IsActive ? "تعطيل" : "تفعيل")</span>
+                                                </button>
+                                            </div>
+                                        </details>
+                                    </div>
+                                </Authorized>
+                            </AuthorizeView>
                         </td>
                     </tr>
                 }
@@ -195,19 +276,19 @@ else
 <!-- Create/Edit Modal -->
 @if (showCreateModal || editingProduct != null)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">@(editingProduct != null ? "تعديل المنتج" : "منتج جديد")</h5>
-                    <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                    <h5 class="modal-title" id="product-modal-title">@(editingProduct != null ? "تعديل المنتج" : "منتج جديد")</h5>
+                    <button type="button" class="btn-close" aria-label="إغلاق" @onclick="CloseModal"></button>
                 </div>
                 <div class="modal-body">
                     <form id="productForm" @onsubmit="SaveProduct" @onsubmit:preventDefault>
                         <div class="row mb-3">
                             <div class="col-md-6">
-                                <label class="form-label">الاسم <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" @bind="form.Name" @bind:event="oninput" required />
+                                <label class="form-label" for="product-name">الاسم <span class="text-danger">*</span></label>
+                                <input id="product-name" type="text" class="form-control" @bind="form.Name" @bind:event="oninput" required />
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" for="product-barcode">الباركود</label>
@@ -216,18 +297,18 @@ else
                         </div>
                         <div class="row mb-3">
                             <div class="col-md-12">
-                                <label class="form-label">الوصف</label>
-                                <textarea class="form-control" rows="2" @bind="form.Description"></textarea>
+                                <label class="form-label" for="product-description">الوصف</label>
+                                <textarea id="product-description" class="form-control" rows="2" @bind="form.Description"></textarea>
                             </div>
                         </div>
                         <div class="row mb-3">
                             <div class="col-md-4">
-                                <label class="form-label">سعر التجزئة <span class="text-danger">*</span></label>
-                                <input type="number" step="0.01" min="0" class="form-control" @bind="form.RetailPrice" @bind:event="oninput" required />
+                                <label class="form-label" for="product-retail-price">سعر التجزئة <span class="text-danger">*</span></label>
+                                <input id="product-retail-price" type="number" step="0.01" min="0" class="form-control" @bind="form.RetailPrice" @bind:event="oninput" required />
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">سعر الجملة <span class="text-danger">*</span></label>
-                                <input type="number" step="0.01" min="0" class="form-control" @bind="form.WholesalePrice" @bind:event="oninput" required />
+                                <label class="form-label" for="product-wholesale-price">سعر الجملة <span class="text-danger">*</span></label>
+                                <input id="product-wholesale-price" type="number" step="0.01" min="0" class="form-control" @bind="form.WholesalePrice" @bind:event="oninput" required />
                             </div>
                             <div class="col-md-4">
                                 <div class="form-check mt-4">
@@ -240,20 +321,20 @@ else
                             <div class="col-md-4">
                                 @if (editingProduct != null)
                                 {
-                                    <label class="form-label">الرصيد الحالي</label>
-                                    <input type="text" class="form-control" value="@editingProduct.StockQuantity.ToString("N2")" readonly />
+                                    <label class="form-label" for="product-current-stock">الرصيد الحالي</label>
+                                    <input id="product-current-stock" type="text" class="form-control" value="@editingProduct.StockQuantity.ToString("N2")" readonly />
                                     <div class="form-text">يتغيّر تلقائياً بالبيع والإلغاء. للتعديل استخدم «جرد».</div>
                                 }
                                 else
                                 {
-                                    <label class="form-label">الكمية الافتتاحية</label>
-                                    <input type="number" step="0.01" min="0" class="form-control" @bind="form.StockQuantity" @bind:event="oninput" disabled="@form.IsService" />
+                                    <label class="form-label" for="product-opening-stock">الكمية الافتتاحية</label>
+                                    <input id="product-opening-stock" type="number" step="0.01" min="0" class="form-control" @bind="form.StockQuantity" @bind:event="oninput" disabled="@form.IsService" />
                                     <div class="form-text">تُسجَّل كرصيد افتتاحي في سجل حركات المخزون.</div>
                                 }
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">حد التنبيه (إعادة الطلب)</label>
-                                <input type="number" step="0.01" min="0" class="form-control" @bind="form.ReorderLevel" @bind:event="oninput" disabled="@form.IsService" />
+                                <label class="form-label" for="product-reorder-level">حد التنبيه (إعادة الطلب)</label>
+                                <input id="product-reorder-level" type="number" step="0.01" min="0" class="form-control" @bind="form.ReorderLevel" @bind:event="oninput" disabled="@form.IsService" />
                                 <div class="form-text">ينبّهك النظام عندما يصبح الرصيد أقل من أو يساوي هذا الحد.</div>
                             </div>
                             <div class="col-md-4 d-flex align-items-end">
@@ -268,14 +349,14 @@ else
                         </div>
                         <div class="row mb-3">
                             <div class="col-md-12">
-                                <label class="form-label">الوحدات</label>
+                                <span class="form-label d-block">الوحدات</span>
                                 @foreach (var unit in form.Units)
                                 {
                                     <div class="input-group mb-2">
-                                        <input type="text" class="form-control" placeholder="اسم الوحدة (مثال: كجم)" @bind="unit.Name" @bind:event="oninput" />
-                                        <input type="text" class="form-control" placeholder="الرمز (مثال: كجم)" @bind="unit.Symbol" @bind:event="oninput" style="width: 80px;" />
-                                        <input type="number" step="0.001" min="0.001" class="form-control" placeholder="الكمية الأساسية" @bind="unit.BaseQuantity" @bind:event="oninput" style="width: 100px;" />
-                                        <button class="btn btn-outline-danger" type="button" @onclick="() => form.Units.Remove(unit)">
+                                        <input type="text" class="form-control" aria-label="اسم الوحدة" placeholder="اسم الوحدة (مثال: كجم)" @bind="unit.Name" @bind:event="oninput" />
+                                        <input type="text" class="form-control" aria-label="رمز الوحدة" placeholder="الرمز (مثال: كجم)" @bind="unit.Symbol" @bind:event="oninput" style="width: 80px;" />
+                                        <input type="number" step="0.001" min="0.001" class="form-control" aria-label="الكمية الأساسية للوحدة" placeholder="الكمية الأساسية" @bind="unit.BaseQuantity" @bind:event="oninput" style="width: 100px;" />
+                                        <button class="btn btn-outline-danger" type="button" aria-label="حذف الوحدة" @onclick="() => form.Units.Remove(unit)">
                                             <WizzIcon Icon="x" Size="14" Title="حذف الوحدة" />
                                         </button>
                                     </div>
@@ -302,12 +383,12 @@ else
 
 @if (adjustingProduct != null)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="adjust-stock-title">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">جرد المخزون — @adjustingProduct.Name</h5>
-                    <button type="button" class="btn-close" @onclick="CloseAdjust"></button>
+                    <h5 class="modal-title" id="adjust-stock-title">جرد المخزون — @adjustingProduct.Name</h5>
+                    <button type="button" class="btn-close" aria-label="إغلاق" @onclick="CloseAdjust"></button>
                 </div>
                 <div class="modal-body">
                     <p class="small text-muted mb-3">
@@ -315,13 +396,13 @@ else
                         <strong>@adjustingProduct.StockQuantity.ToString("N2") @(adjustingProduct.BaseUnit?.Symbol ?? "")</strong>
                     </p>
                     <div class="mb-3">
-                        <label class="form-label">الرصيد بعد الجرد <span class="text-danger">*</span></label>
-                        <input type="number" step="0.01" min="0" class="form-control" @bind="adjustQuantity" />
+                        <label class="form-label" for="adjust-quantity">الرصيد بعد الجرد <span class="text-danger">*</span></label>
+                        <input id="adjust-quantity" type="number" step="0.01" min="0" class="form-control" @bind="adjustQuantity" />
                         <div class="form-text">أدخل العدد الفعلي الموجود في المتجر. لا يمكن أن يكون سالباً.</div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">سبب التعديل <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" placeholder="مثال: جرد دوري، تلف، تصحيح إدخال" @bind="adjustReason" />
+                        <label class="form-label" for="adjust-reason">سبب التعديل <span class="text-danger">*</span></label>
+                        <input id="adjust-reason" type="text" class="form-control" placeholder="مثال: جرد دوري، تلف، تصحيح إدخال" @bind="adjustReason" />
                     </div>
                     <div class="alert alert-info small mb-0">
                         يُسجَّل الفرق كحركة مخزون مع السبب والمستخدم والوقت، ويظهر في سجل الحركات.
@@ -341,12 +422,12 @@ else
 
 @if (wastingProduct != null)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="waste-modal-title">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">تسجيل إتلاف — @wastingProduct.Name</h5>
-                    <button type="button" class="btn-close" @onclick="CloseWaste"></button>
+                    <h5 class="modal-title" id="waste-modal-title">تسجيل إتلاف — @wastingProduct.Name</h5>
+                    <button type="button" class="btn-close" aria-label="إغلاق" @onclick="CloseWaste"></button>
                 </div>
                 <div class="modal-body">
                     <p class="small text-muted mb-3">
@@ -386,6 +467,198 @@ else
     </div>
 }
 
+@if (quickEditProduct != null)
+{
+    <div class="modal fade show d-block uxp-modal" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="quick-edit-title" @onkeydown="OnQuickEditKeyDown">
+        <div class="modal-dialog modal-dialog-centered uxp-quick-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="quick-edit-title">
+                        <WizzIcon Icon="zap" Size="18" />
+                        <span>تعديل سريع — @quickEditProduct.Name</span>
+                    </h5>
+                    <button type="button" class="btn-close" aria-label="إغلاق" @onclick="CloseQuickEdit"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrWhiteSpace(quickEditError))
+                    {
+                        <div class="alert alert-danger py-2" role="alert">@quickEditError</div>
+                    }
+                    <div class="uxp-quick-product">
+                        <span class="@ThumbClass(quickEditProduct)" aria-hidden="true">
+                            @if (quickEditProduct.IsService)
+                            {
+                                <WizzIcon Icon="sparkles" Size="16" />
+                            }
+                            else
+                            {
+                                <span class="uxp-thumb-initials">@Initials(quickEditProduct.Name)</span>
+                            }
+                        </span>
+                        <div class="uxp-name-text">
+                            <div class="fw-semibold">@quickEditProduct.Name</div>
+                            <div class="small text-muted">الباركود: @(quickEditProduct.Barcode ?? "—")</div>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label" for="quick-edit-quantity">الكمية في المخزون</label>
+                            @if (quickEditProduct.IsService)
+                            {
+                                <input id="quick-edit-quantity" type="text" class="form-control" value="—" disabled />
+                                <div class="form-text">الخدمات لا تملك مخزوناً.</div>
+                            }
+                            else
+                            {
+                                <input id="quick-edit-quantity" type="number" step="0.01" min="0" class="form-control"
+                                       @bind="quickQuantity" disabled="@(!inventoryEnabled)" />
+                                @if (!inventoryEnabled)
+                                {
+                                    <div class="form-text">تتبع المخزون معطّل — يمكن تعديل السعر فقط.</div>
+                                }
+                                else
+                                {
+                                    <div class="form-text">
+                                        الرصيد الحالي: @quickEditProduct.StockQuantity.ToString("N2") @(quickEditProduct.BaseUnit?.Symbol ?? "")
+                                        — يُسجَّل الفرق كحركة جرد.
+                                    </div>
+                                }
+                            }
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label" for="quick-edit-retail">سعر التجزئة (د.ج)</label>
+                            <input id="quick-edit-retail" type="number" step="0.01" min="0" class="form-control" @bind="quickRetailPrice" />
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label" for="quick-edit-wholesale">سعر الجملة (د.ج)</label>
+                            <input id="quick-edit-wholesale" type="number" step="0.01" min="0" class="form-control" @bind="quickWholesalePrice" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseQuickEdit">إلغاء</button>
+                    <button id="save-quick-edit" type="button" class="btn btn-primary" @onclick="SaveQuickEdit" disabled="@savingQuickEdit">
+                        @if (savingQuickEdit) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                        حفظ التعديل السريع
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showScanModal)
+{
+    <div class="modal fade show d-block uxp-modal" tabindex="-1" style="background: rgba(0,0,0,0.5);" role="dialog" aria-modal="true" aria-labelledby="scan-modal-title" @onkeydown="OnScanModalKeyDown">
+        <div class="modal-dialog modal-dialog-centered uxp-scan-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="scan-modal-title">
+                        <WizzIcon Icon="keyboard" Size="18" />
+                        <span>مسح بالكاميرا/الباركود</span>
+                    </h5>
+                    <button type="button" class="btn-close" aria-label="إغلاق" @onclick="CloseScanModal"></button>
+                </div>
+                <div class="modal-body">
+                    <form class="uxp-scan-form" @onsubmit="LookupScanAsync" @onsubmit:preventDefault>
+                        <label class="form-label" for="scan-barcode-input">باركود المنتج</label>
+                        <div class="uxp-scan-input-row">
+                            <input id="scan-barcode-input" type="text" class="form-control" autocomplete="off"
+                                   placeholder="امسح الباركود أو اكتبه ثم اضغط Enter"
+                                   aria-label="باركود المنتج المراد مسحه"
+                                   @bind="scanBarcodeInput" @bind:event="oninput" />
+                            <button id="scan-lookup-btn" type="submit" class="btn btn-primary" disabled="@scanLookingUp">
+                                @if (scanLookingUp) { <span class="spinner-border spinner-border-sm"></span> }
+                                else { <WizzIcon Icon="search" Size="16" /> }
+                                <span>تحقق</span>
+                            </button>
+                        </div>
+                        <div class="form-text">يعمل مع قارئ الباركود المتصل أو لوحة المفاتيح. إذا لم يكن الباركود مسجلاً يمكنك إنشاء منتج جديد به مباشرة.</div>
+                    </form>
+
+                    @if (!string.IsNullOrWhiteSpace(scanError))
+                    {
+                        <div class="alert alert-warning mt-3 mb-0 py-2" role="alert">@scanError</div>
+                    }
+
+                    @if (scanLookupDone && scanMatched == null && !string.IsNullOrWhiteSpace(scanLastCode))
+                    {
+                        <div class="uxp-scan-result uxp-scan-notfound mt-3" role="status">
+                            <div class="fw-semibold">لا يوجد منتج بالباركود «@scanLastCode»</div>
+                            <div class="small text-muted mt-1">تحقق من الرمز أو أنشئ منتجاً جديداً بهذا الباركود.</div>
+                            <AuthorizeView Policy="@PermissionPolicy.ManageProducts">
+                                <Authorized>
+                                    <button id="scan-new-product" type="button" class="btn btn-success mt-2" @onclick="OpenNewFromScan">
+                                        <WizzIcon Icon="plus" Size="16" />
+                                        <span>منتج جديد بهذا الباركود</span>
+                                    </button>
+                                </Authorized>
+                                <NotAuthorized>
+                                    <div class="small text-muted mt-2">لا تملك صلاحية إضافة منتج جديد.</div>
+                                </NotAuthorized>
+                            </AuthorizeView>
+                        </div>
+                    }
+
+                    @if (scanMatched != null)
+                    {
+                        <div class="uxp-scan-result uxp-scan-found mt-3" role="status">
+                            <div class="uxp-scan-product">
+                                <span class="@ThumbClass(scanMatched)" aria-hidden="true">
+                                    @if (scanMatched.IsService)
+                                    {
+                                        <WizzIcon Icon="sparkles" Size="16" />
+                                    }
+                                    else
+                                    {
+                                        <span class="uxp-thumb-initials">@Initials(scanMatched.Name)</span>
+                                    }
+                                </span>
+                                <div class="uxp-name-text">
+                                    <div class="fw-semibold">@scanMatched.Name</div>
+                                    <div class="small text-muted">الباركود: @(scanMatched.Barcode ?? "—")</div>
+                                </div>
+                            </div>
+                            <div class="uxp-scan-meta">
+                                <span class="badge @(scanMatched.IsActive ? "bg-success" : "bg-secondary")">@(scanMatched.IsActive ? "نشط" : "غير نشط")</span>
+                                <span class="badge bg-light text-dark">@(scanMatched.IsService ? "خدمة" : "منتج")</span>
+                                @if (!scanMatched.IsService)
+                                {
+                                    <span class="badge @(scanMatched.IsLowStock ? "bg-warning text-dark" : "bg-secondary")">
+                                        المخزون: @scanMatched.StockQuantity.ToString("N2") @(scanMatched.BaseUnit?.Symbol ?? "")
+                                    </span>
+                                }
+                                <span class="badge bg-light text-dark">التجزئة: @scanMatched.RetailPrice.ToString("N2") د.ج</span>
+                            </div>
+                            <div class="uxp-scan-result-actions mt-3">
+                                <AuthorizeView Policy="@PermissionPolicy.ManageProducts">
+                                    <Authorized>
+                                        <button id="scan-product-edit" type="button" class="btn btn-sm btn-primary" @onclick="EditScannedProduct">
+                                            <WizzIcon Icon="edit" Size="16" />
+                                            <span>تعديل المنتج</span>
+                                        </button>
+                                        <button id="scan-product-quick" type="button" class="btn btn-sm btn-outline-primary" @onclick="QuickEditScannedProduct">
+                                            <WizzIcon Icon="zap" Size="16" />
+                                            <span>تعديل سريع</span>
+                                        </button>
+                                    </Authorized>
+                                </AuthorizeView>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="ResetScanLookup">
+                                    <WizzIcon Icon="refresh" Size="16" />
+                                    <span>مسح باركود آخر</span>
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseScanModal">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     private List<Wizz.Application.DTOs.ProductDto> allProducts = new();
     private List<Wizz.Application.DTOs.ProductDto> products = new();
@@ -397,6 +670,9 @@ else
     private int pageSize = 20;
     private int totalPages = 1;
     private int filteredCount;
+
+    private string? pageFeedback;
+    private bool pageFeedbackIsError;
 
     /// <summary>فلتر قادم من الرابط، مثل /products?lowStock=true من بطاقة لوحة التحكم.</summary>
     [SupplyParameterFromQuery(Name = "lowStock")]
@@ -421,6 +697,25 @@ else
     private decimal wasteQuantity;
     private string wasteReason = "";
     private bool savingWaste;
+
+    // التعديل السريع من الصف
+    private Wizz.Application.DTOs.ProductDto? quickEditProduct;
+    private decimal quickQuantity;
+    private decimal quickRetailPrice;
+    private decimal quickWholesalePrice;
+    private string? quickEditError;
+    private bool savingQuickEdit;
+
+    // نافذة المسح من صفحة المنتجات
+    private bool showScanModal;
+    private string scanBarcodeInput = "";
+    private string? scanLastCode;
+    private string? scanError;
+    private Wizz.Application.DTOs.ProductDto? scanMatched;
+    private bool scanLookupDone;
+    private bool scanLookingUp;
+
+    private bool HasActiveFilters => !string.IsNullOrWhiteSpace(searchQuery) || filterActive.HasValue || lowStockOnly;
 
     protected override async Task OnInitializedAsync()
     {
@@ -511,12 +806,39 @@ else
         ApplyFilters();
     }
 
+    private void ClearStatusFilter()
+    {
+        filterActive = null;
+        filterActiveString = "";
+        currentPage = 1;
+        ApplyFilters();
+    }
+
+    private void ClearLowStockFilter()
+    {
+        lowStockOnly = false;
+        currentPage = 1;
+        ApplyFilters();
+    }
+
+    private void ClearAllFilters()
+    {
+        searchQuery = "";
+        filterActive = null;
+        filterActiveString = "";
+        lowStockOnly = false;
+        currentPage = 1;
+        ApplyFilters();
+    }
+
     private void ToggleLowStockFilter()
     {
         lowStockOnly = !lowStockOnly;
         currentPage = 1;
         ApplyFilters();
     }
+
+    private void DismissFeedback() => pageFeedback = null;
 
     private async Task ChangePage(int page)
     {
@@ -557,22 +879,367 @@ else
         await StartBarcodeCaptureAsync();
     }
 
-    /// <summary>مسح الباركود أثناء نافذة منتج جديد/تعديل منتج يملأ حقل الباركود بدل اقتراح الانتقال للبيع.</summary>
+    /// <summary>أحرف أولى مختصرة لصورة المنتج الرمزية عند غياب صورة.</summary>
+    private static string Initials(string? name)
+    {
+        var parts = (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "؟";
+        if (parts.Length == 1)
+        {
+            return parts[0].Length >= 2 ? parts[0][..2] : parts[0];
+        }
+
+        return string.Concat(parts[0][0], parts[1][0]);
+    }
+
+    /// <summary>لون رمزي ثابت لكل منتج من ألوان الثيم المتاحة.</summary>
+    private static string ThumbClass(Wizz.Application.DTOs.ProductDto product)
+    {
+        var hash = 0;
+        foreach (var ch in product.Name ?? string.Empty)
+        {
+            hash = unchecked(hash * 31 + ch);
+        }
+
+        var tone = Math.Abs(hash % 6);
+        return $"uxp-thumb uxp-thumb-tone-{tone}{(product.IsService ? " uxp-thumb-service" : "")}";
+    }
+
+    // ---------- التعديل السريع ----------
+
+    private void OpenQuickEdit(Wizz.Application.DTOs.ProductDto product)
+    {
+        quickEditProduct = product;
+        quickQuantity = product.StockQuantity;
+        quickRetailPrice = product.RetailPrice;
+        quickWholesalePrice = product.WholesalePrice;
+        quickEditError = null;
+        savingQuickEdit = false;
+    }
+
+    private void CloseQuickEdit()
+    {
+        quickEditProduct = null;
+        quickEditError = null;
+        savingQuickEdit = false;
+    }
+
+    private void OnQuickEditKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && !savingQuickEdit)
+        {
+            CloseQuickEdit();
+        }
+    }
+
+    private async Task SaveQuickEdit()
+    {
+        var product = quickEditProduct;
+        if (product == null) return;
+
+        if (!await EnsureCanManageAsync("محاولة تعديل سريع لمنتج دون صلاحية", product.Id.ToString()))
+        {
+            return;
+        }
+
+        quickEditError = null;
+
+        if (quickRetailPrice < 0 || quickWholesalePrice < 0)
+        {
+            quickEditError = "الأسعار لا يمكن أن تكون سالبة.";
+            return;
+        }
+
+        if (decimal.Round(quickRetailPrice, 2) != quickRetailPrice || decimal.Round(quickWholesalePrice, 2) != quickWholesalePrice)
+        {
+            quickEditError = "الأسعار تقبل منزلتين عشريتين على الأكثر.";
+            return;
+        }
+
+        var quantityEditable = !product.IsService && inventoryEnabled;
+        var priceChanged = quickRetailPrice != product.RetailPrice || quickWholesalePrice != product.WholesalePrice;
+        var quantityChanged = quantityEditable && quickQuantity != product.StockQuantity;
+
+        if (quantityChanged && quickQuantity < 0)
+        {
+            quickEditError = "الكمية لا يمكن أن تكون سالبة.";
+            return;
+        }
+
+        if (!priceChanged && !quantityChanged)
+        {
+            quickEditError = "لم تتغيّر أي قيمة للحفظ.";
+            return;
+        }
+
+        savingQuickEdit = true;
+        try
+        {
+            if (priceChanged)
+            {
+                var input = new Wizz.Application.DTOs.ProductInputDto(
+                    product.Name, quickRetailPrice, quickWholesalePrice,
+                    product.IsService, product.Barcode, product.Description,
+                    product.Units.Select(u => new Wizz.Application.DTOs.UnitInputDto(u.Name, u.Symbol, u.BaseQuantity)).ToList(),
+                    product.StockQuantity, product.ReorderLevel);
+
+                var result = await UpdateProductUseCase.ExecuteAsync(product.Id, input);
+                if (!result.IsSuccess)
+                {
+                    quickEditError = $"خطأ: {string.Join(", ", result.Errors)}";
+                    return;
+                }
+
+                await Audit.LogAsync(new AuditEntry(
+                    AuditAction.ProductUpdated,
+                    AuditOutcome.Success,
+                    currentUserId,
+                    await CurrentUser.UsernameAsync(),
+                    "Product",
+                    product.Id.ToString(),
+                    $"تعديل سريع لأسعار المنتج: {product.Name}"));
+
+                var updatedProduct = product with { RetailPrice = quickRetailPrice, WholesalePrice = quickWholesalePrice };
+                quickEditProduct = updatedProduct;
+                product = updatedProduct;
+            }
+
+            if (quantityChanged)
+            {
+                var before = product.StockQuantity;
+                var result = await AdjustStockUseCase.ExecuteAsync(
+                    product.Id, quickQuantity, "تعديل سريع للكمية من قائمة المنتجات", currentUserId);
+
+                if (!result.IsSuccess)
+                {
+                    if (priceChanged)
+                    {
+                        await LoadProducts();
+                    }
+
+                    quickEditError = $"خطأ: {string.Join(", ", result.Errors)}";
+                    return;
+                }
+
+                await Audit.LogAsync(new AuditEntry(
+                    AuditAction.StockAdjusted,
+                    AuditOutcome.Success,
+                    currentUserId,
+                    await CurrentUser.UsernameAsync(),
+                    "Product",
+                    product.Id.ToString(),
+                    $"تعديل سريع للكمية: {before:N2} ← {quickQuantity:N2} — {product.Name}"));
+            }
+
+            var changedParts = new List<string>();
+            if (priceChanged) changedParts.Add("السعر");
+            if (quantityChanged) changedParts.Add("الكمية");
+
+            pageFeedback = $"تم تحديث {string.Join(" وال", changedParts)} للمنتج «{product.Name}».";
+            pageFeedbackIsError = false;
+            CloseQuickEdit();
+            await LoadProducts();
+        }
+        catch (Exception ex)
+        {
+            quickEditError = $"خطأ غير متوقع: {ex.Message}";
+        }
+        finally
+        {
+            savingQuickEdit = false;
+        }
+    }
+
+    // ---------- المسح من صفحة المنتجات ----------
+
+    private async Task OpenScanModal()
+    {
+        showScanModal = true;
+        scanBarcodeInput = "";
+        scanLastCode = null;
+        scanError = null;
+        scanMatched = null;
+        scanLookupDone = false;
+        scanLookingUp = false;
+        await StartBarcodeCaptureAsync();
+    }
+
+    private async Task CloseScanModal()
+    {
+        showScanModal = false;
+        scanBarcodeInput = "";
+        scanLastCode = null;
+        scanError = null;
+        scanMatched = null;
+        scanLookupDone = false;
+        scanLookingUp = false;
+
+        if (!showCreateModal && editingProduct == null && quickEditProduct == null)
+        {
+            await StopBarcodeCaptureAsync();
+        }
+    }
+
+    private void OnScanModalKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && !scanLookingUp)
+        {
+            _ = CloseScanModal();
+        }
+    }
+
+    private void ResetScanLookup()
+    {
+        scanBarcodeInput = "";
+        scanLastCode = null;
+        scanError = null;
+        scanMatched = null;
+        scanLookupDone = false;
+    }
+
+    private async Task LookupScanAsync()
+    {
+        var code = (scanBarcodeInput ?? "").Trim();
+        scanError = null;
+        scanMatched = null;
+        scanLookupDone = false;
+        scanLastCode = null;
+
+        if (code.Length == 0)
+        {
+            scanError = "أدخل أو امسح باركود المنتج أولاً.";
+            return;
+        }
+
+        scanLookingUp = true;
+        try
+        {
+            scanLastCode = code;
+            Wizz.Application.DTOs.ProductDto? dto = null;
+
+            var product = await ProductRepo.GetByBarcodeAsync(code);
+            if (product != null)
+            {
+                dto = Wizz.Application.DTOs.ProductDto.FromDomain(product);
+            }
+
+            dto ??= allProducts.FirstOrDefault(p =>
+                p.Barcode != null && string.Equals(p.Barcode.Trim(), code, StringComparison.OrdinalIgnoreCase));
+
+            if (dto != null)
+            {
+                scanMatched = dto;
+                scanBarcodeInput = dto.Barcode ?? code;
+            }
+
+            scanLookupDone = true;
+        }
+        catch (Exception ex)
+        {
+            scanError = $"تعذر البحث عن الباركود: {ex.Message}";
+        }
+        finally
+        {
+            scanLookingUp = false;
+        }
+    }
+
+    private async Task OpenNewFromScan()
+    {
+        var code = (scanLastCode ?? scanBarcodeInput ?? "").Trim();
+        if (code.Length == 0) return;
+
+        if (!await EnsureCanManageAsync("محاولة إنشاء منتج من المسح دون صلاحية"))
+        {
+            return;
+        }
+
+        showScanModal = false;
+        scanBarcodeInput = "";
+        scanLastCode = null;
+        scanError = null;
+        scanMatched = null;
+        scanLookupDone = false;
+
+        await NewProduct();
+        form.Barcode = code;
+    }
+
+    private async Task EditScannedProduct()
+    {
+        if (scanMatched == null) return;
+        var dto = scanMatched;
+
+        if (!await EnsureCanManageAsync("محاولة تعديل منتج من المسح دون صلاحية", dto.Id.ToString()))
+        {
+            return;
+        }
+
+        showScanModal = false;
+        scanBarcodeInput = "";
+        scanLastCode = null;
+        scanError = null;
+        scanMatched = null;
+        scanLookupDone = false;
+
+        await EditProduct(dto);
+    }
+
+    private async Task QuickEditScannedProduct()
+    {
+        if (scanMatched == null) return;
+        var dto = scanMatched;
+
+        if (!await EnsureCanManageAsync("محاولة تعديل سريع لمنتج من المسح دون صلاحية", dto.Id.ToString()))
+        {
+            return;
+        }
+
+        showScanModal = false;
+        scanBarcodeInput = "";
+        scanLastCode = null;
+        scanError = null;
+        scanMatched = null;
+        scanLookupDone = false;
+        await StopBarcodeCaptureAsync();
+        OpenQuickEdit(dto);
+    }
+
+    /// <summary>مسح الباركود أثناء نافذة منتج جديد/تعديل منتج يملأ حقل الباركود، وداخل نافذة المسح يفتح نتيجة المطابقة.</summary>
     [JSInvokable]
-    public Task OnGlobalScan(string code)
+    public async Task OnGlobalScan(string code)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
-            return Task.CompletedTask;
+            return;
         }
+
+        var trimmed = code.Trim();
 
         if (showCreateModal || editingProduct is not null)
         {
-            form.Barcode = code.Trim();
+            form.Barcode = trimmed;
             StateHasChanged();
+            return;
         }
 
-        return Task.CompletedTask;
+        if (showScanModal)
+        {
+            scanBarcodeInput = trimmed;
+            await LookupScanAsync();
+            StateHasChanged();
+            return;
+        }
+
+        if (quickEditProduct is not null)
+        {
+            return;
+        }
+
+        await OpenScanModal();
+        scanBarcodeInput = trimmed;
+        await LookupScanAsync();
+        StateHasChanged();
     }
 
     private async Task StartBarcodeCaptureAsync()

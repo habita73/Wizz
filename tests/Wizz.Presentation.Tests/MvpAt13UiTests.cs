@@ -40,9 +40,9 @@ public sealed class MvpAt13UiTests
             Assert.Contains("150.00", cut.Markup);
         });
 
-        // قبل إدخال المبلغ المدفوع، زر الإتمام معطل.
+        // في الدفع النقدي يُملأ المبلغ المدفوع تلقائياً بقيمة الإجمالي، فيكون زر الإتمام جاهزاً.
         var completeButton = cut.Find("button.btn-success.btn-lg");
-        Assert.True(completeButton.HasAttribute("disabled"));
+        Assert.False(completeButton.HasAttribute("disabled"));
 
         await cut.Find("input.form-control-lg").InputAsync(new ChangeEventArgs { Value = "150" });
 

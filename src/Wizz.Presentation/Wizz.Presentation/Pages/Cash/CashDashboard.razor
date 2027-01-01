@@ -11,10 +11,11 @@
 @inject Services.CurrentUser CurrentUser
 @inject Services.SafeAudit Audit
 
-<h2 class="d-flex align-items-center gap-2">
+<PageTitle>الصندوق وعدّ النقدية — Wizz</PageTitle>
+<h1 class="h2 d-flex align-items-center gap-2">
     <WizzIcon Icon="wallet" Size="24" />
     <span>الصندوق وعدّ النقدية</span>
-</h2>
+</h1>
 
 @if (!string.IsNullOrWhiteSpace(errorMessage))
 {
@@ -22,20 +23,20 @@
 }
 @if (!string.IsNullOrWhiteSpace(successMessage))
 {
-    <div class="alert alert-success" role="alert">@successMessage</div>
+    <div class="alert alert-success" role="status">@successMessage</div>
 }
 
 <div class="row mb-3">
     <div class="col-md-4">
-        <label class="form-label">من تاريخ</label>
-        <input type="date" class="form-control" @bind="fromDate" @bind:after="LoadAsync" />
+        <label class="form-label" for="cash-from-date">من تاريخ</label>
+        <input id="cash-from-date" type="date" class="form-control" @bind="fromDate" @bind:after="LoadAsync" />
     </div>
     <div class="col-md-4">
-        <label class="form-label">إلى تاريخ</label>
-        <input type="date" class="form-control" @bind="toDate" @bind:after="LoadAsync" />
+        <label class="form-label" for="cash-to-date">إلى تاريخ</label>
+        <input id="cash-to-date" type="date" class="form-control" @bind="toDate" @bind:after="LoadAsync" />
     </div>
     <div class="col-md-4 d-flex align-items-end">
-        <button class="btn btn-outline-primary w-100" @onclick="LoadAsync">
+        <button type="button" class="btn btn-outline-primary w-100" @onclick="LoadAsync">
             <WizzIcon Icon="refresh" Size="16" /> تحديث
         </button>
     </div>
@@ -46,20 +47,102 @@
     <div class="alert alert-info">وحدة الصندوق معطّلة من الإعدادات. إغلاق الوردية يعود إلى سلوكه السابق بلا عدّ نقدي.</div>
 }
 
+<ol class="cash-stepper" aria-label="خطوات جلسة الصندوق">
+    <li class="cash-step @StepClass(1)" aria-current="@(wizardStep == 1 ? "step" : null)">
+        <span class="cash-step-num" aria-hidden="true">1</span>
+        <span class="cash-step-body">
+            <span class="cash-step-title">فتح الصندوق</span>
+            <span class="cash-step-hint">الفكة الافتتاحية وبدء الوردية</span>
+        </span>
+    </li>
+    <li class="cash-step @StepClass(2)" aria-current="@(wizardStep == 2 ? "step" : null)">
+        <button type="button" class="cash-step-btn" disabled="@(activeShift is null)" @onclick="() => GoToStep(2)">
+            <span class="cash-step-num" aria-hidden="true">2</span>
+            <span class="cash-step-body">
+                <span class="cash-step-title">الحركات والجرد</span>
+                <span class="cash-step-hint">تسجيل الحركات النقدية وعدّ النقد</span>
+            </span>
+        </button>
+    </li>
+    <li class="cash-step @StepClass(3)" aria-current="@(wizardStep == 3 ? "step" : null)">
+        <button type="button" class="cash-step-btn" disabled="@(activeShift is null && closedSummary is null)" @onclick="() => GoToStep(3)">
+            <span class="cash-step-num" aria-hidden="true">3</span>
+            <span class="cash-step-body">
+                <span class="cash-step-title">إغلاق الصندوق / الملخص</span>
+                <span class="cash-step-hint">مراجعة الفرق وتأكيد الإغلاق</span>
+            </span>
+        </button>
+    </li>
+</ol>
+
 @if (activeShift is null)
 {
-    <div class="card mb-4">
+    @if (closedSummary is { } closed)
+    {
+        <div class="cash-summary-card @DiffTone(closed.Difference) cash-summary-final mb-4" role="status" aria-label="ملخص الإغلاق">
+            <div class="cash-summary-head">
+                <h2 class="h5 mb-0 d-inline-flex align-items-center gap-2">
+                    <WizzIcon Icon="receipt" Size="20" />
+                    <span>ملخص الإغلاق</span>
+                </h2>
+                <span class="cash-diff-pill">
+                    <WizzIcon Icon="@DiffIcon(closed.Difference)" Size="16" />
+                    <span>@DiffLabel(closed.Difference)</span>
+                </span>
+            </div>
+            <div class="cash-summary-grid">
+                <div class="cash-summary-item">
+                    <span class="cash-summary-label">النقد المتوقع</span>
+                    <span class="cash-summary-value">@closed.ExpectedCash.ToString("N2") د.ج</span>
+                </div>
+                <div class="cash-summary-item">
+                    <span class="cash-summary-label">النقد المعدود</span>
+                    <span class="cash-summary-value">@closed.CountedCash.ToString("N2") د.ج</span>
+                </div>
+                <div class="cash-summary-item cash-summary-difference">
+                    <span class="cash-summary-label">الفرق</span>
+                    <span class="cash-summary-value cash-diff-value">@closed.Difference.ToString("N2") د.ج</span>
+                </div>
+            </div>
+            <div class="cash-summary-verdict">
+                <WizzIcon Icon="@DiffIcon(closed.Difference)" Size="18" />
+                <span>
+                    @if (closed.Difference > 0)
+                    {
+                        <span>فائض في الصندوق بمقدار @closed.Difference.ToString("N2") د.ج</span>
+                    }
+                    else if (closed.Difference < 0)
+                    {
+                        <span>عجز في الصندوق بمقدار @Math.Abs(closed.Difference).ToString("N2") د.ج</span>
+                    }
+                    else
+                    {
+                        <span>مطابق — النقد المعدود يساوي النقد المتوقع</span>
+                    }
+                </span>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(closed.Note))
+            {
+                <div class="cash-summary-note">
+                    <strong>ملاحظة الإغلاق:</strong> @closed.Note
+                </div>
+            }
+        </div>
+    }
+
+    <section class="card mb-4 cash-step-panel" aria-labelledby="cash-step-1-title" data-step="1">
         <div class="card-body">
-            <h5 class="card-title">لا توجد وردية مفتوحة</h5>
+            <div class="cash-panel-eyebrow">الخطوة 1 من 3 — فتح الصندوق</div>
+            <h2 class="h5 card-title" id="cash-step-1-title">لا توجد وردية مفتوحة</h2>
             @if (cashDrawerEnabled)
             {
                 <div class="row g-2 align-items-end">
                     <div class="col-md-4">
-                        <label class="form-label">الفكة الافتتاحية</label>
-                        <input type="number" class="form-control" min="0" step="0.01" @bind="openingFloat" />
+                        <label class="form-label" for="opening-float">الفكة الافتتاحية</label>
+                        <input id="opening-float" type="number" inputmode="decimal" class="form-control" min="0" step="0.01" @bind="openingFloat" />
                     </div>
                     <div class="col-md-4">
-                        <button class="btn btn-primary" @onclick="OpenShiftAsync">فتح وردية</button>
+                        <button type="button" class="btn btn-primary" @onclick="OpenShiftAsync">فتح وردية</button>
                     </div>
                 </div>
                 <div class="form-text">الفكة اختيارية؛ تركها صفرًا يجعلها صفرًا. الفتح التلقائي مع أول بيع يبقى دون فكة.</div>
@@ -69,23 +152,100 @@
                 <div class="form-text">ستُفتح الوردية تلقائيًا مع أول عملية بيع.</div>
             }
         </div>
-    </div>
+    </section>
 }
-else
+else if (wizardStep == 3)
 {
-    <div class="card mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">الوردية الحالية</h5>
+    <section class="card mb-4 cash-step-panel" aria-labelledby="cash-step-3-title" data-step="3">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h2 class="h5 mb-0" id="cash-step-3-title">إغلاق الصندوق / الملخص</h2>
             <span class="badge bg-success">مفتوحة</span>
         </div>
         <div class="card-body">
+            <div class="cash-panel-eyebrow">الخطوة 3 من 3 — مراجعة الإغلاق</div>
+
+            <div class="cash-summary-card @DiffTone(CloseDifference)" role="group" aria-label="ملخص الإغلاق">
+                <div class="cash-summary-head">
+                    <h3 class="h6 mb-0 d-inline-flex align-items-center gap-2">
+                        <WizzIcon Icon="receipt" Size="18" />
+                        <span>ملخص الإغلاق</span>
+                    </h3>
+                    <span class="cash-diff-pill">
+                        <WizzIcon Icon="@DiffIcon(CloseDifference)" Size="16" />
+                        <span>@DiffLabel(CloseDifference)</span>
+                    </span>
+                </div>
+                <div class="cash-summary-grid">
+                    <div class="cash-summary-item">
+                        <span class="cash-summary-label">النقد المتوقع</span>
+                        <span class="cash-summary-value">@summary.ExpectedCash.ToString("N2") د.ج</span>
+                    </div>
+                    <div class="cash-summary-item">
+                        <span class="cash-summary-label">النقد المعدود</span>
+                        <span class="cash-summary-value">@countedCash.ToString("N2") د.ج</span>
+                    </div>
+                    <div class="cash-summary-item cash-summary-difference">
+                        <span class="cash-summary-label">الفرق</span>
+                        <span class="cash-summary-value cash-diff-value">@CloseDifference.ToString("N2") د.ج</span>
+                    </div>
+                </div>
+                <div class="cash-summary-verdict">
+                    <WizzIcon Icon="@DiffIcon(CloseDifference)" Size="18" />
+                    <span>
+                        @if (CloseDifference > 0)
+                        {
+                            <span>فائض في الصندوق بمقدار @CloseDifference.ToString("N2") د.ج</span>
+                        }
+                        else if (CloseDifference < 0)
+                        {
+                            <span>عجز في الصندوق بمقدار @Math.Abs(CloseDifference).ToString("N2") د.ج</span>
+                        }
+                        else
+                        {
+                            <span>مطابق — النقد المعدود يساوي النقد المتوقع</span>
+                        }
+                    </span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(closeNote))
+                {
+                    <div class="cash-summary-note">
+                        <strong>ملاحظة الإغلاق:</strong> @closeNote
+                    </div>
+                }
+            </div>
+
+            <p class="small text-muted mt-3 mb-3">راجع الملخص أعلاه. إن كان الفرق خارج حدود التسامح فستحتاج إلى ملاحظة إغلاق؛ يمكنك الرجوع لتعديل النقد المعدود أو الملاحظة قبل التأكيد.</p>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-secondary" @onclick="() => GoToStep(2)">
+                    <WizzIcon Icon="arrow-left" Size="16" />
+                    <span>رجوع إلى الحركات والجرد</span>
+                </button>
+                <button type="button" class="btn btn-danger" @onclick="CloseShiftAsync">
+                    <WizzIcon Icon="check-circle" Size="16" />
+                    <span>إغلاق الوردية</span>
+                </button>
+            </div>
+        </div>
+    </section>
+}
+else
+{
+    <section class="card mb-4 cash-step-panel" aria-labelledby="cash-step-2-title" data-step="2">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h2 class="h5 mb-0" id="cash-step-2-title">الوردية الحالية</h2>
+            <span class="badge bg-success">مفتوحة</span>
+        </div>
+        <div class="card-body">
+            <div class="cash-panel-eyebrow">الخطوة 2 من 3 — الحركات والجرد</div>
+
             <div class="row g-3">
-                <div class="col-md-4"><strong>وقت الفتح:</strong> @activeShift.OpenedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div>
+                <div class="col-md-4"><strong>وقت الفتح:</strong> <span dir="ltr">@activeShift.OpenedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></div>
                 <div class="col-md-4"><strong>الفكة الافتتاحية:</strong> @activeShift.OpeningFloat.ToString("N2") د.ج</div>
                 <div class="col-md-4"><strong>المبيعات النقدية:</strong> @summary.CashSalesTotal.ToString("N2") د.ج</div>
                 <div class="col-md-4"><strong>الإيداعات:</strong> @summary.DepositsTotal.ToString("N2") د.ج</div>
                 <div class="col-md-4"><strong>السحوبات:</strong> @summary.WithdrawalsTotal.ToString("N2") د.ج</div>
-                <div class="col-md-4"><strong>النقد المتوقع (مباشر):</strong> <span class="fw-bold text-primary">@summary.ExpectedCash.ToString("N2") د.ج</span></div>
+                <div class="col-md-4"><strong>النقد المتوقع الآن:</strong> <span class="fw-bold text-primary">@summary.ExpectedCash.ToString("N2") د.ج</span></div>
                 @if (summary.SmallSettlementTotal != 0m)
                 {
                     <div class="col-md-4"><strong>تسوية فروق صغيرة:</strong> <span class="fw-bold text-warning">@summary.SmallSettlementTotal.ToString("N2") د.ج</span></div>
@@ -100,48 +260,57 @@ else
             }
 
             <hr />
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <h6>إيداع أو سحب نقدي</h6>
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <h3 class="h6">إيداع أو سحب نقدي</h3>
                     <div class="mb-2">
-                        <select class="form-select" @bind="movementType">
+                        <label class="form-label visually-hidden" for="movement-type">نوع الحركة</label>
+                        <select id="movement-type" class="form-select" aria-label="نوع الحركة النقدية" @bind="movementType">
                             <option value="0">إيداع</option>
                             <option value="1">سحب</option>
                         </select>
                     </div>
                     <div class="mb-2">
-                        <input type="number" class="form-control" min="0.01" step="0.01" placeholder="المبلغ" @bind="movementAmount" />
+                        <label class="form-label visually-hidden" for="movement-amount">مبلغ الحركة</label>
+                        <input id="movement-amount" type="number" inputmode="decimal" class="form-control" min="0.01" step="0.01" placeholder="المبلغ" aria-label="مبلغ الحركة النقدية" @bind="movementAmount" />
                     </div>
                     <div class="mb-2">
-                        <input class="form-control" placeholder="السبب (إلزامي)" @bind="movementReason" />
+                        <label class="form-label visually-hidden" for="movement-reason">سبب الحركة</label>
+                        <input id="movement-reason" class="form-control" placeholder="السبب (إلزامي)" aria-label="سبب الحركة النقدية" @bind="movementReason" />
                     </div>
-                    <button class="btn btn-outline-primary" @onclick="RecordMovementAsync">تسجيل الحركة</button>
+                    <button type="button" class="btn btn-outline-primary" @onclick="RecordMovementAsync">تسجيل الحركة</button>
                 </div>
-                <div class="col-md-6">
-                    <h6>إغلاق الوردية</h6>
+                <div class="col-lg-6">
+                    <h3 class="h6">الجرد وإغلاق الوردية</h3>
                     <div class="mb-2">
-                        <input type="number" class="form-control" min="0" step="0.01" placeholder="النقد المعدود" @bind="countedCash" />
+                        <label class="form-label" for="counted-cash">النقد المعدود</label>
+                        <input id="counted-cash" type="number" inputmode="decimal" class="form-control" min="0" step="0.01" placeholder="النقد المعدود" aria-label="النقد المعدود في الصندوق" @bind="countedCash" />
                     </div>
                     <div class="mb-2">
-                        <input class="form-control" placeholder="ملاحظة الإغلاق" @bind="closeNote" />
+                        <label class="form-label" for="close-note">ملاحظة الإغلاق</label>
+                        <input id="close-note" class="form-control" placeholder="ملاحظة الإغلاق" aria-label="ملاحظة إغلاق الوردية" @bind="closeNote" />
                     </div>
-                    <div class="mb-2">
-                        معاينة الفرق:
-                        <span class="fw-bold @(CloseDifference > 0 ? "text-success" : CloseDifference < 0 ? "text-danger" : "")">
-                            @(CloseDifference.ToString("N2")) د.ج
+                    <div class="mb-3 cash-live-preview @DiffTone(CloseDifference)">
+                        <span>معاينة الفرق:</span>
+                        <span class="fw-bold cash-diff-value">@CloseDifference.ToString("N2") د.ج</span>
+                        <span class="cash-diff-pill cash-diff-pill-sm">
+                            <WizzIcon Icon="@DiffIcon(CloseDifference)" Size="14" />
+                            <span>@DiffLabel(CloseDifference)</span>
                         </span>
-                        <span class="text-muted">(@(CloseDifference > 0 ? "فائض" : CloseDifference < 0 ? "عجز" : "مطابق"))</span>
                     </div>
-                    <button class="btn btn-danger" @onclick="CloseShiftAsync">إغلاق الوردية</button>
+                    <button type="button" class="btn btn-primary" @onclick="() => GoToStep(3)">
+                        <span>التالي: ملخص الإغلاق</span>
+                        <WizzIcon Icon="arrow-left" Size="16" />
+                    </button>
                 </div>
             </div>
 
             @if (summary.Movements.Count > 0)
             {
                 <hr />
-                <h6>الحركات النقدية المسجّلة</h6>
+                <h3 class="h6">الحركات النقدية المسجّلة</h3>
                 <div class="table-responsive">
-                    <table class="table table-sm table-striped">
+                    <table class="table table-sm table-striped wizz-stack" aria-label="الحركات النقدية للوردية">
                         <thead class="table-dark">
                             <tr><th>الوقت</th><th>النوع</th><th class="text-end">المبلغ</th><th>السبب</th></tr>
                         </thead>
@@ -149,10 +318,10 @@ else
                             @foreach (var movement in summary.Movements)
                             {
                                 <tr>
-                                    <td>@movement.OccurredAt.ToLocalTime().ToString("HH:mm")</td>
-                                    <td>@movement.Type</td>
-                                    <td class="text-end">@movement.Amount.ToString("N2") د.ج</td>
-                                    <td>@movement.Reason</td>
+                                    <td data-label="الوقت">@movement.OccurredAt.ToLocalTime().ToString("HH:mm")</td>
+                                    <td data-label="النوع">@movement.Type</td>
+                                    <td data-label="المبلغ" class="text-end">@movement.Amount.ToString("N2") د.ج</td>
+                                    <td data-label="السبب">@movement.Reason</td>
                                 </tr>
                             }
                         </tbody>
@@ -160,12 +329,12 @@ else
                 </div>
             }
         </div>
-    </div>
+    </section>
 }
 
-<h4>سجل الورديات</h4>
+<h2 class="h4">سجل الورديات</h2>
 <div class="table-responsive">
-    <table class="table table-sm table-striped">
+    <table class="table table-sm table-striped wizz-stack" aria-label="سجل الورديات">
         <thead class="table-dark">
             <tr>
                 <th>الفتح</th><th>الإغلاق</th><th>الكاشير</th><th class="text-end">المتوقع</th>
@@ -176,15 +345,15 @@ else
             @foreach (var row in historyRows)
             {
                 <tr>
-                    <td>@row.OpenedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
-                    <td>@(row.ClosedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
-                    <td>@row.CashierName</td>
-                    <td class="text-end">@row.ExpectedCash.ToString("N2") د.ج</td>
-                    <td class="text-end">@(row.CountedCash?.ToString("N2") ?? "—")</td>
-                    <td class="text-end @(row.CashDifference > 0 ? "text-success" : row.CashDifference < 0 ? "text-danger" : "")">
+                    <td data-label="الفتح" dir="ltr">@row.OpenedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                    <td data-label="الإغلاق" dir="ltr">@(row.ClosedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                    <td data-label="الكاشير">@row.CashierName</td>
+                    <td data-label="المتوقع" class="text-end">@row.ExpectedCash.ToString("N2") د.ج</td>
+                    <td data-label="المعدود" class="text-end">@(row.CountedCash?.ToString("N2") ?? "—")</td>
+                    <td data-label="الفرق" class="text-end @(row.CashDifference > 0 ? "text-success" : row.CashDifference < 0 ? "text-danger" : "")">
                         @(row.CashDifference?.ToString("N2") ?? "—")
                     </td>
-                    <td>
+                    <td data-label="الحالة">
                         <span class="badge @(row.IsOpen ? "bg-success" : row.HasCashCount ? "bg-secondary" : "bg-dark")">@row.StatusLabel</span>
                     </td>
                 </tr>
@@ -216,6 +385,12 @@ else
     private string closeNote = string.Empty;
     private string? errorMessage;
     private string? successMessage;
+
+    // حالة واجهة فقط لمعالج الخطوات؛ لا تغيّر قواعد الوردية ولا البيانات.
+    private int wizardStep = 1;
+    private ClosedShiftSummary? closedSummary;
+
+    private sealed record ClosedShiftSummary(decimal ExpectedCash, decimal CountedCash, decimal Difference, string? Note);
 
     private decimal CloseDifference => activeShift is null ? 0 : decimal.Round(countedCash - summary.ExpectedCash, 2, MidpointRounding.AwayFromZero);
 
@@ -256,6 +431,7 @@ else
             ? report.Value.Rows
             : report.Value.Rows.Where(r => r.CashierId == currentUserId).ToList();
 
+        var wasOpen = activeShift is not null;
         historyRows = visible.OrderByDescending(r => r.OpenedAt).ToList();
         activeShift = visible.FirstOrDefault(r => r.IsOpen);
 
@@ -264,8 +440,51 @@ else
             var cash = await GetSummary.ExecuteAsync(activeShift.ShiftId);
             if (cash.IsSuccess)
                 summary = cash.Value;
+
+            if (!wasOpen || wizardStep < 2)
+                wizardStep = 2;
+        }
+        else
+        {
+            wizardStep = 1;
         }
     }
+
+    private void GoToStep(int step)
+    {
+        if (step == 2 && activeShift is null) return;
+        if (step == 3 && activeShift is null && closedSummary is null) return;
+        if (step is < 1 or > 3) return;
+        wizardStep = step;
+    }
+
+    private string StepClass(int step)
+    {
+        if (wizardStep == step) return "is-current";
+        if (step == 1 && activeShift is not null) return "is-done";
+        if (step == 2)
+        {
+            if (activeShift is null)
+                return closedSummary is not null ? "is-done" : "is-upcoming";
+            return wizardStep > 2 ? "is-done" : "is-upcoming";
+        }
+        if (step == 3)
+        {
+            if (activeShift is null)
+                return closedSummary is not null ? "is-done" : "is-upcoming";
+            return wizardStep > 3 ? "is-done" : "is-upcoming";
+        }
+        return "is-upcoming";
+    }
+
+    private static string DiffTone(decimal difference)
+        => difference > 0 ? "is-surplus" : difference < 0 ? "is-deficit" : "is-match";
+
+    private static string DiffLabel(decimal difference)
+        => difference > 0 ? "فائض" : difference < 0 ? "عجز" : "مطابق";
+
+    private static string DiffIcon(decimal difference)
+        => difference < 0 ? "alert" : "check-circle";
 
     private async Task OpenShiftAsync()
     {
@@ -288,6 +507,7 @@ else
             $"فتح وردية بفكة افتتاحية {result.Value.OpeningFloat.ToString("N2")}"));
 
         openingFloat = 0;
+        closedSummary = null;
         successMessage = "فُتحت الوردية بنجاح.";
         await LoadAsync();
     }
@@ -332,8 +552,12 @@ else
         successMessage = null;
         if (activeShift is null) return;
 
+        var expectedForClose = summary.ExpectedCash;
+        var countedForClose = countedCash;
+        var noteForClose = closeNote;
+
         var result = await CloseShift.ExecuteAsync(
-            activeShift.ShiftId, ActorId, countedCash, closeNote);
+            activeShift.ShiftId, ActorId, countedForClose, noteForClose);
 
         if (!result.IsSuccess)
         {
@@ -362,6 +586,17 @@ else
                 $"فرق الإغلاق {difference.ToString("N2")}" +
                 (string.IsNullOrWhiteSpace(closeNote) ? string.Empty : $" — {closeNote}")));
         }
+
+        var finalExpected = result.Value.ExpectedCash ?? expectedForClose;
+        var finalCounted = result.Value.CountedCash ?? countedForClose;
+        var finalDifference = result.Value.CashDifference
+            ?? decimal.Round(finalCounted - finalExpected, 2, MidpointRounding.AwayFromZero);
+
+        closedSummary = new ClosedShiftSummary(
+            finalExpected,
+            finalCounted,
+            finalDifference,
+            string.IsNullOrWhiteSpace(result.Value.CloseNote) ? noteForClose : result.Value.CloseNote);
 
         countedCash = 0;
         closeNote = string.Empty;

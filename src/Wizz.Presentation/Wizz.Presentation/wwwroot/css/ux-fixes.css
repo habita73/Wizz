@@ -1,0 +1,81 @@
+/* إصلاحات واجهة الهاتف والـ PWA */
+
+/* 1) نوافذ التشغيل الأول: الرأس ثابت والأزرار السفلية ظاهرة دائمًا، والجسم وحده يتمرّر */
+@media (max-width: 640.98px) {
+  .wizz-fr {
+    inset: 0.5rem;
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .wizz-fr-header { flex: 0 0 auto; }
+  .wizz-fr-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .wizz-fr-footer {
+    flex: 0 0 auto;
+    position: sticky;
+    bottom: 0;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* 2) الإعدادات السريعة: تبقى داخل الشاشة المرئية مع الشريط السفلي للمتصفح */
+@media (max-width: 640.98px) {
+  .wizz-qs {
+    top: 3.9rem;
+    inset-inline: 0.5rem;
+    width: auto;
+    max-height: calc(100dvh - 4.6rem - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* 3) صفحة بيع جديد: هوامش جانبية مساوية لباقي الصفحات على الهاتف */
+@media (max-width: 767.98px) {
+  .page.wizz-pos-route .content {
+    padding-inline: 0.85rem !important;
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* 4) زر «فهمت» في التنبيهات: لا ينضغط نصه ولا يفيض */
+.alert > .btn,
+.alert > .btn-sm {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-width: fit-content;
+  padding-inline: 0.75rem;
+}
+
+.alert.d-flex > .flex-grow-1,
+.alert.d-flex > div:not(.btn) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767.98px) {
+  .alert > .btn.btn-sm {
+    min-width: 3.5rem;
+  }
+}
+
+/* 5) زر تثبيت التطبيق (PWA) */
+.wizz-qs-install[hidden] { display: none; }
+.wizz-qs-install {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--wizz-radius-sm);
+  border: 1px solid var(--wizz-primary-border);
+  background: var(--wizz-primary-light);
+  color: var(--wizz-accent-ink);
+  font-weight: 600;
+  cursor: pointer;
+}

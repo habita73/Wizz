@@ -14,8 +14,9 @@
 <aside id="wizz-quick-settings"
        class="wizz-qs"
        role="dialog"
-       aria-modal="false"
+       aria-modal="true"
        aria-labelledby="wizz-qs-title"
+       tabindex="-1"
        hidden>
     <header class="wizz-qs-header">
         <div class="d-flex align-items-center gap-2">
@@ -27,14 +28,27 @@
     </header>
 
     <div class="wizz-qs-body">
+        <button type="button" id="wizz-qs-install" class="wizz-qs-install" hidden
+                title="تثبيت Wizz كتطبيق على هذا الجهاز">
+            <WizzIcon Icon="download" Size="16" />
+            <span>تثبيت التطبيق على الجهاز</span>
+        </button>
         <section class="wizz-qs-section">
             <h3 class="wizz-qs-label">المظهر</h3>
             <div class="wizz-qs-segment" role="group" aria-label="الوضع اللوني">
                 <button type="button" class="wizz-qs-option" data-wizz-qs-theme="light" aria-pressed="false">فاتح</button>
                 <button type="button" class="wizz-qs-option" data-wizz-qs-theme="warm" aria-pressed="false">دافئ</button>
+                <button type="button" class="wizz-qs-option" data-wizz-qs-theme="mint" aria-pressed="false">منعش</button>
                 <button type="button" class="wizz-qs-option" data-wizz-qs-theme="dark" aria-pressed="false">داكن</button>
                 <button type="button" class="wizz-qs-option" data-wizz-qs-theme="system" aria-pressed="false">تلقائي</button>
             </div>
+
+            <p class="wizz-qs-sublabel">شدة الخلفية</p>
+            <div class="wizz-qs-segment" role="group" aria-label="شدة الخلفية">
+                <button type="button" class="wizz-qs-option" data-wizz-qs-bgintensity="normal" aria-pressed="false">عادية</button>
+                <button type="button" class="wizz-qs-option" data-wizz-qs-bgintensity="soft" aria-pressed="false">خفيفة</button>
+            </div>
+            <p class="wizz-qs-note">«خفيفة» تُهدّئ زخارف الخلفية في المظهرين دافئ ومنعش فقط.</p>
         </section>
 
         <section class="wizz-qs-section">

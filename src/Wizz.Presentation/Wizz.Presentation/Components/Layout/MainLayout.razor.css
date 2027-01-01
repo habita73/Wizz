@@ -9,15 +9,18 @@ main {
     min-width: 0;
 }
 
-/* زر القائمة في الوضع الضيق: مخفي بصرياً لكنه يبقى قابلاً للوصول بلوحة المفاتيح. */
-.wizz-nav-toggle {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
+main:focus {
+    outline: none;
 }
 
+.main-column {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* زر القائمة في الوضع الضيق: زر حقيقي يدعم المفاتيح والوصول. */
 .wizz-nav-toggle-button,
 .wizz-nav-backdrop {
     display: none;
@@ -105,7 +108,7 @@ main {
         transition: transform 0.24s ease, visibility 0s linear 0.24s, color 0.22s ease, border-color 0.22s ease;
     }
 
-    .wizz-nav-toggle:checked ~ .sidebar {
+    .page.nav-open .sidebar {
         visibility: visible;
         transform: translateX(0);
         transition: transform 0.24s ease, visibility 0s, color 0.22s ease, border-color 0.22s ease;
@@ -116,6 +119,9 @@ main {
         inset-block-start: 0.5rem;
         inset-inline-start: 0.9rem;
         z-index: 1032;
+        /* أهداف لمس مريحة على الهاتف */
+        min-width: 2.75rem;
+        min-height: 2.75rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -134,9 +140,13 @@ main {
         height: 1.5rem;
     }
 
-    .wizz-nav-toggle:focus-visible + .wizz-nav-toggle-button {
-        outline: 2px solid var(--wizz-primary);
+    .wizz-nav-toggle-button:focus-visible {
+        outline: 2px solid var(--wizz-text-on-primary);
         outline-offset: 2px;
+    }
+
+    .wizz-nav-toggle-button[aria-expanded="true"] {
+        background: var(--wizz-primary-hover);
     }
 
     .wizz-nav-backdrop {
@@ -150,7 +160,7 @@ main {
         transition: opacity 0.24s ease;
     }
 
-    .wizz-nav-toggle:checked ~ .wizz-nav-backdrop {
+    .page.nav-open .wizz-nav-backdrop {
         opacity: 1;
         pointer-events: auto;
     }

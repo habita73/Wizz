@@ -1,0 +1,513 @@
+/* ux-cash — حزمة واجهة الصندوق والديون (معالج الوردية، ملخص الإغلاق، بطاقة الزبون وتذكير النسخ) */
+
+/* ===== معالج جلسة الصندوق ===== */
+.cash-stepper {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+    min-width: 0;
+}
+
+.cash-step {
+    flex: 1 1 220px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .7rem .8rem;
+    border: 1px solid var(--wizz-border);
+    border-radius: var(--wizz-radius);
+    background: var(--wizz-surface);
+    color: var(--wizz-text-secondary);
+    transition: var(--wizz-transition);
+}
+
+.cash-step-num {
+    flex: 0 0 auto;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: .95rem;
+    background: var(--wizz-surface-hover);
+    color: var(--wizz-text-secondary);
+    border: 1px solid var(--wizz-border);
+}
+
+.cash-step-body {
+    display: flex;
+    flex-direction: column;
+    gap: .1rem;
+    min-width: 0;
+    text-align: start;
+}
+
+.cash-step-title {
+    font-weight: 700;
+    font-size: .95rem;
+    color: var(--wizz-text);
+    line-height: 1.35;
+}
+
+.cash-step-hint {
+    font-size: .78rem;
+    color: var(--wizz-text-muted);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.cash-step-btn {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--wizz-radius);
+    background: transparent;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.cash-step-btn:disabled {
+    cursor: default;
+}
+
+.cash-step-btn:focus-visible {
+    outline: 2px solid var(--wizz-primary);
+    outline-offset: 2px;
+}
+
+.cash-step.is-current {
+    border-color: var(--wizz-primary);
+    background: var(--wizz-primary-light);
+    box-shadow: 0 0 0 2px var(--wizz-primary-light);
+}
+
+.cash-step.is-current .cash-step-num {
+    background: var(--wizz-primary);
+    border-color: var(--wizz-primary);
+    color: var(--wizz-text-on-primary);
+}
+
+.cash-step.is-current .cash-step-title {
+    color: var(--wizz-accent-ink);
+}
+
+.cash-step.is-done {
+    border-color: var(--wizz-success);
+}
+
+.cash-step.is-done .cash-step-num {
+    background: var(--wizz-success-light);
+    border-color: var(--wizz-success);
+    color: var(--wizz-success-ink);
+}
+
+.cash-step.is-upcoming {
+    opacity: .68;
+}
+
+.cash-step.is-upcoming .cash-step-num {
+    background: var(--wizz-surface-hover);
+}
+
+.cash-step-panel {
+    border-color: var(--wizz-border);
+    box-shadow: var(--wizz-shadow);
+    min-width: 0;
+}
+
+.cash-panel-eyebrow {
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--wizz-accent-ink);
+    margin-bottom: .4rem;
+}
+
+.cash-live-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem .6rem;
+    padding: .5rem .7rem;
+    border: 1px solid var(--wizz-border);
+    border-radius: var(--wizz-radius-sm);
+    background: var(--wizz-surface-hover);
+    color: var(--wizz-text-secondary);
+    font-size: .9rem;
+}
+
+/* ===== ملخص الإغلاق ===== */
+.cash-summary-card {
+    --cash-tone: var(--wizz-primary);
+    --cash-tone-soft: var(--wizz-primary-light);
+    --cash-tone-ink: var(--wizz-primary);
+    display: flex;
+    flex-direction: column;
+    gap: .85rem;
+    min-width: 0;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--wizz-border);
+    border-inline-start: 4px solid var(--cash-tone);
+    border-radius: var(--wizz-radius);
+    background: var(--wizz-surface);
+    color: var(--wizz-text);
+    box-shadow: var(--wizz-shadow);
+}
+
+.cash-summary-card.is-surplus,
+.cash-live-preview.is-surplus {
+    --cash-tone: var(--wizz-success);
+    --cash-tone-soft: var(--wizz-success-light);
+    --cash-tone-ink: var(--wizz-success-ink);
+}
+
+.cash-summary-card.is-deficit,
+.cash-live-preview.is-deficit {
+    --cash-tone: var(--wizz-danger);
+    --cash-tone-soft: var(--wizz-danger-light);
+    --cash-tone-ink: var(--wizz-danger-ink);
+}
+
+.cash-summary-card.is-match,
+.cash-live-preview.is-match {
+    --cash-tone: var(--wizz-success);
+    --cash-tone-soft: var(--wizz-success-light);
+    --cash-tone-ink: var(--wizz-success-ink);
+}
+
+.cash-summary-card.is-surplus {
+    border-color: var(--wizz-success);
+}
+
+.cash-summary-card.is-deficit {
+    border-color: var(--wizz-danger);
+}
+
+.cash-summary-final {
+    border-width: 1px;
+    border-inline-start-width: 5px;
+}
+
+.cash-summary-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    color: var(--wizz-text);
+}
+
+.cash-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .75rem;
+    min-width: 0;
+}
+
+.cash-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: .2rem;
+    min-width: 0;
+    padding: .65rem .75rem;
+    border: 1px solid var(--wizz-border);
+    border-radius: var(--wizz-radius-sm);
+    background: var(--wizz-surface-hover);
+}
+
+.cash-summary-difference {
+    border-color: var(--cash-tone);
+}
+
+.cash-summary-label {
+    font-size: .78rem;
+    color: var(--wizz-text-muted);
+}
+
+.cash-summary-value {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--wizz-text);
+    overflow-wrap: anywhere;
+}
+
+.cash-diff-value {
+    color: var(--cash-tone-ink, var(--wizz-text));
+}
+
+.cash-diff-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .25rem .65rem;
+    border: 1px solid var(--cash-tone, var(--wizz-border));
+    border-radius: 999px;
+    background: var(--cash-tone-soft, var(--wizz-primary-light));
+    color: var(--cash-tone-ink, var(--wizz-primary));
+    font-weight: 700;
+    font-size: .85rem;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.cash-diff-pill-sm {
+    padding: .15rem .5rem;
+    font-size: .78rem;
+}
+
+.cash-summary-verdict {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .55rem .75rem;
+    border-radius: var(--wizz-radius-sm);
+    background: var(--cash-tone-soft);
+    color: var(--cash-tone-ink);
+    font-weight: 600;
+    font-size: .95rem;
+    overflow-wrap: anywhere;
+}
+
+.cash-summary-verdict > span {
+    min-width: 0;
+}
+
+.cash-summary-note {
+    font-size: .87rem;
+    color: var(--wizz-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+/* ===== الديون: بطاقة الزبون ===== */
+.debt-customer-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    max-width: 100%;
+    padding: .2rem .5rem;
+    border: 1px solid transparent;
+    border-radius: var(--wizz-radius-sm);
+    background: transparent;
+    color: var(--wizz-accent-ink);
+    font-weight: 600;
+    text-align: start;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    transition: var(--wizz-transition);
+    overflow-wrap: anywhere;
+}
+
+.debt-customer-link:hover,
+.debt-customer-link:focus-visible {
+    background: var(--wizz-primary-light);
+    border-color: var(--wizz-primary);
+}
+
+.debt-customer-backdrop {
+    background: rgba(15, 23, 42, 0.55);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.debt-customer-dialog {
+    max-width: min(720px, calc(100vw - 1.5rem));
+    width: auto;
+    margin-inline: auto;
+}
+
+.debt-customer-dialog .modal-content {
+    max-height: calc(100vh - 2rem);
+    overflow: hidden;
+}
+
+.debt-customer-dialog .modal-title {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 1.05rem;
+}
+
+.debt-customer-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .65rem;
+    margin-bottom: 1rem;
+}
+
+.debt-customer-stat {
+    --stat-tone: var(--wizz-primary);
+    --stat-soft: var(--wizz-primary-light);
+    --stat-ink: var(--wizz-primary);
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    min-width: 0;
+    padding: .7rem .8rem;
+    border: 1px solid var(--wizz-border);
+    border-inline-start: 4px solid var(--stat-tone);
+    border-radius: var(--wizz-radius-sm);
+    background: var(--wizz-surface-hover);
+}
+
+.debt-customer-stat.is-total {
+    --stat-tone: var(--wizz-primary);
+    --stat-soft: var(--wizz-primary-light);
+    --stat-ink: var(--wizz-primary);
+}
+
+.debt-customer-stat.is-overdue {
+    --stat-tone: var(--wizz-danger);
+    --stat-soft: var(--wizz-danger-light);
+    --stat-ink: var(--wizz-danger-ink);
+}
+
+.debt-customer-stat.is-clear {
+    --stat-tone: var(--wizz-success);
+    --stat-soft: var(--wizz-success-light);
+    --stat-ink: var(--wizz-success-ink);
+}
+
+.debt-customer-stat.is-count {
+    --stat-tone: var(--wizz-info);
+    --stat-soft: var(--wizz-info-light);
+    --stat-ink: var(--wizz-info-text);
+}
+
+.debt-customer-stat-label {
+    font-size: .78rem;
+    color: var(--wizz-text-muted);
+}
+
+.debt-customer-stat-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--stat-ink);
+    overflow-wrap: anywhere;
+}
+
+.debt-customer-stat-hint {
+    font-size: .76rem;
+    color: var(--wizz-text-muted);
+}
+
+.debt-customer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+
+.debt-copy-feedback {
+    margin-bottom: .85rem;
+    overflow-wrap: anywhere;
+}
+
+.debt-reminder-text {
+    font-size: .9rem;
+    line-height: 1.75;
+    color: var(--wizz-text);
+    background: var(--wizz-surface-hover);
+    border-color: var(--wizz-border);
+    resize: vertical;
+    max-width: 100%;
+    text-align: start;
+}
+
+.debt-customer-sales {
+    display: flex;
+    flex-direction: column;
+    gap: .55rem;
+    margin: 0;
+    padding: 0;
+}
+
+.debt-customer-sale {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    min-width: 0;
+    padding: .65rem .75rem;
+    border: 1px solid var(--wizz-border);
+    border-inline-start: 4px solid var(--wizz-secondary);
+    border-radius: var(--wizz-radius-sm);
+    background: var(--wizz-surface);
+}
+
+.debt-customer-sale.is-overdue {
+    border-color: var(--wizz-danger);
+    background: var(--wizz-danger-light);
+}
+
+.debt-customer-sale-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .35rem .6rem;
+    min-width: 0;
+    color: var(--wizz-text);
+}
+
+.debt-customer-sale-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem .9rem;
+    font-size: .8rem;
+    color: var(--wizz-text-muted);
+}
+
+.debt-customer-sale-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem .6rem;
+    min-width: 0;
+}
+
+.debt-customer-sale-foot > span {
+    overflow-wrap: anywhere;
+}
+
+/* ===== الاستجابة للشاشات الصغيرة ===== */
+@media (max-width: 575.98px) {
+    .cash-step {
+        flex-basis: 100%;
+    }
+
+    .cash-summary-grid,
+    .debt-customer-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .cash-summary-card {
+        padding: .85rem;
+    }
+
+    .debt-customer-dialog .modal-header,
+    .debt-customer-dialog .modal-body,
+    .debt-customer-dialog .modal-footer {
+        padding-inline: .85rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cash-step,
+    .debt-customer-link {
+        transition: none;
+    }
+}

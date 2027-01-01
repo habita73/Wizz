@@ -1,28 +1,168 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <!-- غصن زيتوني هادئ -->
-    <g stroke="#3f5a2e" stroke-opacity="0.22" stroke-width="1.6">
-      <path d="M252 34c-24 22-38 50-44 88"/>
-      <path d="M232 68c12-4 20-13 24-26-13 2-22 11-24 26Z" fill="#3f5a2e" fill-opacity="0.09"/>
-      <path d="M220 92c-13-1-22 6-28 19 14 1 23-5 28-19Z" fill="#3f5a2e" fill-opacity="0.08"/>
-      <path d="M213 114c12-5 19-15 22-28-13 4-21 14-22 28Z" fill="#3f5a2e" fill-opacity="0.08"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <filter id="steamSoft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="2.4"/>
+    </filter>
+    <filter id="steamMid" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="1.05"/>
+    </filter>
+    <filter id="steamCore" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="0.4"/>
+    </filter>
+
+    <!-- بخار القهوة: يبدأ قوياً عند سطح الفنجان ثم يرِقّ ويتلاشى كلما ارتفع -->
+    <linearGradient id="steamFade" gradientUnits="userSpaceOnUse" x1="0" y1="-40" x2="0" y2="-198">
+      <stop offset="0" stop-color="#fffdf8" stop-opacity="0.96"/>
+      <stop offset="0.28" stop-color="#fffdf8" stop-opacity="0.8"/>
+      <stop offset="0.6" stop-color="#fffdf8" stop-opacity="0.42"/>
+      <stop offset="0.85" stop-color="#fffdf8" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#fffdf8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="steamHalo" gradientUnits="userSpaceOnUse" x1="0" y1="-40" x2="0" y2="-190">
+      <stop offset="0" stop-color="#a17e5c" stop-opacity="0.22"/>
+      <stop offset="0.5" stop-color="#a17e5c" stop-opacity="0.11"/>
+      <stop offset="1" stop-color="#a17e5c" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- فنجان قهوة مع صحن ومقبض وسطح قهوة وكريمة -->
+    <g id="cup">
+      <ellipse cx="0" cy="106" rx="112" ry="23" fill="#6b4a32" fill-opacity="0.08"/>
+      <ellipse cx="0" cy="93" rx="103" ry="24" fill="#fffaf3" fill-opacity="0.34" stroke="#7a4b2a" stroke-opacity="0.38" stroke-width="2.2"/>
+      <ellipse cx="0" cy="89" rx="77" ry="15" fill="none" stroke="#7a4b2a" stroke-opacity="0.22" stroke-width="1.6"/>
+      <path d="M66 -18C118 -20 118 40 55 45" fill="none" stroke="#7a4b2a" stroke-opacity="0.42" stroke-width="7" stroke-linecap="round"/>
+      <path d="M-72 -32C-70 12 -64 38 -46 54C-32 66 -16 72 0 72C16 72 32 66 46 54C64 38 70 12 72 -32Z" fill="#fffaf3" fill-opacity="0.52" stroke="#7a4b2a" stroke-opacity="0.48" stroke-width="2.6"/>
+      <ellipse cx="0" cy="-32" rx="72" ry="17" fill="#fffaf3" fill-opacity="0.74" stroke="#7a4b2a" stroke-opacity="0.48" stroke-width="2.4"/>
+      <ellipse cx="0" cy="-32" rx="57" ry="11" fill="#573723" fill-opacity="0.4"/>
+      <path d="M-34 -34C-16 -40 14 -40 34 -35" fill="none" stroke="#fffaf3" stroke-opacity="0.6" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M-20 -30C-10 -27 8 -27 20 -30" fill="none" stroke="#c79a6b" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round"/>
     </g>
-    <!-- سنبلة قش ذهبية -->
-    <g stroke="#a8823b" stroke-opacity="0.36" stroke-width="1.5">
-      <path d="M62 282c8-24 18-45 32-64"/>
-      <path d="M74 252c-8-1-14-6-17-14 9 0 15 5 17 14Z" fill="#a8823b" fill-opacity="0.14"/>
-      <path d="M82 234c8-3 13-9 15-18-9 2-14 8-15 18Z" fill="#a8823b" fill-opacity="0.14"/>
-      <path d="M90 216c-7-2-12-8-14-16 8 1 13 7 14 16Z" fill="#a8823b" fill-opacity="0.14"/>
-      <path d="M96 200c7-3 11-9 13-17-8 2-12 8-13 17Z" fill="#a8823b" fill-opacity="0.14"/>
+
+    <!-- بخار متناثر يتصاعد ويتلوى ويتفرع ثم يتلاشى -->
+    <g id="steam-a" fill="none" stroke-linecap="round">
+      <ellipse cx="0" cy="-46" rx="34" ry="7.5" fill="#fffdf8" fill-opacity="0.2" filter="url(#steamSoft)" stroke="none"/>
+      <g filter="url(#steamSoft)" stroke="url(#steamHalo)" stroke-width="11">
+        <path d="M-23 -44C-38 -65 -11 -80 -25 -105C-37 -127 -12 -141 -22 -165C-27 -177 -19 -184 -14 -191"/>
+        <path d="M1 -47C-13 -69 15 -85 -1 -111C-13 -133 10 -151 1 -173C-4 -183 3 -188 1 -197"/>
+        <path d="M25 -43C16 -59 37 -74 25 -96C17 -112 29 -124 23 -140"/>
+      </g>
+      <g filter="url(#steamMid)" stroke="url(#steamFade)" stroke-width="5.4" stroke-opacity="0.9">
+        <path d="M-23 -44C-38 -65 -11 -80 -25 -105C-37 -127 -12 -141 -22 -165C-27 -177 -19 -184 -14 -191"/>
+        <path d="M1 -47C-13 -69 15 -85 -1 -111C-13 -133 10 -151 1 -173C-4 -183 3 -188 1 -197"/>
+        <path d="M25 -43C16 -59 37 -74 25 -96C17 -112 29 -124 23 -140"/>
+      </g>
+      <g filter="url(#steamCore)" stroke="url(#steamFade)" stroke-width="1.5" stroke-opacity="0.72">
+        <path d="M-23 -44C-38 -65 -11 -80 -25 -105C-37 -127 -12 -141 -22 -165C-27 -177 -19 -184 -14 -191"/>
+        <path d="M1 -47C-13 -69 15 -85 -1 -111C-13 -133 10 -151 1 -173C-4 -183 3 -188 1 -197"/>
+        <path d="M25 -43C16 -59 37 -74 25 -96C17 -112 29 -124 23 -140"/>
+      </g>
+      <g filter="url(#steamMid)" stroke="url(#steamFade)" stroke-width="2.6" stroke-opacity="0.5">
+        <path d="M-42 -114C-51 -124 -43 -136 -52 -148"/>
+        <path d="M37 -114C46 -126 38 -138 46 -150"/>
+      </g>
     </g>
-    <!-- وريقات متناثرة -->
-    <g stroke="#3f5a2e" stroke-opacity="0.17" stroke-width="1.4">
-      <path d="M148 150c8-8 19-10 30-6-7 9-18 11-30 6Z" fill="#3f5a2e" fill-opacity="0.06"/>
-      <path d="M262 214c-7-5-11-12-11-21 9 2 14 9 11 21Z" fill="#3f5a2e" fill-opacity="0.06"/>
-      <path d="M124 74c5-6 12-9 20-8-4 7-11 10-20 8Z" fill="#3f5a2e" fill-opacity="0.05"/>
+
+    <g id="steam-b" fill="none" stroke-linecap="round">
+      <ellipse cx="0" cy="-46" rx="32" ry="7" fill="#fffdf8" fill-opacity="0.19" filter="url(#steamSoft)" stroke="none"/>
+      <g filter="url(#steamSoft)" stroke="url(#steamHalo)" stroke-width="10.5">
+        <path d="M-22 -44C-31 -63 -5 -78 -17 -101C-28 -121 -4 -135 -13 -156C-18 -168 -10 -176 -14 -186"/>
+        <path d="M3 -48C17 -69 -10 -87 6 -111C18 -129 4 -147 9 -168C12 -178 7 -186 10 -192"/>
+        <path d="M29 -41C24 -56 45 -69 35 -89C27 -105 39 -115 33 -128"/>
+      </g>
+      <g filter="url(#steamMid)" stroke="url(#steamFade)" stroke-width="5.2" stroke-opacity="0.9">
+        <path d="M-22 -44C-31 -63 -5 -78 -17 -101C-28 -121 -4 -135 -13 -156C-18 -168 -10 -176 -14 -186"/>
+        <path d="M3 -48C17 -69 -10 -87 6 -111C18 -129 4 -147 9 -168C12 -178 7 -186 10 -192"/>
+        <path d="M29 -41C24 -56 45 -69 35 -89C27 -105 39 -115 33 -128"/>
+      </g>
+      <g filter="url(#steamCore)" stroke="url(#steamFade)" stroke-width="1.5" stroke-opacity="0.7">
+        <path d="M-22 -44C-31 -63 -5 -78 -17 -101C-28 -121 -4 -135 -13 -156C-18 -168 -10 -176 -14 -186"/>
+        <path d="M3 -48C17 -69 -10 -87 6 -111C18 -129 4 -147 9 -168C12 -178 7 -186 10 -192"/>
+        <path d="M29 -41C24 -56 45 -69 35 -89C27 -105 39 -115 33 -128"/>
+      </g>
+      <g filter="url(#steamMid)" stroke="url(#steamFade)" stroke-width="2.4" stroke-opacity="0.48">
+        <path d="M-38 -118C-47 -130 -38 -142 -46 -154"/>
+        <path d="M44 -104C52 -114 45 -126 53 -136"/>
+      </g>
     </g>
-    <circle cx="292" cy="140" r="2" fill="#a8823b" fill-opacity="0.24"/>
-    <circle cx="110" cy="150" r="1.6" fill="#3f5a2e" fill-opacity="0.18"/>
-    <circle cx="208" cy="272" r="2.2" fill="#a8823b" fill-opacity="0.2"/>
+
+    <g id="steam-c" fill="none" stroke-linecap="round">
+      <ellipse cx="0" cy="-46" rx="28" ry="6.5" fill="#fffdf8" fill-opacity="0.18" filter="url(#steamSoft)" stroke="none"/>
+      <g filter="url(#steamSoft)" stroke="url(#steamHalo)" stroke-width="10">
+        <path d="M-20 -44C-38 -66 -8 -82 -23 -107C-33 -124 -19 -136 -15 -152"/>
+        <path d="M7 -48C-7 -70 26 -88 7 -114C-5 -132 10 -146 4 -162"/>
+      </g>
+      <g filter="url(#steamMid)" stroke="url(#steamFade)" stroke-width="5" stroke-opacity="0.9">
+        <path d="M-20 -44C-38 -66 -8 -82 -23 -107C-33 -124 -19 -136 -15 -152"/>
+        <path d="M7 -48C-7 -70 26 -88 7 -114C-5 -132 10 -146 4 -162"/>
+      </g>
+      <g filter="url(#steamCore)" stroke="url(#steamFade)" stroke-width="1.4" stroke-opacity="0.7">
+        <path d="M-20 -44C-38 -66 -8 -82 -23 -107C-33 -124 -19 -136 -15 -152"/>
+        <path d="M7 -48C-7 -70 26 -88 7 -114C-5 -132 10 -146 4 -162"/>
+      </g>
+      <g filter="url(#steamMid)" stroke="url(#steamFade)" stroke-width="2.2" stroke-opacity="0.45">
+        <path d="M31 -96C38 -107 32 -118 38 -130"/>
+      </g>
+    </g>
+
+    <!-- حبة قهوة -->
+    <g id="bean">
+      <ellipse cx="0" cy="0" rx="10" ry="14"/>
+      <path d="M0 -12C-6 -5 -5 6 0 12" fill="none" stroke-width="2" stroke-linecap="round"/>
+    </g>
+
+    <!-- أثر فنجان دائري -->
+    <g id="ring" fill="none">
+      <circle r="46" stroke-width="8" opacity="0.32"/>
+      <circle r="49" stroke-width="1.8" opacity="0.5"/>
+    </g>
+  </defs>
+
+  <!-- أكواب قهوة ساخنة متنوعة الأحجام ومواضع غير منتظمة -->
+  <g>
+    <g transform="translate(148 242) rotate(-2) scale(0.8)">
+      <use href="#cup"/>
+      <use href="#steam-a"/>
+    </g>
+    <g transform="translate(1238 752) rotate(1.5) scale(0.86)">
+      <use href="#cup"/>
+      <use href="#steam-b"/>
+    </g>
+    <g transform="translate(520 878) rotate(-1) scale(0.55)">
+      <use href="#cup"/>
+      <use href="#steam-c"/>
+    </g>
+    <g transform="translate(822 158) scale(0.44)">
+      <use href="#cup"/>
+      <use href="#steam-a"/>
+    </g>
+    <g transform="translate(38 600) rotate(2) scale(0.62)">
+      <use href="#cup"/>
+      <use href="#steam-b"/>
+    </g>
+  </g>
+
+  <!-- آثار فناجين خفيفة -->
+  <g stroke="#7a4b2a">
+    <use href="#ring" transform="translate(706 392) rotate(18) scale(0.9)" stroke-opacity="0.28"/>
+    <use href="#ring" transform="translate(1430 566) rotate(-32) scale(0.62)" stroke-opacity="0.22"/>
+    <use href="#ring" transform="translate(348 362) rotate(64) scale(0.45)" stroke-opacity="0.18"/>
+  </g>
+
+  <!-- حبات قهوة متناثرة عشوائياً بأحجام وزوايا مختلفة -->
+  <g stroke-width="1.6">
+    <use href="#bean" transform="translate(76 86) rotate(-38) scale(0.95)" fill="#6b4a32" fill-opacity="0.16" stroke="#6b4a32" stroke-opacity="0.25"/>
+    <use href="#bean" transform="translate(346 92) rotate(24) scale(0.72)" fill="#a9784f" fill-opacity="0.15" stroke="#8a5a32" stroke-opacity="0.23"/>
+    <use href="#bean" transform="translate(604 58) rotate(72) scale(1.05)" fill="#6b4a32" fill-opacity="0.15" stroke="#6b4a32" stroke-opacity="0.24"/>
+    <use href="#bean" transform="translate(978 74) rotate(-14) scale(0.66)" fill="#8a5a32" fill-opacity="0.14" stroke="#8a5a32" stroke-opacity="0.22"/>
+    <use href="#bean" transform="translate(1322 118) rotate(46) scale(0.88)" fill="#6b4a32" fill-opacity="0.15" stroke="#6b4a32" stroke-opacity="0.23"/>
+    <use href="#bean" transform="translate(1482 322) rotate(-62) scale(0.96)" fill="#a9784f" fill-opacity="0.14" stroke="#8a5a32" stroke-opacity="0.22"/>
+    <use href="#bean" transform="translate(1108 428) rotate(12) scale(0.68)" fill="#6b4a32" fill-opacity="0.14" stroke="#6b4a32" stroke-opacity="0.22"/>
+    <use href="#bean" transform="translate(92 470) rotate(82) scale(1.16)" fill="#6b4a32" fill-opacity="0.15" stroke="#6b4a32" stroke-opacity="0.23"/>
+    <use href="#bean" transform="translate(390 522) rotate(-28) scale(0.74)" fill="#a9784f" fill-opacity="0.15" stroke="#8a5a32" stroke-opacity="0.22"/>
+    <use href="#bean" transform="translate(762 642) rotate(56) scale(0.62)" fill="#6b4a32" fill-opacity="0.14" stroke="#6b4a32" stroke-opacity="0.21"/>
+    <use href="#bean" transform="translate(1028 930) rotate(-72) scale(1.0)" fill="#8a5a32" fill-opacity="0.14" stroke="#8a5a32" stroke-opacity="0.22"/>
+    <use href="#bean" transform="translate(1382 902) rotate(20) scale(0.78)" fill="#6b4a32" fill-opacity="0.14" stroke="#6b4a32" stroke-opacity="0.22"/>
+    <use href="#bean" transform="translate(262 762) rotate(142) scale(0.84)" fill="#6b4a32" fill-opacity="0.14" stroke="#6b4a32" stroke-opacity="0.21"/>
+    <use href="#bean" transform="translate(642 332) rotate(-96) scale(0.58)" fill="#a9784f" fill-opacity="0.15" stroke="#8a5a32" stroke-opacity="0.22"/>
+    <use href="#bean" transform="translate(1536 712) rotate(8) scale(0.6)" fill="#6b4a32" fill-opacity="0.12" stroke="#6b4a32" stroke-opacity="0.2"/>
   </g>
 </svg>
